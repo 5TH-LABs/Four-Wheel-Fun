@@ -1,0 +1,13 @@
+#!/bin/sh
+# Strips AI attribution from commit messages. Team rule: no AI is ever a co-author.
+f="$1"
+before=$(wc -c < "$f")
+# Co-authored-by trailers naming any AI tool/vendor
+grep -viE '^[[:space:]]*co-authored-by:.*(claude|anthropic|codex|openai|chatgpt|gpt|gemini|google|antigravity|copilot|cursor|windsurf|aider|devin|noreply@anthropic)' "$f" \
+ | grep -viE '(generated|created|written) (with|by) .*(claude|codex|gemini|antigravity|copilot|cursor|chatgpt)' > "$f.tmp"
+mv "$f.tmp" "$f"
+after=$(wc -c < "$f")
+if [ "$before" != "$after" ]; then
+  echo "commit-msg hook: removed AI attribution line(s) (team rule: no AI co-authors)." >&2
+fi
+exit 0

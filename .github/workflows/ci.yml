@@ -1,0 +1,244 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      deploy_itch:
+        description: "Push the WebGL build to itch.io (needs BUTLER_API_KEY secret + ITCH_TARGET variable, e.g. user/game:web)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  UNITY_VERSION: 6000.3.9f1
+
+jobs:
+  # ---------------------------------------------------------------- hygiene
+  hygiene:
+    name: Hygiene (history, trailers, URP)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          lfs: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Pick commit range
+        id: range
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "base=origin/${{ github.base_ref }}" >> "$GITHUB_OUTPUT"
+            echo "range=origin/${{ github.base_ref }}..HEAD" >> "$GITHUB_OUTPUT"
+          else
+            echo "base=HEAD~1" >> "$GITHUB_OUTPUT"
+            echo "range=" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: No merge commits (linear history)
+        if: steps.range.outputs.range != ''
+        run: |
+          m=$(git rev-list --merges "${{ steps.range.outputs.range }}")
+          if [ -n "$m" ]; then echo "::error::Merge commits found. Rebase instead of merging:"; echo "$m"; exit 1; fi
+
+      - name: No AI attribution in commits
+        if: steps.range.outputs.range != ''
+        run: |
+          bad=$(git log --format='%H %s%n%b' "${{ steps.range.outputs.range }}" \
+            | grep -iE 'co-authored-by:.*(claude|anthropic|codex|openai|chatgpt|gpt|gemini|google|antigravity|copilot|cursor|windsurf|aider|devin)|(generated|created|written) (with|by) .*(claude|codex|gemini|antigravity|copilot|cursor|chatgpt)' || true)
+          if [ -n "$bad" ]; then echo "::error::AI co-author/attribution lines are not allowed:"; echo "$bad"; exit 1; fi
+
+      - name: Conventional commit subjects
+        if: steps.range.outputs.range != ''
+        run: |
+          fail=0
+          while IFS= read -r s; do
+            echo "$s" | grep -qE '^(feat|fix|chore|docs|refactor|perf|test|build|ci|style|revert)(\([a-z0-9_-]+\))?!?: .+' || { echo "::error::Bad commit subject: $s"; fail=1; }
+          done < <(git log --format='%s' "${{ steps.range.outputs.range }}")
+          exit $fail
+
+      - name: No Built-in-only materials added or changed
+        if: steps.range.outputs.range != ''
+        run: |
+          files=$(git diff --name-only --diff-filter=AM "${{ steps.range.outputs.base }}"...HEAD -- '*.mat' || true)
+          bad=""
+          for f in $files; do
+            # builtin shader refs use the all-zero guid 0000000000000000f000000000000000
+            if grep -q 'guid: 0000000000000000f000000000000000' "$f"; then bad="$bad $f"; fi
+          done
+          if [ -n "$bad" ]; then echo "::error::Built-in shader materials (render pink in URP). Convert to URP:$bad"; exit 1; fi
+
+      - name: No forbidden files committed
+        run: |
+          if git ls-files | grep -E '^(Library|Temp|Logs|UserSettings)/|^\.mcp\.json$|^\.codex/|^\.cursor/|\.unitypackage$'; then
+            echo "::error::Per-machine/generated files are tracked (see list above)."; exit 1; fi
+
+  # ---------------------------------------------------------------- change detection
+  changes:
+    name: Detect Unity changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      unity: ${{ steps.d.outputs.unity }}
+      license: ${{ steps.l.outputs.has }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          lfs: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - id: d
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            files=$(git diff --name-only "origin/${{ github.base_ref }}"...HEAD)
+          else
+            before="${{ github.event.before }}"
+            if [ -z "$before" ] || [ "$before" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$before" 2>/dev/null; then
+              files="Assets/"
+            else
+              files=$(git diff --name-only "$before" HEAD)
+            fi
+          fi
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || echo "$files" | grep -qE '^(Assets|Packages|ProjectSettings)/'; then
+            echo "unity=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "unity=false" >> "$GITHUB_OUTPUT"
+          fi
+      - id: l
+        env:
+          LIC: ${{ secrets.UNITY_LICENSE }}
+        run: |
+          if [ -n "$LIC" ]; then echo "has=true" >> "$GITHUB_OUTPUT"
+          else echo "has=false" >> "$GITHUB_OUTPUT"; echo "::warning::UNITY_LICENSE secret missing: Unity tests/builds are SKIPPED. See README > CI secrets."; fi
+
+  # ---------------------------------------------------------------- tests
+  test:
+    name: Unity tests (EditMode + PlayMode)
+    needs: changes
+    if: needs.changes.outputs.unity == 'true' && needs.changes.outputs.license == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+
+      - name: LFS cache key
+        run: git lfs ls-files -l | cut -d' ' -f1 | sort > .lfs-assets-id
+      - uses: actions/cache@v4
+        with:
+          path: .git/lfs
+          key: lfs-${{ hashFiles('.lfs-assets-id') }}
+      - name: Pull LFS
+        run: git lfs pull
+
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-test-${{ hashFiles('Packages/packages-lock.json', 'ProjectSettings/ProjectVersion.txt') }}
+          restore-keys: Library-test-
+
+      - uses: game-ci/unity-test-runner@v4
+        id: tests
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: ${{ env.UNITY_VERSION }}
+          testMode: all
+          githubToken: ${{ secrets.GITHUB_TOKEN }}
+          checkName: Unity test results
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: ${{ steps.tests.outputs.artifactsPath }}
+          retention-days: 7
+
+  # ---------------------------------------------------------------- builds
+  build:
+    name: Build ${{ matrix.target }}
+    needs: [changes, hygiene]
+    if: >-
+      needs.changes.outputs.license == 'true' &&
+      (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && needs.changes.outputs.unity == 'true'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [WebGL, StandaloneWindows64]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - name: LFS cache key
+        run: git lfs ls-files -l | cut -d' ' -f1 | sort > .lfs-assets-id
+      - uses: actions/cache@v4
+        with:
+          path: .git/lfs
+          key: lfs-${{ hashFiles('.lfs-assets-id') }}
+      - run: git lfs pull
+
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-${{ matrix.target }}-${{ hashFiles('Packages/packages-lock.json', 'ProjectSettings/ProjectVersion.txt') }}
+          restore-keys: Library-${{ matrix.target }}-
+
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: ${{ env.UNITY_VERSION }}
+          targetPlatform: ${{ matrix.target }}
+          buildName: FourWheelFun
+
+      - name: Report build size and file count (itch.io limits)
+        run: |
+          du -sh build/${{ matrix.target }}
+          echo "files: $(find build/${{ matrix.target }} -type f | wc -l)  (itch limit 1000)"
+          [ "$(find build/${{ matrix.target }} -type f | wc -l)" -le 1000 ] || { echo "::error::Over itch.io's 1000 file limit"; exit 1; }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build-${{ matrix.target }}
+          path: build/${{ matrix.target }}
+          retention-days: 14
+
+  # ---------------------------------------------------------------- itch deploy (manual only)
+  deploy-itch:
+    name: Deploy WebGL to itch.io
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy_itch && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: itch
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: build-WebGL
+          path: web
+      - name: Push with butler
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+          ITCH_TARGET: ${{ vars.ITCH_TARGET }}
+        run: |
+          [ -n "$BUTLER_API_KEY" ] && [ -n "$ITCH_TARGET" ] || { echo "::error::Set BUTLER_API_KEY secret and ITCH_TARGET variable"; exit 1; }
+          curl -fsSL -o butler.zip https://broth.itch.ovh/butler/linux-amd64/LATEST/archive/default
+          unzip -q butler.zip -d butler && chmod +x butler/butler
+          ./butler/butler push web "$ITCH_TARGET"
