@@ -15,7 +15,7 @@ Mandatory: they must appear in the **playable game**. Use the `OC_*` prefabs in
 | `Crate` | `wooden-crate-low-poly-pbr.zip` (`67ccbb4bf621`) | `OC_Crate` (scaled from 0.24 m to 0.8 m) | Metalness + roughness packed into one mask | **Author and licence not stated** |
 | `RadioKit` | `source.zip` (`d9f8818ff99d`) | 13 prefabs: `OC_Radio`, `OC_Ampfilter`, `OC_HandRadio`, `OC_Telephone`, `OC_Headphones`, `OC_HeadphonesHolder`, `OC_RadioBattery`, `OC_WalkieTalkie*` | Flat URP colours; original pivots kept | **Author and licence not stated** |
 
-Missing from the delivery (ask the organizers):
+Not in the delivery (flat colours are used instead, GDD D-018):
 - Bridge textures: `Bridge_BaseColor.jpg`, `Bridge_Normal.jpg`, `Bucket_BaseColor.jpg`, `Bucket_Metallic.jpg`, `Bucket_Normal.jpg`.
 - Radio kit textures: the FBX files reference none and none were supplied.
 
@@ -31,7 +31,7 @@ The Asset Store EULA is expected to apply; check each store page before submissi
 |---|---|---|---|
 | `Homeless_people` | Free Scavenger | 261065 | 1.0 |
 | `IgniteCoders` | Simple Water Shader URP | 191449 | 1.0.0 |
-| `ModularFirstPersonController` | Modular First Person Controller (**code**, see GDD 0.3) | 189884 | 1.0.1 |
+| `ModularFirstPersonController` | Modular First Person Controller (**code**, kept and used, see GDD D-019) | 189884 | 1.0.1 |
 | `Polytope Studio` | Low Poly Environment, Nature Free | 187052 | 1.1.1 |
 | `Realistic Tree` | Realistic Tree Pack 1 | 229716 | 1.0 |
 | `SyntyStudios` | POLYGON Sampler Pack | 207048 | 1.1.0 |
