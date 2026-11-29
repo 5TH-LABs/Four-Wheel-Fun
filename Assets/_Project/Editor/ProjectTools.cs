@@ -42,7 +42,64 @@ namespace FWF.EditorTools
                 MaterialUpgrader.UpgradeFlags.LogMessageWhenNoUpgraderFound);
             AssetDatabase.SaveAssets();
             ConvertLegacyParticleMaterials();
+            ConvertHdrpOnlyMaterials();
             Debug.Log("[FWF] material upgrade done");
+        }
+
+        /// <summary>
+        /// Some asset packs ship HDRP materials. HDRP is not installed, so they render pink.
+        /// Move them to URP Lit as alpha-clipped, two-sided cut-outs (leaf cards), keeping the textures.
+        /// </summary>
+        public static void ConvertHdrpOnlyMaterials()
+        {
+            var target = Shader.Find("Universal Render Pipeline/Lit");
+            if (target == null) { Debug.LogError("[FWF] URP Lit shader not found"); return; }
+            int converted = 0;
+            foreach (var guid in AssetDatabase.FindAssets("t:Material", new[] { "Assets" }))
+            {
+                var path = AssetDatabase.GUIDToAssetPath(guid);
+                var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (mat == null || mat.shader == null || mat.shader.name != "Hidden/InternalErrorShader") continue;
+
+                // The HDRP shader is gone, so read the saved texture slots straight from the asset.
+                var baseMap = SavedTexture(mat, "_BaseColorMap");
+                if (baseMap == null) continue; // not an HDRP material: leave it for a human to look at
+                var normalMap = SavedTexture(mat, "_NormalMap");
+
+                mat.shader = target;
+                mat.shaderKeywords = new string[0];
+                mat.SetTexture("_BaseMap", baseMap);
+                mat.SetColor("_BaseColor", Color.white);
+                if (normalMap != null) { mat.SetTexture("_BumpMap", normalMap); mat.EnableKeyword("_NORMALMAP"); }
+                mat.SetFloat("_Surface", 0f);   // Opaque
+                mat.SetFloat("_AlphaClip", 1f);
+                mat.SetFloat("_Cutoff", 0.5f);
+                mat.SetFloat("_Cull", 0f);      // leaf cards are two-sided
+                mat.SetFloat("_Smoothness", 0.1f);
+                mat.SetFloat("_ZWrite", 1f);
+                mat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.One);
+                mat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.Zero);
+                mat.EnableKeyword("_ALPHATEST_ON");
+                mat.SetOverrideTag("RenderType", "TransparentCutout");
+                mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
+                EditorUtility.SetDirty(mat);
+                converted++;
+                Debug.Log($"[FWF] converted HDRP material {path}");
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[FWF] HDRP materials converted: {converted}");
+        }
+
+        static Texture SavedTexture(Material mat, string property)
+        {
+            var slots = new SerializedObject(mat).FindProperty("m_SavedProperties.m_TexEnvs");
+            for (int i = 0; i < slots.arraySize; i++)
+            {
+                var slot = slots.GetArrayElementAtIndex(i);
+                if (slot.FindPropertyRelative("first").stringValue == property)
+                    return slot.FindPropertyRelative("second.m_Texture").objectReferenceValue as Texture;
+            }
+            return null;
         }
 
         /// <summary>
