@@ -1,0 +1,45 @@
+# Asset register
+
+Every third-party asset in the repo (rulebook: disclose sources, comply with licences).
+Add a row in the same PR that adds an asset. Copy this into the supporting document before submission.
+
+## Official organizer assets (received 2026-11-29)
+
+Mandatory: they must appear in the **playable game**. Use the `OC_*` prefabs in
+`Assets/_Project/Art/Official/<folder>/Prefabs`. See them together in `OfficialAssets_TestScene`.
+
+| Folder | Original file (SHA-256, first 12) | Prefabs | What was changed | Source / licence |
+|---|---|---|---|---|
+| `Bridge` | `bridge.fbx` (`0d922c4239bf`) | `OC_Bridge` (6 × 11 m, with water and earth mounds) | Flat URP colours; colliders on deck, earth and bucket | **Licence not stated.** Blender export |
+| `PowerCable` | `power_cable_vgyiea1aw_high.zip` (`7abb82bd35a4`) | `OC_PowerCable` | 4K maps resized to 1024; only colour, normal, AO and roughness kept | File data identifies Quixel Megascans asset `vgyiea1aw`. **Licence to confirm** |
+| `Crate` | `wooden-crate-low-poly-pbr.zip` (`67ccbb4bf621`) | `OC_Crate` (scaled from 0.24 m to 0.8 m) | Metalness + roughness packed into one mask | **Author and licence not stated** |
+| `RadioKit` | `source.zip` (`d9f8818ff99d`) | 13 prefabs: `OC_Radio`, `OC_Ampfilter`, `OC_HandRadio`, `OC_Telephone`, `OC_Headphones`, `OC_HeadphonesHolder`, `OC_RadioBattery`, `OC_WalkieTalkie*` | Flat URP colours; original pivots kept | **Author and licence not stated** |
+
+Missing from the delivery (ask the organizers):
+- Bridge textures: `Bridge_BaseColor.jpg`, `Bridge_Normal.jpg`, `Bucket_BaseColor.jpg`, `Bucket_Metallic.jpg`, `Bucket_Normal.jpg`.
+- Radio kit textures: the FBX files reference none and none were supplied.
+
+If textures arrive, add them under that folder's `Textures/` and assign them to its materials.
+`Tools > FWF > Setup Official Assets` only creates what is missing, so it never overwrites hand edits.
+
+## Team-sourced packs
+
+All come from the Unity Asset Store (ID and version read from each pack's `.meta` files).
+The Asset Store EULA is expected to apply; check each store page before submission.
+
+| Folder | Pack | Store ID | Version |
+|---|---|---|---|
+| `Homeless_people` | Free Scavenger | 261065 | 1.0 |
+| `IgniteCoders` | Simple Water Shader URP | 191449 | 1.0.0 |
+| `ModularFirstPersonController` | Modular First Person Controller (**code**, see GDD 0.3) | 189884 | 1.0.1 |
+| `Polytope Studio` | Low Poly Environment, Nature Free | 187052 | 1.1.1 |
+| `Realistic Tree` | Realistic Tree Pack 1 | 229716 | 1.0 |
+| `SyntyStudios` | POLYGON Sampler Pack | 207048 | 1.1.0 |
+| `TerrainSampleAssets` | Terrain Sample Asset Pack | 145808 | 2.1.0 |
+| `UnityTechnologies`, `TutorialInfo` | Particle Pack | 127325 | 3.3 |
+| `YughuesFreeGroundMaterials` | Yughues Free Ground Materials | 13001 | 1.1 |
+
+Their materials were converted to URP on 2026-11-29 (`Tools > FWF > Upgrade Materials To URP`).
+
+**Realistic Tree:** use `Prefabs/Standard` (checked: renders correctly). `Prefabs/URP` renders bright red
+leaves and black bark on 6000.6.10f1 (cause not investigated), and `Prefabs/HDRP` renders pink.

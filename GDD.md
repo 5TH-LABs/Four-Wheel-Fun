@@ -3,16 +3,17 @@
 > **This is the contract.** Agents follow it; change it here first.
 > **Build order is law:** MVP → polish → extras (§14). Nothing from a later stage starts before the earlier gate passes.
 > The design direction in §19 is approved. Numbers are first guesses; playtests tune them.
-> Sources: the official topic PDF *"Last Signal"* (kept out of git) and the rulebook at <https://gamora.sesa.lk/#rules> (read 2026-11-28; the organizers' latest word wins).
+> Sources: the official topic PDF *"Last Signal"* (amended version of 2026-11-29, kept out of git) and the rulebook at <https://gamora.sesa.lk/#rules> (re-read 2026-11-29; the organizers' latest word wins).
+> **PDF amendment:** the only text change is that the page *"Core Requirements (Minimum)"* was removed. We keep every row in §0.1: the rulebook still makes the official assets mandatory, and the rest is cheap to meet (see 0.3).
 
 | | |
 |---|---|
 | Jam | **GAMORA** Game Buildathon (SESA × IEEE SB, University of Kelaniya) · topic **Last Signal** |
 | Window (Sri Lanka time) | Build starts **Nov 29, 12:00** · submission closes **Dec 10, 00:00** (end of Dec 9) |
 | Team | Tharindu · Thumidu · Raheema · Bavindu (§15) |
-| Engine / targets | Unity 6000.3.9f1 URP · **Windows64** (submission build) + **WebGL** |
+| Engine / targets | Unity 6000.6.10f1 URP · **Windows64** (submission build) + **WebGL** |
 | Goal | **Win.** Reach the finalists, then take the Dec 17 live final |
-| Status | v2, approved · last updated 2026-11-28 |
+| Status | v2, approved · last updated 2026-11-29 |
 
 ## 0. Contest requirements (check before every merge to `main`)
 
@@ -26,7 +27,7 @@
 | Survival and resource collection (topic story) | Batteries power the radio; 2-hit survival | 7.3, 7.5 |
 | Communication-restoration objective | Collect parts → repair tower → encrypt → transmit | 4 |
 | Clear, successful ending | Rescue arrives; end screen | 4 |
-| **Meaningful use of the official organizer asset pack, in the playable game** | **Pack not received yet** (0.3) | 8 |
+| **Meaningful use of the official organizer asset pack, in the playable game** | Received and imported Nov 29: use the `OC_*` prefabs ([docs/ASSETS.md](docs/ASSETS.md)). **Not yet placed in the game** | 8 |
 | Clear controls, start/restart flow, readable feedback | Title, controls screen, pause, restart | 6, 9 |
 | No implementation before the start time | Planning only until Nov 29, 12:00 | 16 |
 | Disclose significant AI assistance and all asset sources | Daily log; goes in the supporting document | 18 |
@@ -53,7 +54,7 @@
 The AI rubric also rewards a second creature, and the puzzle rubric rewards zone puzzles. Both are extras: protect the time to reach them.
 
 ### 0.3 Open questions — ask the organizers
-1. **Official asset pack:** where do we get it? It is mandatory. Our Synty packs do not count as it.
+1. **Official assets:** the bridge and radio kit arrived **without textures** (the bridge file names `Bridge_BaseColor/Normal` and `Bucket_BaseColor/Metallic/Normal` JPGs). Can you send them? Is this the whole pack (it has no radio tower)? Under which licences are the four items? Did the removal of the *Core Requirements* page change any requirement?
 2. **Pre-existing code:** the repo was set up on Nov 15 with project config, editor tools, tests and a third-party first-person controller (`Assets/ModularFirstPersonController`). *Unless they authorize it:* remove that controller and write our own after the start.
 3. **Submission format:** Google Drive folder (rulebook) or public GitHub link (site FAQ)? *Keep the repo private:* asset licences may forbid redistribution.
 4. **Finalists:** top 5 (rulebook) or top 6 (FAQ)?
@@ -239,7 +240,8 @@ About 250 × 250 m, ~30 s walk between hub and zones; the tower is visible from 
 
 - **Blockout first:** grey primitives at true scale → walk times and sightlines → playtest → dress.
 - Hazards: deep water pushes you back; cliffs are blocked.
-- **Assets:** official organizer pack (use it for the tower, radio, parts and landmarks), the team's Synty packs (including those from the Unity student program), Polytope, water shader. Check and record every licence. Placeholders sit inside prefabs so swapping is cheap.
+- **Assets:** official organizer pack (use it for the tower, radio, parts and landmarks), the team's Synty packs (including those from the Unity student program), Polytope, water shader. Check and record every licence in [docs/ASSETS.md](docs/ASSETS.md). Placeholders sit inside prefabs so swapping is cheap.
+- **Official pack** (`Assets/_Project/Art/Official`): bridge, power cable, wooden crate and a radio kit (field radio, amp filter, handset, telephone, headphones and stand, walkie-talkie parts, holder and battery). There is no tower model.
 
 ## 9. UI / UX
 - **Screens:** safety notice · Title (Play, Controls, Settings, Credits, Quit — hidden on WebGL) · HUD · Journal · Pause (Resume, Restart, Settings, Title) · Caught · Win.
@@ -362,7 +364,7 @@ No threads or `System.IO` (WebGL). No per-frame allocations in hot paths. Tier T
 ## 17. Risks
 | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|
-| Official pack missing or unused | Med | Disqualify | ask now; prefab placeholders |
+| Official assets imported but barely used in the game | Med | Disqualify | place `OC_*` prefabs during blockout; check before the Dec 3 gate |
 | Pre-start work counted against us | Med | Disqualify | ask; own controller after start |
 | MVP late (more systems than v1) | High | High | contracts day 1, gate Dec 3, extras cancelled first |
 | Trace feels random or unfair | Med | High | visible lamp, warning lines, playtest tuning |
@@ -403,3 +405,4 @@ No threads or `System.IO` (WebGL). No per-frame allocations in hot paths. Tier T
 | D-014 | 11-28 | MVP → polish → extras; modular components | finish quality first | approved |
 | D-015 | 11-28 | No flashing; safety options in MVP | epilepsy safety | approved |
 | D-016 | 11-28 | Roles in §15 (sound moved to Thumidu to balance load) | team strengths | approved |
+| D-017 | 11-29 | Engine moved from Unity 6000.3.9f1 to 6000.6.10f1; HDRP removed | project already upgraded on the lead machine; URP only | approved |
