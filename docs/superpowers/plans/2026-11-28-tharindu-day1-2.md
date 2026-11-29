@@ -49,14 +49,14 @@
 - [ ] Commit `feat: add core contracts`; open PR; tell the team the names.
 
 ### Task 2: Player controller
-**Files:** `Features/Player/FWF.Player.asmdef`, `Scripts/PlayerMotor.cs`, `PlayerLook.cs`, `PlayerTuning.cs`, `PlayerNoise.cs`, `Player.prefab`, `Player_TestScene.unity`; tests in `Tests/PlayMode/PlayerTests.cs`. Delete `Assets/ModularFirstPersonController` unless the organizers authorized it.
+**Files:** `Features/Player/FWF.Player.asmdef`, `Scripts/PlayerTuning.cs`, `PlayerNoise.cs`, `Player.prefab`, `Player_TestScene.unity`; tests in `Tests/PlayMode/PlayerTests.cs`. Build on `Assets/ModularFirstPersonController` (kept, GDD D-019). Its defaults differ from GDD §6: crouch is Left Ctrl (banned on WebGL), zoom is on right mouse (the radio button), Space jumps, FOV 60, walk 5, sprint 7, and it reads no gamepad. Set these on our prefab; keep vendor edits minimal.
 
 **Consumes:** `GameEvents.RaiseNoise`. **Produces:** `Player.prefab` tagged `Player`.
 
 Values: walk 4, sprint 6.5, crouch 2 m/s; stamina 5 s, refill 8 s; full speed in 0.15 s; FOV 70 (60–90); noise radius crouch 3, walk 8, sprint 18 m, emitted twice a second while moving.
 
 - [ ] Tests: `Walk_Reaches4MetresPerSecond`, `Sprint_StopsAfter5Seconds`, `Crouch_EmitsRadius3`, `StandingStill_EmitsNoNoise`, `LongFrame_DoesNotPassThroughWall`, `FocusLost_StopsMovement`.
-- [ ] See them fail; implement with `CharacterController` and the existing `InputSystem_Actions` asset; see them pass.
+- [ ] See them fail; implement on the kept controller (it is Rigidbody-based, reads legacy input); see them pass.
 - [ ] Check by hand in the test scene: mouse look, WASD, gamepad.
 - [ ] Commit `feat: add first-person player`; PR.
 

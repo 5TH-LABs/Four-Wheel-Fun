@@ -53,9 +53,9 @@
 
 The AI rubric also rewards a second creature, and the puzzle rubric rewards zone puzzles. Both are extras: protect the time to reach them.
 
-### 0.3 Open questions — ask the organizers
-1. **Official assets:** the bridge and radio kit arrived **without textures** (the bridge file names `Bridge_BaseColor/Normal` and `Bucket_BaseColor/Metallic/Normal` JPGs). Can you send them? Is this the whole pack (it has no radio tower)? Under which licences are the four items? Did the removal of the *Core Requirements* page change any requirement?
-2. **Pre-existing code:** the repo was set up on Nov 15 with project config, editor tools, tests and a third-party first-person controller (`Assets/ModularFirstPersonController`). *Unless they authorize it:* remove that controller and write our own after the start.
+### 0.3 Open questions and settled points
+1. **Official assets (settled, D-018):** the organizers supplied links to four assets and all four are in the repo. The team is not asking them for anything more. The bridge and radio kit have no textures, so they use flat URP colours.
+2. **Pre-existing code (settled, D-019):** the repo was set up on Nov 15 with project config, editor tools, tests and a third-party first-person controller (`Assets/ModularFirstPersonController`). The team keeps and uses the controller. No organizer authorization is recorded, and the rulebook bars pre-existing gameplay systems unless authorized, so it stays a risk (§17). Disclose it in the supporting document.
 3. **Submission format:** Google Drive folder (rulebook) or public GitHub link (site FAQ)? *Keep the repo private:* asset licences may forbid redistribution.
 4. **Finalists:** top 5 (rulebook) or top 6 (FAQ)?
 
@@ -365,7 +365,7 @@ No threads or `System.IO` (WebGL). No per-frame allocations in hot paths. Tier T
 | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|
 | Official assets imported but barely used in the game | Med | Disqualify | place `OC_*` prefabs during blockout; check before the Dec 3 gate |
-| Pre-start work counted against us | Med | Disqualify | ask; own controller after start |
+| Pre-start work counted against us (controller, D-019) | Med | Disqualify | disclose the controller and its source in the supporting document |
 | MVP late (more systems than v1) | High | High | contracts day 1, gate Dec 3, extras cancelled first |
 | Trace feels random or unfair | Med | High | visible lamp, warning lines, playtest tuning |
 | Players never turn the radio on | Med | High | targets findable only by radio; short safe sweeps rewarded |
@@ -406,3 +406,5 @@ No threads or `System.IO` (WebGL). No per-frame allocations in hot paths. Tier T
 | D-015 | 11-28 | No flashing; safety options in MVP | epilepsy safety | approved |
 | D-016 | 11-28 | Roles in §15 (sound moved to Thumidu to balance load) | team strengths | approved |
 | D-017 | 11-29 | Engine moved from Unity 6000.3.9f1 to 6000.6.10f1; HDRP removed | project already upgraded on the lead machine; URP only | approved |
+| D-018 | 11-29 | Official pack is complete as supplied; no questions to the organizers | the four linked assets are in the repo | approved |
+| D-019 | 11-29 | Keep and use `ModularFirstPersonController` for the player | team choice; risk recorded in §0.3 and §17 | approved |
