@@ -41,5 +41,16 @@ The Asset Store EULA is expected to apply; check each store page before submissi
 
 Their materials were converted to URP on 2026-11-29 (`Tools > FWF > Upgrade Materials To URP`).
 
+**Trimmed packs (2026-11-29):** only the parts the team picked are in the repo. Re-import from the
+Asset Store if something else is needed.
+- Terrain Sample: layers `Black_Sand`, `Grass_Dry`, `Grass_Soil`, `Muddy`, `Rock`, `Soil_Rocks`,
+  `Tidal_Pools`; heightmaps `Island01` plus the two used by the soft brushes.
+- Yughues: `Burnt`, `Dry02`, `GroundStones01`, `GroundStones02`, `Lava`, `MossStones`, `SoilGravel01`,
+  `SoilMoss`, `SoilWeeds`.
+- Particle Pack effects: `Candles`, `DustMotesEffect`, `ElectricalSparks`, `FireFlies`, `GroundFog`,
+  `MediumFlames`, `RainEffect`, `RisingSteam`, `Shower`, `SmallExplosion`, `SmokeEffect`, `SparksEffect`,
+  `Steam`, `TinyExplosion`, `TinyFlames`, `WaterFall`, `WaterLeak` (and the `ParticlesLight` helpers).
+  Demo scenes were removed. Explosions must follow GDD 9.1 (no flashes).
+
 **Realistic Tree:** use `Prefabs/Standard` (checked: renders correctly). `Prefabs/URP` renders bright red
 leaves and black bark on 6000.6.10f1 (cause not investigated), and `Prefabs/HDRP` renders pink.
