@@ -57,3 +57,8 @@ Thumbs.db
 *.dmp
 /_scratch/
 TestResults/
+
+# --- Organizer downloads kept at the repo root (imported copies live in Assets/_Project/Art/Official) ---
+/*.zip
+/*.fbx
+/GAMORA*.pdf
