@@ -5,8 +5,8 @@ Four humans use different agents on one repo; consistency matters more than pref
 `CLAUDE.md` and `GEMINI.md` only import this file. Edit rules **here**.
 
 ## Project facts
-- Game jam, **10 days, ends Dec 9**. 3D game. Theme not announced yet — see `GDD.md`.
-- Unity **6000.3.9f1**, **URP only** (never Built-in, never HDRP). Input: Input System (legacy `Input.*` is tolerated only in vendor code).
+- Game jam, **10 days, ends Dec 9**. 3D game. Topic: **Last Signal** — see `GDD.md`.
+- Unity **6000.6.10f1**, **URP only** (never Built-in, never HDRP). Input: Input System (legacy `Input.*` is tolerated only in vendor code).
 - Targets: **Windows64** + **WebGL** (itch.io). Everything must work in a browser: no threads, no `System.IO` file access, audio only after first user input.
 - Team: 4 beginner-level devs, remote, async. Keep code simple, readable, commented where non-obvious.
 
@@ -55,6 +55,11 @@ The EditMode test `Materials_UseUrpCompatibleShaders` fails on any pink/Built-in
 Known benign (documented, not fixed):
 - `Shader Graph at …/PolygonPrototype/Shaders/Prototype_*_URP.shadergraph has 1 warning(s): There is a newer version of this node available` — appears once per fresh clone on first import (2 lines). Cosmetic Synty Shader Graph node-version notice; fixing means opening/saving the vendor graphs. Leave it.
 - `Curl error 42` / `public-cdn.cloud.unity3d.com … HTTP error` in headless/offline runs — Unity cloud config fetch, unrelated to the project.
+- `Shader Graph at Assets/TerrainSampleAssets/ShaderGraphs/TerrainGrass.shadergraph has 1 warning(s) … Property is of unknown type, a package may be missing` — on first import. The graph also carries an HDRP target and HDRP is deliberately absent; its URP target works.
+- `Shader Graph at Assets/Realistic Tree/Shader/…/*.shadergraph has … There is a newer version of this node available` — vendor graphs, cosmetic.
+- `Shader warning in 'TextMeshPro/…': #pragma enable_d3d11_debug_symbols has been deprecated` — Unity package shader, in player builds.
+- `File 'Characters' has animation import warnings` — on first import, Synty character FBX files.
+- `[Licensing::Module] Error: Access token is unavailable` in headless runs — Unity account token, unrelated to the project.
 
 ## Performance & WebGL budget
 - itch.io HTML5: ≤1000 files, ≤500 MB total, ≤200 MB per file (verify on itch docs before submitting). Target a build well under 100 MB.

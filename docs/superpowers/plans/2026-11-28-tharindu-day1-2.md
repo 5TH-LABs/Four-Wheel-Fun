@@ -7,7 +7,7 @@
 
 **Architecture:** `FWF.Core` holds interfaces, events and shared components; features reference only Core. One `GameState` object owns the event hub; levels are wired with colliders and UnityEvents.
 
-**Tech Stack:** Unity 6000.3.9f1, URP, Input System, C# 9, Unity Test Framework.
+**Tech Stack:** Unity 6000.6.10f1, URP, Input System, C# 9, Unity Test Framework.
 
 **Spec:** [`GDD.md`](../../../GDD.md) §5, §6, §7.3, §8, §13.
 

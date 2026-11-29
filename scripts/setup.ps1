@@ -15,4 +15,4 @@ if ($uym) {
   git config merge.unityyamlmerge.recursive binary
   Write-Host "UnityYAMLMerge: $($uym.FullName)"
 } else { Write-Host "UnityYAMLMerge not found; set it up manually (see README)." }
-Write-Host "Setup done. Next: open the project in Unity 6000.3.9f1, then Tools > MCP Unity."
+Write-Host "Setup done. Next: open the project in Unity 6000.6.10f1, then Tools > MCP Unity."

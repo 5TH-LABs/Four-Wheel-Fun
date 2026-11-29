@@ -32,6 +32,14 @@ namespace FWF.Tests.EditMode
         }
 
         [Test]
+        public void Hdrp_IsNotInstalled()
+        {
+            var manifest = File.ReadAllText(Path.Combine(Path.GetDirectoryName(Application.dataPath), "Packages/manifest.json"));
+            StringAssert.DoesNotContain("com.unity.render-pipelines.high-definition", manifest,
+                "This project is URP only. Importing an asset pack's HDRP variant adds HDRP: remove the package.");
+        }
+
+        [Test]
         public void Materials_UseUrpCompatibleShaders()
         {
             var problems = new List<string>();
