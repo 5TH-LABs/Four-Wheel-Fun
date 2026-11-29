@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 env:
-  UNITY_VERSION: 6000.3.9f1
+  UNITY_VERSION: 6000.6.10f1
 
 jobs:
   # ---------------------------------------------------------------- hygiene

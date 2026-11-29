@@ -27,4 +27,4 @@ if [ -n "$UYM" ]; then
 else
   echo "UnityYAMLMerge not found (set UNITY_PATH to the Editor/Data/Tools/UnityYAMLMerge binary to enable)."
 fi
-echo "Setup done. Next: open the project in Unity 6000.3.9f1, then Tools > MCP Unity and click your AI's button."
+echo "Setup done. Next: open the project in Unity 6000.6.10f1, then Tools > MCP Unity and click your AI's button."

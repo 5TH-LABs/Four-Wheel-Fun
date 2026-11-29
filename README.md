@@ -1,10 +1,10 @@
 # Four-Wheel-Fun
 
-3D game-jam project · **Unity 6000.3.9f1 · URP only** · Windows + WebGL (itch.io) · 4 remote devs · jam ends **Dec 9**.
+3D game-jam project · **Unity 6000.6.10f1 · URP only** · Windows + WebGL (itch.io) · 4 remote devs · jam ends **Dec 9**.
 Design lives in [`GDD.md`](GDD.md). AI-agent rules live in [`AGENTS.md`](AGENTS.md) (Claude, Codex, Gemini/Antigravity all follow it).
 
 ## 1. Get started (once per machine)
-1. Install **Unity Hub**, then Unity **6000.3.9f1** with **WebGL** and **Windows Build Support (Mono)** modules.
+1. Install **Unity Hub**, then Unity **6000.6.10f1** with **WebGL** and **Windows Build Support (Mono)** modules.
 2. Install **Git** and **[Git LFS](https://git-lfs.com)**.
 3. `git clone https://github.com/5TH-LABs/Four-Wheel-Fun.git` (LFS files download automatically, ~200 MB).
 4. Run `./scripts/setup.sh` (Windows: `./scripts/setup.ps1`). It sets rebase-only pulls, the commit hook, LFS and Unity's smart merge.
@@ -44,6 +44,8 @@ Until they exist, Unity jobs are **skipped with a warning** (hygiene still runs)
 - Binaries (fbx, png, wav…) are in **Git LFS** (free org quota: 10 GiB storage / 10 GiB bandwidth per month, so don't re-upload big files; CI caches LFS).
 - Vendor demo scenes, tutorial popups and extracted `.unitypackage`s were pruned. Don't re-add them.
 - Asset packs: Synty (Adventure/City/Knights/Prototype/Starter + samples), Polytope (Nature/Village), IgniteCoders water. All converted to URP; the `Materials_UseUrpCompatibleShaders` test keeps it that way.
+- Official organizer assets live in `Assets/_Project/Art/Official`. Every asset's source and licence is recorded in [docs/ASSETS.md](docs/ASSETS.md).
+- URP only: if importing a pack adds the HDRP package, remove it (a test fails otherwise).
 
 ## 6. Production-readiness notes (tier T1: small jam project)
 | Area | Decision |
