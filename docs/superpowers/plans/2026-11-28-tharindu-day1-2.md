@@ -11,6 +11,22 @@
 
 **Spec:** [`GDD.md`](../../../GDD.md) §5, §6, §7.3, §8, §13.
 
+## Revised order (Dec 1)
+Only Task 1 was done by Dec 1, so the rest runs **playable first**. Names and tests below still apply.
+
+1. Share Task 1 and the asset work (one PR).
+2. Task 2, player.
+3. Task 5, island and main scene, with the first builds. A script generates a draft that is then tuned by hand;
+   it never overwrites the saved prefab. The main-scene test checks one player and one `GameState`; the fire
+   count is added with Task 4.
+4. Task 3, interaction, plus a Core event `InteractionChanged(prompt, holdProgress)`, raised only on change, so
+   the HUD can show the prompt without referencing Player (separate small Core PR).
+5. Task 4, checkpoints and respawn; then put checkpoints on the fires.
+
+Found in the vendor controller: it has no asmdef (add one so `FWF.Player` can reference it); its stamina refills
+in 5 s, not 8; it needs public movement state and injectable move, sprint and look inputs (tests and gamepad);
+jump and zoom are turned off (not in the GDD; right mouse is the radio).
+
 ## Global Constraints
 - Windows64 and WebGL; no threads, no `System.IO`; no Ctrl bindings.
 - No `Find*`/`GetComponent` in `Update`, no per-frame allocations.
