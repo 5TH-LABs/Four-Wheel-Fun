@@ -1,0 +1,7 @@
+{
+  "name": "FWF.Island.Editor",
+  "rootNamespace": "FWF.Island.EditorTools",
+  "references": ["FWF.Core", "Unity.AI.Navigation"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": false
+}
