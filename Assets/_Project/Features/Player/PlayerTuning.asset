@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ad77428da34c8313958146d6990a24c, type: 3}
+  m_Name: PlayerTuning
+  m_EditorClassIdentifier: FWF.Player::FWF.Player.PlayerTuning
+  walkSpeed: 4
+  sprintSpeed: 6.5
+  crouchSpeed: 2
+  accelerationSeconds: 0.15
+  sprintSeconds: 5
+  refillSeconds: 8
+  exhaustedSeconds: 1.5
+  fieldOfView: 70
+  maxLookAngle: 80
+  stickLookSpeed: 150
+  crouchNoise: 3
+  walkNoise: 8
+  sprintNoise: 18
+  noiseInterval: 0.5

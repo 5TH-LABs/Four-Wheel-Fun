@@ -131,6 +131,29 @@ public class FirstPersonController : MonoBehaviour
 
     #endregion
 
+    #region FWF additions
+
+    // Added for Four-Wheel-Fun so our scripts and tests can drive the controller.
+    [Tooltip("Seconds to refill an empty sprint meter.")]
+    public float sprintRefillSeconds = 5f;
+    [System.NonSerialized] public Vector2 externalMove;   // added to the keyboard / left stick axes
+    [System.NonSerialized] public bool externalSprint;    // same as holding the sprint key
+
+    public bool IsSprinting => isSprinting;
+    public bool IsCrouched => isCrouched;
+    public float Stamina01 => unlimitedSprint ? 1f : Mathf.Clamp01(sprintRemaining / sprintDuration);
+
+    /// <summary>Turns the view by degrees. Positive pitch looks down.</summary>
+    public void AddLook(float yawDegrees, float pitchDegrees)
+    {
+        if (!cameraCanMove) return;
+        transform.Rotate(0f, yawDegrees, 0f);
+        pitch = Mathf.Clamp(pitch + pitchDegrees, -maxLookAngle, maxLookAngle);
+        playerCamera.transform.localEulerAngles = new Vector3(pitch, 0f, 0f);
+    }
+
+    #endregion
+
     private void Awake()
     {
         rb = GetComponent<Rigidbody>();
@@ -295,7 +318,7 @@ public class FirstPersonController : MonoBehaviour
             else
             {
                 // Regain sprint while not sprinting
-                sprintRemaining = Mathf.Clamp(sprintRemaining += 1 * Time.deltaTime, 0, sprintDuration);
+                sprintRemaining = Mathf.Clamp(sprintRemaining + Time.deltaTime * sprintDuration / sprintRefillSeconds, 0, sprintDuration);
             }
 
             // Handles sprint cooldown 
@@ -371,7 +394,8 @@ public class FirstPersonController : MonoBehaviour
         if (playerCanMove)
         {
             // Calculate how fast we should be moving
-            Vector3 targetVelocity = new Vector3(Input.GetAxis("Horizontal"), 0, Input.GetAxis("Vertical"));
+            Vector3 targetVelocity = new Vector3(Input.GetAxis("Horizontal") + externalMove.x, 0, Input.GetAxis("Vertical") + externalMove.y);
+            targetVelocity = Vector3.ClampMagnitude(targetVelocity, 1f); // diagonals are not faster
 
             // Checks if player is walking and isGrounded
             // Will allow head bob
@@ -385,7 +409,8 @@ public class FirstPersonController : MonoBehaviour
             }
 
             // All movement calculations shile sprint is active
-            if (enableSprint && Input.GetKey(sprintKey) && sprintRemaining > 0f && !isSprintCooldown)
+            // Standing still with sprint held must not drain stamina.
+            if (enableSprint && (Input.GetKey(sprintKey) || externalSprint) && targetVelocity.sqrMagnitude > 0.01f && sprintRemaining > 0f && !isSprintCooldown)
             {
                 targetVelocity = transform.TransformDirection(targetVelocity) * sprintSpeed;
 
@@ -475,7 +500,7 @@ public class FirstPersonController : MonoBehaviour
         }
     }
 
-    private void Crouch()
+    public void Crouch()
     {
         // Stands player up to full height
         // Brings walkSpeed back up to original speed
