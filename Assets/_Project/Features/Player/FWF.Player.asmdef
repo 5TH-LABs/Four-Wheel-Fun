@@ -1,0 +1,6 @@
+{
+  "name": "FWF.Player",
+  "rootNamespace": "FWF.Player",
+  "references": ["FWF.Core", "ModularFirstPersonController", "Unity.InputSystem"],
+  "autoReferenced": true
+}

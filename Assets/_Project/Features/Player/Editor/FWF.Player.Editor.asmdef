@@ -1,0 +1,7 @@
+{
+  "name": "FWF.Player.Editor",
+  "rootNamespace": "FWF.Player.EditorTools",
+  "references": ["FWF.Core", "FWF.Player", "ModularFirstPersonController", "UnityEngine.UI"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": false
+}

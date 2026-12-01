@@ -1,0 +1,5 @@
+{
+  "name": "ModularFirstPersonController",
+  "references": ["UnityEngine.UI"],
+  "autoReferenced": true
+}
