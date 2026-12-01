@@ -59,6 +59,7 @@ Known benign (documented, not fixed):
 - `Shader Graph at Assets/Realistic Tree/Shader/…/*.shadergraph has … There is a newer version of this node available` — vendor graphs, cosmetic.
 - `Shader warning in 'TextMeshPro/…': #pragma enable_d3d11_debug_symbols has been deprecated` — Unity package shader, in player builds.
 - `File 'Characters' has animation import warnings` — on first import, Synty character FBX files.
+- `emcc: warning: warnings in JS library compilation` (with `lib_webgpu.js` Firefox notes and a deprecated `$stackTrace`) and `Warning: [Unity.TextMeshPro] … given it's own cpp file because it is large` — Unity's WebGL toolchain, in WebGL builds.
 - `[Licensing::Module] Error: Access token is unavailable` in headless runs — Unity account token, unrelated to the project.
 
 ## Performance & WebGL budget
