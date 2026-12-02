@@ -1,0 +1,6 @@
+{
+  "name": "FWF.Radio",
+  "rootNamespace": "FWF.Radio",
+  "references": ["FWF.Core", "Unity.InputSystem"],
+  "autoReferenced": false
+}
