@@ -23,6 +23,7 @@ namespace FWF.Radio
 
         public float Value { get; private set; }
         public bool IsPending => warningRemaining > 0f;
+        public void SetValue(float value) => Value = Mathf.Clamp(value, 0f, 100f);
 
         public void Reset()
         {

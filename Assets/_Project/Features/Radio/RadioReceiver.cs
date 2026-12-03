@@ -9,6 +9,10 @@ namespace FWF.Radio
         [SerializeField] private RadioTuning tuning;
         [SerializeField] private Transform listener;
         [SerializeField] private MonoBehaviour source;
+        [SerializeField] private MonoBehaviour[] otherParts;
+        [SerializeField] private MonoBehaviour towerSource;
+        [SerializeField] private RadioPower power;
+        [SerializeField] private bool handleRadioInput = true;
 
         private TraceMeter trace;
         private float threshold;
@@ -18,6 +22,7 @@ namespace FWF.Radio
         public float Trace => trace.Value;
         public bool IsTracePending => trace.IsPending;
         public int Alert { get; private set; }
+        public float? RemainingPowerSeconds => power == null ? null : power.RemainingSeconds;
 
         private void Awake()
         {
@@ -29,22 +34,23 @@ namespace FWF.Radio
         private void Update()
         {
             if (!Application.isFocused || Time.timeScale <= 0f) return;
-            if (Keyboard.current?.qKey.wasPressedThisFrame == true
+            if (handleRadioInput && (Keyboard.current?.qKey.wasPressedThisFrame == true
                 || Mouse.current?.rightButton.wasPressedThisFrame == true
-                || Gamepad.current?.leftTrigger.wasPressedThisFrame == true)
+                || Gamepad.current?.leftTrigger.wasPressedThisFrame == true))
                 SetPowered(!Powered);
             Advance(Time.deltaTime);
         }
 
         public void SetPowered(bool powered)
         {
-            Powered = powered;
-            if (!powered) Strength = 0f;
+            Powered = powered && (power == null || power.RemainingSeconds > 0f);
+            if (!Powered) Strength = 0f;
         }
 
         public void ResetTrial()
         {
             SetPowered(false);
+            if (power != null) power.ResetCharge();
             trace.Reset();
             threshold = tuning.RollThreshold();
             Alert = 0;
@@ -53,14 +59,43 @@ namespace FWF.Radio
             events?.RaiseAlertChanged(0);
         }
 
+        public void ApplyCipherRejection()
+        {
+            trace.SetValue(50f);
+            GameState.Instance?.Events.RaiseTraceChanged(50f);
+            SetAlert(Alert + 1);
+        }
+
+        public void SetAlert(int level)
+        {
+            int previousAlert = Alert;
+            Alert = Mathf.Clamp(level, 0, 3);
+            if (Alert != previousAlert) GameState.Instance?.Events.RaiseAlertChanged(Alert);
+        }
+
         public void Advance(float seconds)
         {
-            Strength = Powered && source != null && source is ISignalSource available && available.IsAvailable
-                ? MeasureSignal(listener.position, listener.forward, available.Position, tuning.Range)
-                : 0f;
+            ISignalSource target = Powered ? SelectSource(listener.position, source, otherParts, towerSource) : null;
+            Strength = target == null ? 0f : MeasureSignal(listener.position, listener.forward, target.Position, tuning.Range);
 
+            if (Powered && power != null)
+            {
+                float poweredSeconds = power.Consume(seconds);
+                AdvanceTrace(poweredSeconds, true);
+                if (power.RemainingSeconds <= 0f)
+                {
+                    SetPowered(false);
+                    AdvanceTrace(seconds - poweredSeconds, false);
+                }
+                return;
+            }
+            AdvanceTrace(seconds, Powered);
+        }
+
+        private void AdvanceTrace(float seconds, bool powered)
+        {
             float before = trace.Value;
-            TraceStep step = trace.Advance(seconds, Powered, Strength, threshold);
+            TraceStep step = trace.Advance(seconds, powered, Strength, threshold);
             var events = GameState.Instance?.Events;
             if (trace.Value != before) events?.RaiseTraceChanged(trace.Value);
             if ((step & TraceStep.Broken) != 0)
@@ -72,13 +107,38 @@ namespace FWF.Radio
             if ((step & TraceStep.Triggered) == 0) return;
 
             threshold = tuning.RollThreshold();
-            int previousAlert = Alert;
-            Alert = Mathf.Min(Alert + 1, 3);
-            if (Alert != previousAlert) events?.RaiseAlertChanged(Alert);
+            SetAlert(Alert + 1);
             Vector2 error = Random.insideUnitCircle * tuning.InvestigationRadius;
             Vector3 position = listener.position + new Vector3(error.x, 0f, error.y);
             events?.RaiseTraceTriggered(position);
         }
+
+        // The relay is the tutorial target. Once it is taken, use proximity to select the next part.
+        public static ISignalSource SelectSource(Vector3 position, MonoBehaviour relay,
+            MonoBehaviour[] parts, MonoBehaviour tower)
+        {
+            var first = Available(relay);
+            if (first != null) return first;
+
+            ISignalSource nearest = null;
+            float closest = float.PositiveInfinity;
+            if (parts != null)
+            {
+                foreach (var entry in parts)
+                {
+                    var part = Available(entry);
+                    if (part == null) continue;
+                    float distance = (part.Position - position).sqrMagnitude;
+                    if (distance >= closest) continue;
+                    closest = distance;
+                    nearest = part;
+                }
+            }
+            return nearest ?? Available(tower);
+        }
+
+        private static ISignalSource Available(MonoBehaviour candidate) =>
+            candidate != null && candidate is ISignalSource s && s.IsAvailable ? s : null;
 
         public static float MeasureSignal(Vector3 position, Vector3 forward, Vector3 target, float range)
         {

@@ -1,0 +1,6 @@
+{
+  "name": "FWF.Finale",
+  "rootNamespace": "FWF.Finale",
+  "references": ["FWF.Core"],
+  "autoReferenced": false
+}
