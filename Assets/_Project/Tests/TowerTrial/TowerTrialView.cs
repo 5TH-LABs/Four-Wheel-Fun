@@ -26,7 +26,8 @@ namespace FWF.TowerTrial
 
         private void OnEnable()
         {
-            events = GameState.Instance.Events;
+            events = GameState.Instance?.Events;
+            if (events == null) return;
             cipher.Rejected.AddListener(trace.ApplyCipherRejection);
             events.MessageRequested += ShowMessage;
             events.TraceTriggered += OnTrace;
@@ -39,6 +40,7 @@ namespace FWF.TowerTrial
 
         private void OnDisable()
         {
+            if (events == null) return;
             cipher.Rejected.RemoveListener(trace.ApplyCipherRejection);
             events.MessageRequested -= ShowMessage;
             events.TraceTriggered -= OnTrace;
@@ -68,6 +70,12 @@ namespace FWF.TowerTrial
 
         private void OnGUI()
         {
+            // A script reload during Play Mode clears the trial's nonserialized runtime state.
+            if (events == null || !cipher.IsReady || !trace.IsReady)
+            {
+                GUI.Label(new Rect(16, 16, 400, 30), "Restart Play Mode to reinitialize the tower trial.");
+                return;
+            }
             float width = Mathf.Min(520f, Screen.width - 32f);
             float height = Mathf.Min(406f, Screen.height - 32f);
             GUILayout.BeginArea(new Rect(16, 16, width, height), GUI.skin.box);

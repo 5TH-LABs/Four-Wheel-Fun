@@ -20,6 +20,7 @@ namespace FWF.Cipher
 
         public string Prompt => "Turn cipher dial";
         public float HoldSeconds => 0f;
+        public bool IsReady => puzzle != null;
         public bool CanInteract => puzzle != null && puzzle.HasAllClues && !puzzle.IsSolved;
         public bool IsSolved => puzzle.IsSolved;
         public bool HasAllClues => puzzle.HasAllClues;

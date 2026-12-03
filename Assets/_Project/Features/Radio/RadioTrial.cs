@@ -31,7 +31,8 @@ namespace FWF.Radio
 
         private void OnEnable()
         {
-            events = GameState.Instance.Events;
+            events = GameState.Instance?.Events;
+            if (events == null) return;
             events.MessageRequested += OnMessage;
             events.TraceTriggered += ShowInvestigation;
         }
@@ -45,7 +46,7 @@ namespace FWF.Radio
 
         private void Update()
         {
-            if (!Application.isFocused || Time.timeScale <= 0f) return;
+            if (events == null || !receiver.IsReady || !Application.isFocused || Time.timeScale <= 0f) return;
             inReach = !collected && (target.Position - player.position).sqrMagnitude <= 2.5f * 2.5f;
             if (inReach && (Keyboard.current?.eKey.wasPressedThisFrame == true
                 || Gamepad.current?.buttonSouth.wasPressedThisFrame == true)) Collect();
@@ -87,6 +88,11 @@ namespace FWF.Radio
 
         private void OnGUI()
         {
+            if (events == null || !receiver.IsReady)
+            {
+                GUI.Label(new Rect(16, 16, 400, 30), "Restart Play Mode to reinitialize the radio trial.");
+                return;
+            }
             if (Event.current.type != EventType.Repaint) return;
             heading ??= new GUIStyle(GUI.skin.label) { fontSize = 21, fontStyle = FontStyle.Bold };
             label ??= new GUIStyle(GUI.skin.label) { fontSize = 15 };
