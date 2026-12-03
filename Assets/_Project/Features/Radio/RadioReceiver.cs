@@ -19,8 +19,9 @@ namespace FWF.Radio
 
         public bool Powered { get; private set; }
         public float Strength { get; private set; }
-        public float Trace => trace.Value;
-        public bool IsTracePending => trace.IsPending;
+        public bool IsReady => trace != null;
+        public float Trace => trace?.Value ?? 0f;
+        public bool IsTracePending => trace?.IsPending ?? false;
         public int Alert { get; private set; }
         public float? RemainingPowerSeconds => power == null ? null : power.RemainingSeconds;
 
@@ -43,12 +44,13 @@ namespace FWF.Radio
 
         public void SetPowered(bool powered)
         {
-            Powered = powered && (power == null || power.RemainingSeconds > 0f);
+            Powered = IsReady && powered && (power == null || power.RemainingSeconds > 0f);
             if (!Powered) Strength = 0f;
         }
 
         public void ResetTrial()
         {
+            if (!IsReady) return;
             SetPowered(false);
             if (power != null) power.ResetCharge();
             trace.Reset();
@@ -61,6 +63,7 @@ namespace FWF.Radio
 
         public void ApplyCipherRejection()
         {
+            if (!IsReady) return;
             trace.SetValue(50f);
             GameState.Instance?.Events.RaiseTraceChanged(50f);
             SetAlert(Alert + 1);
@@ -75,6 +78,7 @@ namespace FWF.Radio
 
         public void Advance(float seconds)
         {
+            if (!IsReady) return;
             ISignalSource target = Powered ? SelectSource(listener.position, source, otherParts, towerSource) : null;
             Strength = target == null ? 0f : MeasureSignal(listener.position, listener.forward, target.Position, tuning.Range);
 
