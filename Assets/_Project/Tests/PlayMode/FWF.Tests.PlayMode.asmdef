@@ -1,7 +1,7 @@
 {
   "name": "FWF.Tests.PlayMode",
   "rootNamespace": "FWF.Tests.PlayMode",
-  "references": ["FWF.Core", "FWF.Player", "FWF.Radio", "Unity.AI.Navigation", "ModularFirstPersonController", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+  "references": ["FWF.Core", "FWF.Player", "FWF.Radio", "FWF.Cipher", "FWF.Finale", "Unity.AI.Navigation", "ModularFirstPersonController", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
   "includePlatforms": [],
   "excludePlatforms": [],
   "allowUnsafeCode": false,

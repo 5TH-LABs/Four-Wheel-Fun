@@ -1,0 +1,6 @@
+{
+  "name": "FWF.TowerTrial",
+  "rootNamespace": "FWF.TowerTrial",
+  "references": ["FWF.Core", "FWF.Cipher", "FWF.Finale", "FWF.Radio"],
+  "autoReferenced": false
+}
