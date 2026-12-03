@@ -32,6 +32,19 @@ namespace FWF.Radio.EditorTools
                 }
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
                 if (prefab == null) prefab = CreatePrefab(tuning);
+                if (prefab.GetComponent<RadioPower>() == null)
+                {
+                    var root = PrefabUtility.LoadPrefabContents(PrefabPath);
+                    try
+                    {
+                        AddPower(root, root.GetComponent<RadioReceiver>());
+                        PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+                    }
+                    finally
+                    {
+                        PrefabUtility.UnloadPrefabContents(root);
+                    }
+                }
                 if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) == null)
                 {
                     Populate(prefab);
@@ -55,6 +68,7 @@ namespace FWF.Radio.EditorTools
             var root = new GameObject("HandheldRadio");
             var radio = root.AddComponent<RadioReceiver>();
             Reference(radio, "tuning", tuning);
+            AddPower(root, radio);
             var model = Spawn(Kit + "OC_HandRadio.prefab", root.transform);
             model.transform.localPosition = new Vector3(0.37f, -0.23f, 0.55f);
             model.transform.localScale = Vector3.one * 0.57f;
@@ -63,6 +77,9 @@ namespace FWF.Radio.EditorTools
             Object.DestroyImmediate(root);
             return prefab;
         }
+
+        private static void AddPower(GameObject root, RadioReceiver radio) =>
+            Reference(radio, "power", root.AddComponent<RadioPower>());
 
         private static void Populate(GameObject prefab)
         {

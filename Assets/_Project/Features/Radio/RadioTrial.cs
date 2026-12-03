@@ -19,6 +19,8 @@ namespace FWF.Radio
         private bool collected;
         private GUIStyle heading;
         private GUIStyle label;
+        private int shownPower = -1;
+        private string powerLabel = "";
 
         private static readonly Color Panel = new Color(0.045f, 0.065f, 0.08f, 0.96f);
         private static readonly Color Quiet = new Color(0.68f, 0.75f, 0.78f);
@@ -93,6 +95,16 @@ namespace FWF.Radio
             Fill(new Rect(16, 16, width, 206), Panel);
             Write(new Rect(32, 25, width - 32, 30), collected ? "Part recovered" : "Find the missing radio part", heading, Color.white);
             Write(new Rect(32, 60, 160, 22), receiver.Powered ? "SIGNAL  /  ON" : "SIGNAL  /  OFF", label, Quiet);
+            if (receiver.RemainingPowerSeconds is float powerSeconds)
+            {
+                int remaining = Mathf.CeilToInt(powerSeconds);
+                if (shownPower != remaining)
+                {
+                    shownPower = remaining;
+                    powerLabel = $"BATTERY  {remaining}s";
+                }
+                Write(new Rect(214, 60, 140, 22), powerLabel, label, Quiet);
+            }
             Bar(new Rect(32, 85, width - 32, 8), receiver.Strength, Signal);
             Write(new Rect(32, 103, 155, 22), "TRACE", label, Quiet);
             Write(new Rect(128, 103, 185, 22), AlertLabel(receiver.Alert), label, Trace);

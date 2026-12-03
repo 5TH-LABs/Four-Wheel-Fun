@@ -4,7 +4,7 @@
 
 **First deliverable.** A reusable radio prefab and a small scene at `Assets/_Project/Features/Radio/Radio_TestScene.unity`, on `feat/bavindu-radio-trace-cipher-finale`. A tester should be able to find the target with the sound muted and demonstrate what happens when the receiver stays on too long.
 
-**Try it in Unity.** Open `Radio_TestScene` and press Play. Use WASD and the mouse to explore, Q or right-click to toggle the receiver, and E to take the part when in reach. Press R to reset. The orange square marks the position a hunter would investigate. The test scene uses a fixed supply of radio power for repeated trials.
+**Try it in Unity.** Open `Radio_TestScene` and press Play. Use WASD and the mouse to explore, Q or right-click to toggle the receiver, and E to take the part when in reach. Press R to reset. The orange square marks the position a hunter would investigate. The trial starts with three 45-second batteries, which R also restores.
 
 ## Build order
 
@@ -26,4 +26,15 @@
 
 **Tuning point to resolve in playtesting.** At zero signal the specified rate is 3 points per second, which reaches 70–95 from zero in about 23–32 seconds. The GDD also gives a 15–20 second estimate for a weak signal. Use the formula for automated tests, record the actual signal strength when timing a run, and review the feel before changing the GDD.
 
-**After this prototype.** Connect the receiver to the first relay part, collected-part availability and battery inventory. Then integrate hunter responses, build the three-dial cipher, and finally connect tower repair and power to the rescue transmission. Each step should be playable before the next is added.
+## Tower trials
+
+- Open `Cipher_TestScene` to test the three dials. Recover the plates, read the shift, then turn each dial forward by that shift from the glyph on its plate. The dial order is Circle, Cross, Diamond, Square, Triangle, Star, then Circle again. A wrong guess raises alert, sets trace to 50, and allows another attempt.
+- Open `Finale_TestScene` to play the cipher and rescue sequence together. Recover all three parts, restore power and submit the cipher. Start the broadcast and stay within 10 m for 90 cumulative seconds. Turning it off or moving away preserves progress. The caught button simulates the checkpoint event and keeps half the progress. The text reply confirms a completed rescue.
+
+**Verification on December 3.** All 35 EditMode and 27 PlayMode tests passed. The new tests check every cipher combination, battery depletion and recharge, progression from relay to tower, and the complete broadcast sequence. The finale view was checked in the Editor, including the timer at the current Game view size.
+
+## Island integration
+
+- Wire the world instances into the receiver in relay-first order. Reuse `ISignalSource.IsAvailable` for collected parts. The receiver moves on to the nearest remaining part, then the tower. Raheema's inventory can call `RadioPower.TryAddBattery`, and the safe fire can call `TryCrank` when the receiver runs out.
+- The cipher listens for the existing `PartCollected` event. Set its three part IDs to match the real pickups. Bind acceptance to the transmitter and rejection to the active trace system.
+- Connect tower repair, power, trace, and checkpoint events through the island scene. The trial uses buttons to exercise those systems and a text reply to represent rescue. Hunter behavior, final presentation, and the platform builds still need integration and verification.
