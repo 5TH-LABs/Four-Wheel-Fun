@@ -61,7 +61,7 @@ namespace FWF.Player.EditorTools
         static bool AddComponents(GameObject player, PlayerTuning tuning)
         {
             bool added = false;
-            foreach (var type in new[] { typeof(PlayerSetup), typeof(PlayerNoise), typeof(PlayerControls), typeof(PlayerInteractor) })
+            foreach (var type in new[] { typeof(PlayerSetup), typeof(PlayerNoise), typeof(PlayerControls), typeof(PlayerHealth), typeof(PlayerInteractor) })
             {
                 if (player.GetComponent(type) != null) continue;
                 var component = new SerializedObject(player.AddComponent(type));
@@ -79,13 +79,41 @@ namespace FWF.Player.EditorTools
             PrefabUtility.UnloadPrefabContents(player);
         }
 
-        // A lever that opens a gate: the demo for the interaction pieces (GDD 13.1).
+        // Demo objects in the test scene, one per reusable piece (GDD 13.1).
         static void AddMissingDemos()
         {
             // Opening a scene would throw away unsaved work.
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
-            if (GameObject.Find("Demo_Lever") != null) return;
+            bool added = AddLeverDemo();
+            added |= AddFireDemo();
+            if (added) EditorSceneManager.SaveScene(scene);
+        }
+
+        // A fire to rest at and a patch that hurts: the demo for checkpoints and respawn.
+        static bool AddFireDemo()
+        {
+            if (GameObject.Find("Demo_Fire") != null) return false;
+            var health = Object.FindAnyObjectByType<PlayerHealth>();
+
+            var fire = Block("Demo_Fire", new Vector3(6f, 0.15f, -6f), new Vector3(0.6f, 0.3f, 0.6f));
+            Object.DestroyImmediate(fire.GetComponent<Collider>());
+            fire.transform.localScale = Vector3.one;
+            fire.AddComponent<Checkpoint>();
+
+            var hazard = Block("Demo_Hazard", new Vector3(-6f, 0.05f, -6f), new Vector3(2f, 0.1f, 2f));
+            var box = hazard.GetComponent<BoxCollider>();
+            box.isTrigger = true;
+            box.center = new Vector3(0f, 8f, 0f); // reaches up to the player despite the flat shape
+            box.size = new Vector3(1f, 20f, 1f);
+            UnityEventTools.AddVoidPersistentListener(hazard.AddComponent<TriggerZone>().Entered, health.Hit);
+            return true;
+        }
+
+        // A lever that opens a gate: the demo for the interaction pieces (GDD 13.1).
+        static bool AddLeverDemo()
+        {
+            if (GameObject.Find("Demo_Lever") != null) return false;
 
             var door = Block("Demo_Door", new Vector3(-3f, 1.25f, 4f), new Vector3(2f, 2.5f, 0.3f));
             var lever = Block("Demo_Lever", new Vector3(-1f, 1.4f, 3f), new Vector3(0.3f, 0.6f, 0.3f));
@@ -98,8 +126,7 @@ namespace FWF.Player.EditorTools
             serialized.ApplyModifiedPropertiesWithoutUndo();
             UnityEventTools.AddVoidPersistentListener(interactable.Interacted, toggle.Toggle);
             UnityEventTools.AddBoolPersistentListener(gate.Opened, door.SetActive, false);
-
-            EditorSceneManager.SaveScene(scene);
+            return true;
         }
 
         static void CreateTestScene(GameObject playerPrefab)

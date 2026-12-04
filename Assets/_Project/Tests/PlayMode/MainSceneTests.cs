@@ -67,6 +67,25 @@ namespace FWF.Tests.PlayMode
         }
 
         [Test]
+        public void EveryFire_IsACheckpoint_WithRoomToWakeUp()
+        {
+            Physics.SyncTransforms();
+            var fires = Object.FindObjectsByType<Checkpoint>();
+            Assert.AreEqual(5, fires.Length);
+            foreach (var fire in fires)
+            {
+                var wake = fire.WakePosition;
+                Assert.IsTrue(Physics.Raycast(wake, Vector3.down, out var ground, 2f), "nothing under the wake spot of " + fire.name);
+                Assert.AreEqual(1f, wake.y - ground.point.y, 0.3f, "wake height at " + fire.name);
+                Assert.IsTrue(IsClear(wake), "blocked wake spot at " + fire.name);
+            }
+        }
+
+        static bool IsClear(Vector3 wake) =>
+            Physics.OverlapCapsule(wake + Vector3.down * 0.3f, wake + Vector3.up * 0.5f, 0.4f,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore).All(c => c.CompareTag("Player"));
+
+        [Test]
         public void Player_StartsOnTheGround()
         {
             var position = Player.transform.position;

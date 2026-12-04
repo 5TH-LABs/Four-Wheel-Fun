@@ -25,6 +25,13 @@ namespace FWF.Player
         [Tooltip("Right stick turn speed in degrees per second.")]
         public float stickLookSpeed = 150f;
 
+        [Header("Health (GDD 7.3)")]
+        [Min(1)] public int hitsToDown = 2;
+        [Tooltip("Seconds at a lit fire that heal a wound.")]
+        [Min(0f)] public float healSeconds = 5f;
+        [Tooltip("Seconds from going down to waking at the fire. Under 5.")]
+        [Range(0.5f, 4.5f)] public float respawnSeconds = 3f;
+
         [Header("Interaction")]
         [Tooltip("How far the player can use things, from the camera (m).")]
         [Min(0.5f)] public float interactReach = 2.5f;
