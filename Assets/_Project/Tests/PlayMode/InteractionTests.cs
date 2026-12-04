@@ -157,6 +157,48 @@ namespace FWF.Tests.PlayMode
             Assert.AreEqual(0, used);
         }
 
+        static float Brightness(Interactable lever)
+        {
+            var renderer = lever.GetComponent<Renderer>();
+            if (!renderer.HasPropertyBlock()) return renderer.sharedMaterial.GetColor("_BaseColor").grayscale;
+            var block = new MaterialPropertyBlock();
+            renderer.GetPropertyBlock(block, 0);
+            return block.GetColor("_BaseColor").grayscale;
+        }
+
+        static Interactable Darken(Interactable lever)
+        {
+            lever.GetComponent<Renderer>().material.SetColor("_BaseColor", new Color(0.3f, 0.2f, 0.1f));
+            return lever;
+        }
+
+        [UnityTest]
+        public IEnumerator Target_IsHighlighted_AndRestoredWhenItStopsBeingUsable()
+        {
+            var lever = Darken(Lever(1.5f, 0f));
+            float plain = Brightness(lever);
+            yield return null;
+            yield return null;
+            Assert.Greater(Brightness(lever), plain + 0.1f, "no highlight on the target");
+
+            lever.SetAvailable(false);
+            yield return null;
+            yield return null;
+            Assert.IsFalse(lever.GetComponent<Renderer>().HasPropertyBlock(), "highlight left behind");
+        }
+
+        [UnityTest]
+        public IEnumerator Highlight_IsRemoved_WhenTheInteractorIsSwitchedOff()
+        {
+            var lever = Darken(Lever(1.5f, 0f));
+            yield return null;
+            yield return null;
+            Assert.IsTrue(lever.GetComponent<Renderer>().HasPropertyBlock());
+
+            interactor.enabled = false;
+            Assert.IsFalse(lever.GetComponent<Renderer>().HasPropertyBlock());
+        }
+
         [UnityTest]
         public IEnumerator BeyondReach_NoPrompt()
         {
