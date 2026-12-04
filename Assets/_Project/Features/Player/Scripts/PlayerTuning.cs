@@ -25,6 +25,10 @@ namespace FWF.Player
         [Tooltip("Right stick turn speed in degrees per second.")]
         public float stickLookSpeed = 150f;
 
+        [Header("Interaction")]
+        [Tooltip("How far the player can use things, from the camera (m).")]
+        [Min(0.5f)] public float interactReach = 2.5f;
+
         [Header("Noise radius (m)")]
         public float crouchNoise = 3f;
         public float walkNoise = 8f;
