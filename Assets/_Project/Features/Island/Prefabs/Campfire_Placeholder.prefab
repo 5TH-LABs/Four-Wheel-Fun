@@ -286,6 +286,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7153512427248009754}
+  - component: {fileID: 5386975516552503478}
   m_Layer: 0
   m_Name: Campfire_Placeholder
   m_TagString: Untagged
@@ -316,6 +317,24 @@ Transform:
   - {fileID: 4524195337131509500}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5386975516552503478
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3825214590443216820}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 83c3b22607ca6defdb4d2378e12f0830, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FWF.Core::FWF.Core.Checkpoint
+  safeRadius: 12
+  lit: 1
+  wakeOffset: {x: 0, y: 1.1, z: -2}
+  litOnly:
+  - {fileID: 4693405633604950070}
+  - {fileID: 3525208032170910436}
 --- !u!1 &3973399083834504505
 GameObject:
   m_ObjectHideFlags: 0

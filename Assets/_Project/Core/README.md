@@ -8,6 +8,7 @@ Namespace `FWF.Core`. Features reference only Core, never each other.
 | `GameEvents` | `NoiseEmitted`, `TraceChanged`, `TraceTriggered`, `AlertChanged`, `CreatureStateChanged`, `PartCollected`, `MessageRequested`, `PlayerHit`, `PlayerDowned`, `GameWon`, `InteractionChanged` |
 | `IInteractable`, `IDamageable`, `ISignalSource` | interfaces your components implement |
 | `NoiseEvent`, `MessageRequest`, `CreatureState`, `MessageLevel` | event data |
+| `Checkpoint` | a fire: `IsLit`, `SetLit`, `SafeRadius`; `Checkpoint.IsSafe(point)` for creatures |
 | `Condition` | base class for requirements; call `SetMet` |
 | `Interactable` | tap or hold E, fires `Interacted` |
 | `TriggerZone` | `Entered` / `Exited` for the player only |

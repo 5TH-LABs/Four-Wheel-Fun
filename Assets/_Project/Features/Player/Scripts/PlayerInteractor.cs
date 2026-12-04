@@ -20,6 +20,7 @@ namespace FWF.Player
         [System.NonSerialized] public bool externalInteract;
 
         FirstPersonController controller;
+        PlayerHealth health;
         Collider seen;
         IInteractable target;
         IInteractable found;
@@ -30,7 +31,11 @@ namespace FWF.Player
         string shownPrompt;
         float shownProgress;
 
-        void Awake() => controller = GetComponent<FirstPersonController>();
+        void Awake()
+        {
+            controller = GetComponent<FirstPersonController>();
+            health = GetComponent<PlayerHealth>();
+        }
 
         void Update()
         {
@@ -40,7 +45,8 @@ namespace FWF.Player
             bool pressed = down && !wasDown;
             wasDown = down;
 
-            var next = focused && Time.timeScale > 0f ? Look() : null;
+            bool able = focused && Time.timeScale > 0f && (health == null || !health.IsDown);
+            var next = able ? Look() : null;
             if (next != target)
             {
                 target = next;

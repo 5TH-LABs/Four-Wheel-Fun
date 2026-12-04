@@ -13,14 +13,19 @@ namespace FWF.Player
         [SerializeField] private PlayerTuning tuning;
 
         FirstPersonController controller;
+        PlayerHealth health;
         Rigidbody body;
         bool focused = true;
         bool stickSprint;
+
+        /// <summary>False while the window is in the background.</summary>
+        public bool Focused => focused;
 
         void Awake()
         {
             controller = GetComponent<FirstPersonController>();
             body = GetComponent<Rigidbody>();
+            health = GetComponent<PlayerHealth>();
         }
 
         void Update()
@@ -61,7 +66,7 @@ namespace FWF.Player
         void OnApplicationFocus(bool hasFocus)
         {
             focused = hasFocus;
-            controller.playerCanMove = hasFocus;
+            controller.playerCanMove = hasFocus && (health == null || !health.IsDown);
             controller.cameraCanMove = hasFocus && Time.timeScale > 0f;
             if (!hasFocus) body.linearVelocity = new Vector3(0f, body.linearVelocity.y, 0f);
         }

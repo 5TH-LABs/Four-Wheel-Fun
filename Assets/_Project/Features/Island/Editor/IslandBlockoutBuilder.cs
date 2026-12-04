@@ -56,6 +56,29 @@ namespace FWF.Island.EditorTools
             AssetDatabase.SaveAssets();
         }
 
+        [MenuItem("Tools/FWF/Island/Add Missing Checkpoints")]
+        public static void AddCheckpoints()
+        {
+            var fire = PrefabUtility.LoadPrefabContents(FirePath);
+            if (fire.GetComponent<Checkpoint>() == null)
+            {
+                MakeCheckpoint(fire);
+                PrefabUtility.SaveAsPrefabAsset(fire, FirePath);
+            }
+            PrefabUtility.UnloadPrefabContents(fire);
+        }
+
+        // Every fire is a checkpoint (GDD 7.3). Its flame and light go dark with it.
+        static void MakeCheckpoint(GameObject fire)
+        {
+            var checkpoint = new SerializedObject(fire.AddComponent<Checkpoint>());
+            var litOnly = checkpoint.FindProperty("litOnly");
+            litOnly.arraySize = 2;
+            litOnly.GetArrayElementAtIndex(0).objectReferenceValue = fire.transform.Find("Flame").gameObject;
+            litOnly.GetArrayElementAtIndex(1).objectReferenceValue = fire.transform.Find("Light").gameObject;
+            checkpoint.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         static void Bake(NavMeshSurface surface)
         {
             surface.RemoveData();
@@ -213,6 +236,7 @@ namespace FWF.Island.EditorTools
             light.range = 12f;
             light.intensity = 6f;
 
+            MakeCheckpoint(fire);
             var prefab = PrefabUtility.SaveAsPrefabAsset(fire, FirePath);
             Object.DestroyImmediate(fire);
             return prefab;
