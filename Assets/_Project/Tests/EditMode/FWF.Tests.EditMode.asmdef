@@ -3,6 +3,7 @@
   "rootNamespace": "FWF.Tests.EditMode",
   "references": [
     "FWF.Core",
+    "FWF.Island.Editor",
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner",
     "Unity.RenderPipelines.Core.Runtime",
