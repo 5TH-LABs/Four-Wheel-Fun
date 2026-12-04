@@ -186,7 +186,7 @@ namespace FWF.Island.EditorTools
             return material;
         }
 
-        static float Sample(TerrainData data, float x, float z) =>
+        public static float Sample(TerrainData data, float x, float z) =>
             data.GetInterpolatedHeight(x / Size + 0.5f, z / Size + 0.5f) + Bottom;
 
         static float DraftHeight(float x, float z, IslandTerrainSettings s) =>
@@ -206,7 +206,7 @@ namespace FWF.Island.EditorTools
             foreach (Transform child in island)
             {
                 if (child.name is "Ground" or "TowerHill" or "Terrain" or "Sea" or "Boundary") continue;
-                if (child.name.StartsWith("Zone_")) foreach (Transform item in child) Move(item);
+                if (child.name.StartsWith("Zone_") || child.name == IslandDressingBuilder.RootName) foreach (Transform item in child) Move(item);
                 else Move(child);
             }
         }
