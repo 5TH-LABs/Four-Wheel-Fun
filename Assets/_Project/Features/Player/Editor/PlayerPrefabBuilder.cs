@@ -1,4 +1,5 @@
 using UnityEditor;
+using UnityEditor.Events;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using FWF.Core;
@@ -29,7 +30,9 @@ namespace FWF.Player.EditorTools
 
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
             if (prefab == null) prefab = CreatePrefab(tuning);
+            else AddMissingComponents(tuning);
             if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) == null) CreateTestScene(prefab);
+            AddMissingDemos();
             AssetDatabase.SaveAssets();
         }
 
@@ -47,16 +50,56 @@ namespace FWF.Player.EditorTools
 
             instance.GetComponent<Rigidbody>().collisionDetectionMode = CollisionDetectionMode.Continuous;
 
-            foreach (var type in new[] { typeof(PlayerSetup), typeof(PlayerNoise), typeof(PlayerControls) })
-            {
-                var component = new SerializedObject(instance.AddComponent(type));
-                component.FindProperty("tuning").objectReferenceValue = tuning;
-                component.ApplyModifiedPropertiesWithoutUndo();
-            }
+            AddComponents(instance, tuning);
 
             var prefab = PrefabUtility.SaveAsPrefabAsset(instance, PrefabPath);
             Object.DestroyImmediate(instance);
             return prefab;
+        }
+
+        // Our own components, added one by one so a prefab made earlier picks up the newer ones.
+        static bool AddComponents(GameObject player, PlayerTuning tuning)
+        {
+            bool added = false;
+            foreach (var type in new[] { typeof(PlayerSetup), typeof(PlayerNoise), typeof(PlayerControls), typeof(PlayerInteractor) })
+            {
+                if (player.GetComponent(type) != null) continue;
+                var component = new SerializedObject(player.AddComponent(type));
+                component.FindProperty("tuning").objectReferenceValue = tuning;
+                component.ApplyModifiedPropertiesWithoutUndo();
+                added = true;
+            }
+            return added;
+        }
+
+        static void AddMissingComponents(PlayerTuning tuning)
+        {
+            var player = PrefabUtility.LoadPrefabContents(PrefabPath);
+            if (AddComponents(player, tuning)) PrefabUtility.SaveAsPrefabAsset(player, PrefabPath);
+            PrefabUtility.UnloadPrefabContents(player);
+        }
+
+        // A lever that opens a gate: the demo for the interaction pieces (GDD 13.1).
+        static void AddMissingDemos()
+        {
+            // Opening a scene would throw away unsaved work.
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            if (GameObject.Find("Demo_Lever") != null) return;
+
+            var door = Block("Demo_Door", new Vector3(-3f, 1.25f, 4f), new Vector3(2f, 2.5f, 0.3f));
+            var lever = Block("Demo_Lever", new Vector3(-1f, 1.4f, 3f), new Vector3(0.3f, 0.6f, 0.3f));
+            var interactable = lever.AddComponent<Interactable>();
+            interactable.Configure("Hold to open", 1f);
+            var toggle = lever.AddComponent<ToggleCondition>();
+            var gate = lever.AddComponent<ConditionGate>();
+            var serialized = new SerializedObject(gate);
+            serialized.FindProperty("condition").objectReferenceValue = toggle;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            UnityEventTools.AddVoidPersistentListener(interactable.Interacted, toggle.Toggle);
+            UnityEventTools.AddBoolPersistentListener(gate.Opened, door.SetActive, false);
+
+            EditorSceneManager.SaveScene(scene);
         }
 
         static void CreateTestScene(GameObject playerPrefab)

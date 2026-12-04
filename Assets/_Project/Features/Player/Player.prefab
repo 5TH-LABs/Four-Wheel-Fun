@@ -93,6 +93,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 4459864850019384750, guid: 6bacecc4f3df9584198879c73a6b6c36, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2201150056675933532}
+    - targetCorrespondingSourceObject: {fileID: 4459864850019384750, guid: 6bacecc4f3df9584198879c73a6b6c36, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 23292101140306188}
   m_SourcePrefab: {fileID: 100100000, guid: 6bacecc4f3df9584198879c73a6b6c36, type: 3}
 --- !u!1 &8375964954060572907 stripped
 GameObject:
@@ -137,4 +140,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d3e51d9eb8a8dcd5baed3b079bb7038e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: FWF.Player::FWF.Player.PlayerControls
+  tuning: {fileID: 11400000, guid: 4ae8fb51be66bd5fc93476cb7de803c0, type: 2}
+--- !u!114 &23292101140306188
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8375964954060572907}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 514d053eddb1251eaa310df495bab9ee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FWF.Player::FWF.Player.PlayerInteractor
   tuning: {fileID: 11400000, guid: 4ae8fb51be66bd5fc93476cb7de803c0, type: 2}
