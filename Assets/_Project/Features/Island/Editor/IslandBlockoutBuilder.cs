@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.IO;
 using Unity.AI.Navigation;
 using UnityEditor;
@@ -11,7 +10,7 @@ using FWF.Core;
 namespace FWF.Island.EditorTools
 {
     /// <summary>
-    /// Draft grey-box island (GDD 8): hub hill with the tower, crash beach (south), relay ruins (west),
+    /// Draft grey-box island (GDD 8) on a generated terrain (IslandTerrainBuilder): hub hill with the tower, crash beach (south), relay ruins (west),
     /// wreck cove (east), drowned jungle (north). Only creates what is missing, so hand edits to the
     /// prefabs and scenes are never overwritten. Delete an asset to generate it again.
     /// After moving geometry, run "Rebake Island NavMesh".
@@ -29,8 +28,6 @@ namespace FWF.Island.EditorTools
 
         const float HalfSize = 125f;
         const float HillHeight = 8f;
-        const float HillTopRadius = 20f;
-        const float HillBaseRadius = 46f;
 
         [MenuItem("Tools/FWF/Island/Generate Missing Island Draft")]
         public static void Generate()
@@ -72,7 +69,6 @@ namespace FWF.Island.EditorTools
 
         static void CreateIsland()
         {
-            var sand = Material("M_Blockout_Ground", new Color(0.16f, 0.15f, 0.14f));
             var rock = Material("M_Blockout_Rock", new Color(0.35f, 0.35f, 0.36f));
             var wood = Material("M_Blockout_Wood", new Color(0.25f, 0.2f, 0.16f));
             var metal = Material("M_Blockout_Metal", new Color(0.45f, 0.3f, 0.22f));
@@ -84,11 +80,9 @@ namespace FWF.Island.EditorTools
             var island = new GameObject("Island");
             var root = island.transform;
 
-            Box(root, "Ground", new Vector3(0f, -0.5f, 0f), new Vector3(HalfSize * 2f, 1f, HalfSize * 2f), sand);
             // Sea around the island: looks only, the boundary walls stop the player.
             Strip(root, "Sea", new Vector3(0f, -0.6f, 0f), new Vector3(600f, 0.2f, 600f), water);
             CreateBoundary(root);
-            CreateHill(root, rock);
             CreateTower(root, metal);
 
             Zone(root, "Zone_TowerHill", new Vector3(0f, HillHeight, -8f));
@@ -119,6 +113,11 @@ namespace FWF.Island.EditorTools
             Landmark(root, "PowerCable/Prefabs/OC_PowerCable", new Vector3(-3f, HillHeight, -2f), 0f);
             Landmark(root, "Bridge/Prefabs/OC_Bridge", new Vector3(-16f, 0f, 90f), 0f);
 
+            // The ground goes in last: zones, fires and landmarks sit on its level areas.
+            var terrain = IslandTerrainBuilder.Settings();
+            IslandTerrainBuilder.AddTerrain(root, terrain);
+            IslandTerrainBuilder.FitSeaAndWalls(root, terrain);
+
             var surface = island.AddComponent<NavMeshSurface>();
             Bake(surface);
             PrefabUtility.SaveAsPrefabAsset(island, IslandPath);
@@ -136,49 +135,6 @@ namespace FWF.Island.EditorTools
                 var size = Mathf.Abs(side.z) > 0f ? new Vector3(HalfSize * 2f, 12f, 1f) : new Vector3(1f, 12f, HalfSize * 2f);
                 wall.gameObject.AddComponent<BoxCollider>().size = size; // invisible
             }
-        }
-
-        // A flat-topped cone with gentle sides, walkable from every direction.
-        static void CreateHill(Transform root, Material material)
-        {
-            const int Sides = 32;
-            var vertices = new List<Vector3>();
-            var triangles = new List<int>();
-
-            void Triangle(Vector3 a, Vector3 b, Vector3 c)
-            {
-                int start = vertices.Count;
-                vertices.Add(a); vertices.Add(b); vertices.Add(c);
-                triangles.Add(start); triangles.Add(start + 1); triangles.Add(start + 2);
-            }
-
-            Vector3 Ring(int i, float radius, float height)
-            {
-                float angle = i * Mathf.PI * 2f / Sides;
-                return new Vector3(Mathf.Sin(angle) * radius, height, Mathf.Cos(angle) * radius);
-            }
-
-            var centre = new Vector3(0f, HillHeight, 0f);
-            for (int i = 0; i < Sides; i++)
-            {
-                Vector3 low = Ring(i, HillBaseRadius, 0f), nextLow = Ring(i + 1, HillBaseRadius, 0f);
-                Vector3 high = Ring(i, HillTopRadius, HillHeight), nextHigh = Ring(i + 1, HillTopRadius, HillHeight);
-                Triangle(centre, high, nextHigh);
-                Triangle(low, nextLow, nextHigh);
-                Triangle(low, nextHigh, high);
-            }
-
-            var mesh = new Mesh { name = "TowerHill" };
-            mesh.SetVertices(vertices);
-            mesh.SetTriangles(triangles, 0);
-            mesh.RecalculateNormals();
-            mesh.RecalculateBounds();
-            AssetDatabase.CreateAsset(mesh, Root + "/Prefabs/TowerHill.asset");
-
-            var hill = Child(root, "TowerHill", Vector3.zero).gameObject;
-            hill.AddComponent<MeshFilter>().sharedMesh = mesh;
-            hill.AddComponent<MeshRenderer>().sharedMaterial = material;
-            hill.AddComponent<MeshCollider>().sharedMesh = mesh;
         }
 
         // Stand-in: the official pack has no tower model (GDD 8).

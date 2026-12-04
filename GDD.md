@@ -239,6 +239,7 @@ About 250 × 250 m, ~30 s walk between hub and zones; the tower is visible from 
 | Rescue | 0.1 |
 
 - **Blockout first:** grey primitives at true scale → walk times and sightlines → playtest → dress.
+- **Terrain:** one Unity Terrain with highs and lows. An editor tool bakes Perlin noise into it once (**Tools > FWF > Island**), then it is sculpted by hand. Zones, fires, paths and the tower hill stay level or gentle; the layout stays hand-authored, and nothing is generated at runtime (§14).
 - Hazards: deep water pushes you back; cliffs are blocked.
 - **Assets:** official organizer pack (use it for the tower, radio, parts and landmarks), the team's Synty packs (including those from the Unity student program), Polytope, water shader. Check and record every licence in [docs/ASSETS.md](docs/ASSETS.md). Placeholders sit inside prefabs so swapping is cheap.
 - **Official pack** (`Assets/_Project/Art/Official`): bridge, power cable, wooden crate and a radio kit (field radio, amp filter, handset, telephone, headphones and stand, walkie-talkie parts, holder and battery). There is no tower model.
