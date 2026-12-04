@@ -5,10 +5,13 @@ Namespace `FWF.Core`. Features reference only Core, never each other.
 | Name | What it is |
 |---|---|
 | `GameState.Instance.Events` | the event hub; one `GameState` per scene |
-| `GameEvents` | `NoiseEmitted`, `TraceChanged`, `TraceTriggered`, `AlertChanged`, `CreatureStateChanged`, `PartCollected`, `MessageRequested`, `PlayerHit`, `PlayerDowned`, `GameWon` |
+| `GameEvents` | `NoiseEmitted`, `TraceChanged`, `TraceTriggered`, `AlertChanged`, `CreatureStateChanged`, `PartCollected`, `MessageRequested`, `PlayerHit`, `PlayerDowned`, `GameWon`, `InteractionChanged` |
 | `IInteractable`, `IDamageable`, `ISignalSource` | interfaces your components implement |
 | `NoiseEvent`, `MessageRequest`, `CreatureState`, `MessageLevel` | event data |
 | `Condition` | base class for requirements; call `SetMet` |
+| `Interactable` | tap or hold E, fires `Interacted` |
+| `TriggerZone` | `Entered` / `Exited` for the player only |
+| `ToggleCondition`, `AllConditions`, `ConditionGate` | a switch, an AND of conditions, a one-time `Opened` |
 
 Send with the matching method (`RaiseNoise`, `RaisePartCollected`, …). Listen like this, and always unsubscribe:
 

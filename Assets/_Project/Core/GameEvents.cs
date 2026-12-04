@@ -19,6 +19,8 @@ namespace FWF.Core
         public event Action PlayerHit;
         public event Action PlayerDowned;
         public event Action GameWon;
+        /// <summary>Prompt of the object the player can use (null when none) and hold progress from 0 to 1.</summary>
+        public event Action<string, float> InteractionChanged;
 
         public void RaiseNoise(NoiseEvent noise) => NoiseEmitted?.Invoke(noise);
         public void RaiseTraceChanged(float trace) => TraceChanged?.Invoke(trace);
@@ -30,5 +32,6 @@ namespace FWF.Core
         public void RaisePlayerHit() => PlayerHit?.Invoke();
         public void RaisePlayerDowned() => PlayerDowned?.Invoke();
         public void RaiseGameWon() => GameWon?.Invoke();
+        public void RaiseInteractionChanged(string prompt, float holdProgress) => InteractionChanged?.Invoke(prompt, holdProgress);
     }
 }

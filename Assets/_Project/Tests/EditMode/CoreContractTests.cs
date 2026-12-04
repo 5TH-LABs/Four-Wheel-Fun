@@ -45,13 +45,14 @@ namespace FWF.Tests.EditMode
             events.PlayerHit += () => log.Add("hit");
             events.PlayerDowned += () => log.Add("downed");
             events.GameWon += () => log.Add("won");
+            events.InteractionChanged += (prompt, progress) => log.Add($"use {prompt} {progress}");
 
             RaiseAll(events);
 
             CollectionAssert.AreEqual(new[]
             {
                 "noise 3", "trace 5", "triggered 7", "alert 2", "creature Chase 9",
-                "part coil", "message help Partial", "hit", "downed", "won"
+                "part coil", "message help Partial", "hit", "downed", "won", "use Pull 1"
             }, log);
         }
 
@@ -67,6 +68,7 @@ namespace FWF.Tests.EditMode
             events.RaisePlayerHit();
             events.RaisePlayerDowned();
             events.RaiseGameWon();
+            events.RaiseInteractionChanged("Pull", 1f);
         }
     }
 }
