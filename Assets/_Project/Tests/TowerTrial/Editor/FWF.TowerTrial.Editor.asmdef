@@ -1,0 +1,7 @@
+{
+  "name": "FWF.TowerTrial.Editor",
+  "rootNamespace": "FWF.TowerTrial.EditorTools",
+  "references": ["FWF.Core", "FWF.Cipher", "FWF.Finale", "FWF.Radio", "FWF.TowerTrial"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": false
+}

@@ -4,6 +4,8 @@
   "references": [
     "FWF.Core",
     "FWF.Island.Editor",
+    "FWF.Radio",
+    "FWF.Cipher",
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner",
     "Unity.RenderPipelines.Core.Runtime",

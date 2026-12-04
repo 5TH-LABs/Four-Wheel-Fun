@@ -1,0 +1,6 @@
+{
+  "name": "FWF.Cipher",
+  "rootNamespace": "FWF.Cipher",
+  "references": ["FWF.Core"],
+  "autoReferenced": false
+}

@@ -1,0 +1,7 @@
+{
+  "name": "FWF.Radio.Editor",
+  "rootNamespace": "FWF.Radio.EditorTools",
+  "references": ["FWF.Core", "FWF.Radio"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": false
+}
