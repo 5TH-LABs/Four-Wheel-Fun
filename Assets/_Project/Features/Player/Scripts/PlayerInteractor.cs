@@ -19,6 +19,7 @@ namespace FWF.Player
         /// <summary>Same as holding E; for tests and on-screen buttons.</summary>
         [System.NonSerialized] public bool externalInteract;
 
+        readonly InteractHighlight highlight = new InteractHighlight();
         FirstPersonController controller;
         PlayerHealth health;
         Collider seen;
@@ -75,6 +76,7 @@ namespace FWF.Player
 
             // Using it may have removed it or switched it off.
             if (!Usable(target)) target = null;
+            highlight.Show(target as Component);
             Show(target != null ? target.Prompt : null, target != null ? progress : 0f);
         }
 
@@ -84,6 +86,7 @@ namespace FWF.Player
             seen = null;
             wasDown = false;
             StopHolding();
+            highlight.Show(null);
             Show(null, 0f);
         }
 
