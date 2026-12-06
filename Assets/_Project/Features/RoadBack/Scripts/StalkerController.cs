@@ -1,0 +1,683 @@
+using System.Collections;
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace FWF.RoadBack
+{
+    public enum StalkerState
+    {
+        Patrol,
+        Investigate,
+        Pursue,
+        Search,
+        ChaseApproach,
+        DoorSlam,
+        Withdrawn
+    }
+
+    /// <summary>
+    /// Single visible Stalker with pale shoulder stripe and directional facing light.
+    /// Implements Bridge Patrol (2.4 m/s, 2s check under bridge), Hearing with rain masking,
+    /// Sight cone (90 deg, 12m, 0.7s unobstructed raycast), Pursuit (5 m/s), Lose Sight (2s -> 4s search),
+    /// Capture (1.2m clear LOS), and Authored Station Yard Chase + Door Slam withdrawal.
+    /// </summary>
+    public class StalkerController : MonoBehaviour
+    {
+        [Header("Speeds & Detection")]
+        [SerializeField] private float patrolSpeed = 2.4f;
+        [SerializeField] private float investigateSpeed = 3.1f;
+        [SerializeField] private float pursueSpeed = 5.0f;
+        [SerializeField] private float viewConeHalfAngle = 45f; // 90 deg total
+        [SerializeField] private float maxSightDistance = 12f;
+        [SerializeField] private float sightCommitSeconds = 0.7f;
+        [SerializeField] private float loseSightSeconds = 2.0f;
+        [SerializeField] private float searchDurationSeconds = 4.0f;
+        [SerializeField] private float captureDistance = 1.2f;
+        [SerializeField] private float underBridgePauseSeconds = 2.0f;
+
+        [Header("Waypoints")]
+        [SerializeField] private Vector3[] bridgePatrolPoints =
+        {
+            new Vector3(104f, 4.0f, 76f), // Fence post (C)
+            new Vector3(96f,  4.0f, 74f), // Shed corner (B)
+            new Vector3(95f,  3.0f, 63f), // Under bridge beam (A) — 2s pause
+            new Vector3(97f,  3.2f, 59f), // Far bank south turn
+            new Vector3(104f, 4.0f, 61f)  // East return loop
+        };
+
+        [SerializeField] private Vector3[] stationApproachPoints =
+        {
+            new Vector3(124.8f, 7.0f, 69f),
+            new Vector3(128.0f, 8.0f, 66f),
+            new Vector3(132.5f, 8.0f, 64.2f)
+        };
+
+        [SerializeField] private Vector3[] yardSearchPoints =
+        {
+            new Vector3(133f, 8f, 62f),
+            new Vector3(139f, 8f, 61f),
+            new Vector3(143.5f, 8f, 73f),
+            new Vector3(133.5f, 8f, 71f),
+            new Vector3(139f, 8f, 79f)
+        };
+
+        [Header("Visual & Audio")]
+        [SerializeField] private Light facingLight;
+        [SerializeField] private AudioSource stepAudioSource;
+        [SerializeField] private LayerMask visionBlockerMask = ~0;
+
+        private NavMeshAgent agent;
+        private RoadBackPlayerController player;
+        private RadioRoomDoorLatch radioDoorLatch;
+
+        private StalkerState state = StalkerState.Patrol;
+        private int patrolIndex;
+        private int approachIndex;
+        private int yardSearchIndex;
+        private float pauseTimer;
+        private float sightExposureTimer;
+        private float timeSinceSeen;
+        private float searchTimer;
+        private float turnBeatTimer;
+        private float stepTimer;
+        private bool inYardMode;
+        private bool alertSoundPlayed;
+        private Vector3 lastKnownPosition;
+        private string lastDetectionReason = "Caught by the stalker.";
+
+        public StalkerState CurrentState => state;
+        public bool IsPausedUnderBridge => state == StalkerState.Patrol && patrolIndex == 2 && pauseTimer > 0f;
+        public Vector3 LastKnownPosition => lastKnownPosition;
+        public bool IsInYardMode => inYardMode;
+
+        public void Configure(Light lightComp, AudioSource stepSrc)
+        {
+            facingLight = lightComp;
+            stepAudioSource = stepSrc;
+        }
+
+        private void Awake()
+        {
+            agent = GetComponent<NavMeshAgent>();
+            if (agent != null)
+            {
+                agent.speed = patrolSpeed;
+                agent.angularSpeed = 320f;
+                agent.acceleration = 14f;
+                agent.stoppingDistance = 0.25f;
+                agent.autoBraking = true;
+            }
+        }
+
+        private void Start()
+        {
+            player = FindAnyObjectByType<RoadBackPlayerController>();
+            radioDoorLatch = FindAnyObjectByType<RadioRoomDoorLatch>();
+
+            if (RoadBackState.Instance != null)
+            {
+                RoadBackState.Instance.NoiseEmitted += OnNoiseHeard;
+            }
+
+            MoveToTarget(bridgePatrolPoints[0], patrolSpeed);
+        }
+
+        private void OnDestroy()
+        {
+            if (RoadBackState.Instance != null)
+            {
+                RoadBackState.Instance.NoiseEmitted -= OnNoiseHeard;
+            }
+        }
+
+        private void Update()
+        {
+            var game = RoadBackState.Instance;
+            if (game != null && (game.IsPaused || game.IsTransitioning || game.EndingPlayed))
+            {
+                StopMovement();
+                return;
+            }
+
+            if (state == StalkerState.Withdrawn || state == StalkerState.DoorSlam) return;
+            if (player == null) player = FindAnyObjectByType<RoadBackPlayerController>();
+
+            UpdateSightCheck();
+            UpdateStateMachine();
+            UpdateFootstepAudio();
+            UpdateFacingLightColor();
+        }
+
+        private void UpdateSightCheck()
+        {
+            if (player == null || state == StalkerState.DoorSlam || state == StalkerState.Withdrawn) return;
+
+            // Teaching stretch (west of runoff) keeps damage/sight disabled
+            if (!inYardMode && player.transform.position.x < 66f)
+            {
+                sightExposureTimer = 0f;
+                return;
+            }
+
+            bool visibleNow = HasLineOfSightToPlayer(out float dist);
+            if (visibleNow)
+            {
+                lastKnownPosition = player.transform.position;
+                timeSinceSeen = 0f;
+
+                if (state == StalkerState.ChaseApproach && turnBeatTimer > 0f)
+                {
+                    return; // Give the authored 1-second turn beat at yard strip
+                }
+
+                sightExposureTimer += Time.deltaTime;
+                if (sightExposureTimer >= sightCommitSeconds && state != StalkerState.Pursue)
+                {
+                    lastDetectionReason = inYardMode ? "Caught in the station yard." : "Spotted near the ravine.";
+                    EnterPursue();
+                }
+
+                // Capture check: <= 1.2m with clear view (respecting 1s radio room entry grace window)
+                bool inDoorGrace = radioDoorLatch != null && radioDoorLatch.IsInEntryGraceWindow;
+                if (state == StalkerState.Pursue && dist <= captureDistance && !inDoorGrace)
+                {
+                    TriggerCapture();
+                }
+            }
+            else
+            {
+                sightExposureTimer = Mathf.MoveTowards(sightExposureTimer, 0f, Time.deltaTime * 1.4f);
+                timeSinceSeen += Time.deltaTime;
+            }
+        }
+
+        public bool HasLineOfSightToPlayer(out float distance)
+        {
+            distance = float.MaxValue;
+            if (player == null) return false;
+
+            Vector3 eye = transform.position + Vector3.up * 1.45f;
+            Vector3 target = player.UpperBodyPosition;
+            Vector3 delta = target - eye;
+            distance = delta.magnitude;
+            if (distance > maxSightDistance) return false;
+
+            float angle = Vector3.Angle(transform.forward, delta.normalized);
+            if (angle > viewConeHalfAngle) return false;
+
+            if (Physics.Raycast(eye, delta.normalized, out RaycastHit hit, distance, visionBlockerMask, QueryTriggerInteraction.Ignore))
+            {
+                return hit.transform == player.transform || hit.transform.IsChildOf(player.transform);
+            }
+            return true;
+        }
+
+        private void OnNoiseHeard(NoisePulse pulse)
+        {
+            if (state == StalkerState.Withdrawn || state == StalkerState.DoorSlam) return;
+            var game = RoadBackState.Instance;
+            if (game != null && (game.IsPaused || game.IsTransitioning || game.RadioRoomLatched)) return;
+
+            if (pulse.IsGeneratorEvent)
+            {
+                BeginStationChaseApproach();
+                return;
+            }
+
+            // Do not react to noises on the early teaching stretch west of the lookout
+            if (!inYardMode && pulse.Position.x < 68f) return;
+
+            float dist = Vector3.Distance(transform.position, pulse.Position);
+            if (dist > pulse.EffectiveRadius) return;
+
+            lastKnownPosition = pulse.Position;
+            lastDetectionReason = pulse.SourceLabel.Contains("bridge") || pulse.SourceLabel.Contains("plank")
+                ? "You were heard on the bridge."
+                : $"Heard ({pulse.SourceLabel}).";
+
+            if (state == StalkerState.Pursue)
+            {
+                MoveToTarget(lastKnownPosition, pursueSpeed);
+                return;
+            }
+
+            state = StalkerState.Investigate;
+            searchTimer = 0f;
+            PlayBootScrape();
+            MoveToTarget(lastKnownPosition, investigateSpeed);
+
+            if (game != null)
+            {
+                game.AddCaption("[Boot scrape — stalker turns toward the sound]");
+            }
+        }
+
+        private void UpdateStateMachine()
+        {
+            switch (state)
+            {
+                case StalkerState.Patrol:
+                    UpdatePatrol();
+                    break;
+
+                case StalkerState.Investigate:
+                    if (ReachedDestination(0.7f))
+                    {
+                        searchTimer += Time.deltaTime;
+                        transform.Rotate(0f, Mathf.Sin(searchTimer * 2.2f) * 55f * Time.deltaTime, 0f);
+                        if (searchTimer >= searchDurationSeconds)
+                        {
+                            ResumeDefaultBehavior();
+                        }
+                    }
+                    else
+                    {
+                        MoveToTarget(lastKnownPosition, investigateSpeed);
+                    }
+                    break;
+
+                case StalkerState.ChaseApproach:
+                    UpdateChaseApproach();
+                    break;
+
+                case StalkerState.Pursue:
+                    MoveToTarget(lastKnownPosition, pursueSpeed);
+                    if (timeSinceSeen >= loseSightSeconds)
+                    {
+                        state = StalkerState.Search;
+                        searchTimer = 0f;
+                    }
+                    break;
+
+                case StalkerState.Search:
+                    if (!ReachedDestination(0.8f))
+                    {
+                        MoveToTarget(lastKnownPosition, investigateSpeed);
+                    }
+                    else
+                    {
+                        searchTimer += Time.deltaTime;
+                        transform.Rotate(0f, Mathf.Sin(searchTimer * 2.5f) * 70f * Time.deltaTime, 0f);
+                        if (searchTimer >= searchDurationSeconds)
+                        {
+                            ResumeDefaultBehavior();
+                        }
+                    }
+                    break;
+            }
+        }
+
+        private void UpdatePatrol()
+        {
+            if (inYardMode)
+            {
+                if (yardSearchPoints == null || yardSearchPoints.Length == 0) return;
+                Vector3 wp = yardSearchPoints[yardSearchIndex];
+                if (ReachedDestination(0.75f))
+                {
+                    yardSearchIndex = (yardSearchIndex + 1) % yardSearchPoints.Length;
+                    MoveToTarget(yardSearchPoints[yardSearchIndex], investigateSpeed);
+                }
+                else
+                {
+                    MoveToTarget(wp, investigateSpeed);
+                }
+                return;
+            }
+
+            if (bridgePatrolPoints == null || bridgePatrolPoints.Length == 0) return;
+
+            if (pauseTimer > 0f)
+            {
+                pauseTimer -= Time.deltaTime;
+                // Look directly under the bridge supports while paused at waypoint 2 (95,3,63)
+                Vector3 lookDir = new Vector3(88f, 3f, 68f) - transform.position;
+                lookDir.y = 0f;
+                if (lookDir.sqrMagnitude > 0.01f)
+                {
+                    transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(lookDir), Time.deltaTime * 4f);
+                }
+                if (pauseTimer <= 0f)
+                {
+                    patrolIndex = (patrolIndex + 1) % bridgePatrolPoints.Length;
+                    MoveToTarget(bridgePatrolPoints[patrolIndex], patrolSpeed);
+                }
+                return;
+            }
+
+            Vector3 target = bridgePatrolPoints[patrolIndex];
+            if (ReachedDestination(0.65f))
+            {
+                if (patrolIndex == 2)
+                {
+                    pauseTimer = underBridgePauseSeconds;
+                    StopMovement();
+                }
+                else
+                {
+                    patrolIndex = (patrolIndex + 1) % bridgePatrolPoints.Length;
+                    MoveToTarget(bridgePatrolPoints[patrolIndex], patrolSpeed);
+                }
+            }
+            else
+            {
+                MoveToTarget(target, patrolSpeed);
+            }
+        }
+
+        private void UpdateChaseApproach()
+        {
+            if (turnBeatTimer > 0f)
+            {
+                turnBeatTimer -= Time.deltaTime;
+                if (player != null)
+                {
+                    Vector3 look = player.transform.position - transform.position;
+                    look.y = 0f;
+                    if (look.sqrMagnitude > 0.01f)
+                    {
+                        transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(look), Time.deltaTime * 5f);
+                    }
+                }
+
+                if (turnBeatTimer <= 0f)
+                {
+                    lastKnownPosition = player != null ? player.transform.position : new Vector3(133f, 8f, 61f);
+                    lastDetectionReason = "Caught in the station yard.";
+                    EnterPursue();
+                }
+                return;
+            }
+
+            if (approachIndex < stationApproachPoints.Length)
+            {
+                Vector3 wp = stationApproachPoints[approachIndex];
+                if (ReachedDestination(0.65f))
+                {
+                    approachIndex++;
+                    if (approachIndex >= stationApproachPoints.Length)
+                    {
+                        // 1-second turn beat & boot scrape at the exposed yard strip
+                        StopMovement();
+                        turnBeatTimer = 1.0f;
+                        PlayBootScrape();
+                        if (RoadBackState.Instance != null)
+                        {
+                            RoadBackState.Instance.AddCaption("[Boot scrape — stalker locks onto you in the yard!]");
+                        }
+                    }
+                    else
+                    {
+                        MoveToTarget(stationApproachPoints[approachIndex], investigateSpeed * 1.15f);
+                    }
+                }
+                else
+                {
+                    MoveToTarget(wp, investigateSpeed * 1.15f);
+                }
+            }
+        }
+
+        public void BeginStationChaseApproach()
+        {
+            if (state == StalkerState.Withdrawn || state == StalkerState.DoorSlam) return;
+            inYardMode = true;
+            state = StalkerState.ChaseApproach;
+            approachIndex = 0;
+            turnBeatTimer = 0f;
+            sightExposureTimer = 0f;
+            WarpTo(stationApproachPoints[0]);
+            MoveToTarget(stationApproachPoints[0], investigateSpeed * 1.15f);
+        }
+
+        public void OnRadioRoomLatched(Vector3 doorPos, RoadBackPlayerController playerRef)
+        {
+            if (state == StalkerState.Withdrawn) return;
+            StartCoroutine(DoorSlamAndWithdrawRoutine(doorPos, playerRef));
+        }
+
+        private IEnumerator DoorSlamAndWithdrawRoutine(Vector3 doorPos, RoadBackPlayerController playerRef)
+        {
+            state = StalkerState.DoorSlam;
+            Vector3 outsideDoor = doorPos + new Vector3(-1.3f, 0f, 0f);
+            MoveToTarget(outsideDoor, pursueSpeed);
+
+            float wait = 0f;
+            while (wait < 1.6f && Vector3.Distance(transform.position, outsideDoor) > 1.3f)
+            {
+                wait += Time.deltaTime;
+                yield return null;
+            }
+
+            StopMovement();
+
+            if (RoadBackAudio.Instance != null)
+            {
+                RoadBackAudio.Instance.PlayAtPoint(RoadBackAudio.Instance.DoorThudClip, doorPos, 0.95f, 24f);
+            }
+            if (playerRef != null)
+            {
+                playerRef.TriggerCameraShake(0.45f, 0.16f);
+            }
+            if (RoadBackState.Instance != null)
+            {
+                RoadBackState.Instance.AddCaption("[Heavy blow slams the radio room door — then silence]", 4.5f);
+            }
+
+            yield return new WaitForSeconds(1.2f);
+            SuppressForRescue();
+        }
+
+        public void SuppressForRescue()
+        {
+            state = StalkerState.Withdrawn;
+            StopMovement();
+            WarpTo(new Vector3(104f, 4f, 76f));
+            gameObject.SetActive(false);
+        }
+
+        public void ResetToSafeStart(bool yardGeneratorCheckpoint)
+        {
+            gameObject.SetActive(true);
+            sightExposureTimer = 0f;
+            timeSinceSeen = 0f;
+            searchTimer = 0f;
+            pauseTimer = 0f;
+            turnBeatTimer = 0f;
+            alertSoundPlayed = false;
+
+            if (yardGeneratorCheckpoint)
+            {
+                inYardMode = true;
+                state = StalkerState.Patrol;
+                WarpTo(new Vector3(116f, 5.5f, 77f)); // Waiting off-route until player restarts generator
+                StopMovement();
+            }
+            else
+            {
+                inYardMode = false;
+                state = StalkerState.Patrol;
+                patrolIndex = 0;
+                WarpTo(bridgePatrolPoints[0]);
+                MoveToTarget(bridgePatrolPoints[0], patrolSpeed);
+            }
+        }
+
+        private void EnterPursue()
+        {
+            state = StalkerState.Pursue;
+            timeSinceSeen = 0f;
+            if (!alertSoundPlayed)
+            {
+                alertSoundPlayed = true;
+                PlayBootScrape();
+            }
+            MoveToTarget(lastKnownPosition, pursueSpeed);
+            if (RoadBackState.Instance != null)
+            {
+                RoadBackState.Instance.AddCaption("[Fast footsteps closing in!]");
+            }
+        }
+
+        private void ResumeDefaultBehavior()
+        {
+            state = StalkerState.Patrol;
+            searchTimer = 0f;
+            alertSoundPlayed = false;
+            if (inYardMode)
+            {
+                MoveToTarget(yardSearchPoints[yardSearchIndex], investigateSpeed);
+            }
+            else
+            {
+                MoveToTarget(bridgePatrolPoints[patrolIndex], patrolSpeed);
+            }
+        }
+
+        private void TriggerCapture()
+        {
+            StopMovement();
+            if (RoadBackState.Instance != null)
+            {
+                RoadBackState.Instance.NotifyCaptured(lastDetectionReason);
+            }
+        }
+
+        private void PlayBootScrape()
+        {
+            if (RoadBackAudio.Instance != null)
+            {
+                RoadBackAudio.Instance.PlayAtPoint(RoadBackAudio.Instance.BootScrapeClip, transform.position, 0.78f, 26f);
+            }
+        }
+
+        private void UpdateFootstepAudio()
+        {
+            float speed = agent != null && agent.isOnNavMesh ? agent.velocity.magnitude : 0f;
+            if (speed < 0.4f) return;
+
+            stepTimer -= Time.deltaTime;
+            if (stepTimer <= 0f)
+            {
+                stepTimer = state == StalkerState.Pursue ? 0.34f : 0.56f;
+                if (stepAudioSource != null && RoadBackAudio.Instance != null)
+                {
+                    // Muffle steps behind solid walls (pump room / tank)
+                    float vol = 0.55f;
+                    if (player != null)
+                    {
+                        Vector3 dir = player.UpperBodyPosition - (transform.position + Vector3.up * 1.2f);
+                        if (Physics.Raycast(transform.position + Vector3.up * 1.2f, dir.normalized, out RaycastHit hit, dir.magnitude, visionBlockerMask, QueryTriggerInteraction.Ignore))
+                        {
+                            if (hit.transform != player.transform && !hit.transform.IsChildOf(player.transform))
+                            {
+                                vol = 0.22f;
+                            }
+                        }
+                    }
+                    stepAudioSource.pitch = Random.Range(0.85f, 1.02f);
+                    stepAudioSource.PlayOneShot(RoadBackAudio.Instance.FootstepRockClip, vol);
+                }
+            }
+        }
+
+        private void UpdateFacingLightColor()
+        {
+            if (facingLight == null) return;
+            switch (state)
+            {
+                case StalkerState.Pursue:
+                    facingLight.color = new Color(1f, 0.25f, 0.16f);
+                    break;
+                case StalkerState.Investigate:
+                case StalkerState.Search:
+                case StalkerState.ChaseApproach:
+                    facingLight.color = new Color(1f, 0.72f, 0.22f);
+                    break;
+                default:
+                    facingLight.color = new Color(0.95f, 0.94f, 0.85f);
+                    break;
+            }
+        }
+
+        public string GetCurrentPatrolLegLabel()
+        {
+            switch (patrolIndex)
+            {
+                case 0: return "East loop -> C (Fence Post)";
+                case 1: return "C (Fence) -> B (Shed Corner)";
+                case 2: return IsPausedUnderBridge ? "Paused under A (Bridge Beam)" : "B (Shed) -> A (Bridge Beam)";
+                case 3: return "A (Bridge) -> South Bank (away)";
+                default: return "South Bank -> C (Fence Post)";
+            }
+        }
+
+        public string GetDebugSummary()
+        {
+            float dist = player != null ? Vector3.Distance(transform.position, player.transform.position) : -1f;
+            return $"Stalker: {state} | Dist: {dist:0.0}m\n" +
+                   $"Sight: {sightExposureTimer:0.00}/{sightCommitSeconds:0.0}s | LastKnown: {lastKnownPosition:F1}\n" +
+                   $"YardMode: {inYardMode} | PatrolIdx: {patrolIndex}";
+        }
+
+        private void WarpTo(Vector3 pos)
+        {
+            if (agent != null && agent.isOnNavMesh)
+            {
+                agent.Warp(pos);
+            }
+            else if (agent != null && NavMesh.SamplePosition(pos, out NavMeshHit hit, 3f, NavMesh.AllAreas))
+            {
+                agent.Warp(hit.position);
+            }
+            else
+            {
+                transform.position = pos;
+            }
+        }
+
+        private void MoveToTarget(Vector3 destination, float speed)
+        {
+            if (agent != null && agent.isOnNavMesh)
+            {
+                agent.isStopped = false;
+                agent.speed = speed;
+                agent.SetDestination(destination);
+            }
+            else
+            {
+                // Clean direct fallback when NavMesh is absent
+                Vector3 to = destination - transform.position;
+                Vector3 flat = new Vector3(to.x, 0f, to.z);
+                if (flat.sqrMagnitude > 0.04f)
+                {
+                    transform.position = Vector3.MoveTowards(transform.position, destination, speed * Time.deltaTime);
+                    transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(flat.normalized), Time.deltaTime * 6f);
+                }
+            }
+        }
+
+        private void StopMovement()
+        {
+            if (agent != null && agent.isOnNavMesh)
+            {
+                agent.isStopped = true;
+            }
+        }
+
+        private bool ReachedDestination(float threshold)
+        {
+            if (agent != null && agent.isOnNavMesh)
+            {
+                if (agent.pathPending) return false;
+                return agent.remainingDistance <= threshold;
+            }
+            Vector3 target = state == StalkerState.Patrol
+                ? (inYardMode ? yardSearchPoints[yardSearchIndex] : bridgePatrolPoints[patrolIndex])
+                : (state == StalkerState.ChaseApproach && approachIndex < stationApproachPoints.Length
+                    ? stationApproachPoints[approachIndex]
+                    : lastKnownPosition);
+            return Vector3.Distance(transform.position, target) <= threshold;
+        }
+    }
+}
