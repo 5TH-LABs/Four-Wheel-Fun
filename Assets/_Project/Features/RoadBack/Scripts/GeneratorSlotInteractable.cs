@@ -1,0 +1,76 @@
+using UnityEngine;
+
+namespace FWF.RoadBack
+{
+    public enum GeneratorInteractKind
+    {
+        FuseSlot,
+        CableSocket,
+        StartLever
+    }
+
+    /// <summary>
+    /// Individual E-interactable slot or lever wired to GeneratorPanelController.
+    /// </summary>
+    public class GeneratorSlotInteractable : RoadBackInteractable
+    {
+        [SerializeField] private GeneratorPanelController panel;
+        [SerializeField] private GeneratorInteractKind kind;
+
+        public void Configure(GeneratorPanelController controller, GeneratorInteractKind interactKind)
+        {
+            panel = controller;
+            kind = interactKind;
+        }
+
+        public override string Prompt
+        {
+            get
+            {
+                var state = RoadBackState.Instance;
+                switch (kind)
+                {
+                    case GeneratorInteractKind.FuseSlot:
+                        if (state != null && state.FuseInstalled) return "Fuse installed";
+                        return state != null && state.FuseCollected ? "Install Fuse" : "Fuse Slot (needs Camp Fuse)";
+                    case GeneratorInteractKind.CableSocket:
+                        if (state != null && state.CableInstalled) return "Power cable connected";
+                        return state != null && state.CableCollected ? "Connect Power Cable" : "Cable Socket (needs Shed Cable)";
+                    default:
+                        if (state != null && state.GeneratorRunning) return "Generator running";
+                        if (state != null && state.FuseInstalled && state.CableInstalled) return "Pull Lever — Start Generator";
+                        return "Generator Lever (install Fuse & Cable first)";
+                }
+            }
+        }
+
+        public override bool CanInteract
+        {
+            get
+            {
+                if (!base.CanInteract) return false;
+                var state = RoadBackState.Instance;
+                if (state == null) return true;
+                if (kind == GeneratorInteractKind.StartLever && state.GeneratorRunning) return false;
+                return true;
+            }
+        }
+
+        public override void Interact(RoadBackPlayerController player)
+        {
+            if (panel == null) return;
+            switch (kind)
+            {
+                case GeneratorInteractKind.FuseSlot:
+                    panel.TryInstallFuse();
+                    break;
+                case GeneratorInteractKind.CableSocket:
+                    panel.TryInstallCable();
+                    break;
+                case GeneratorInteractKind.StartLever:
+                    panel.TryPullLever();
+                    break;
+            }
+        }
+    }
+}

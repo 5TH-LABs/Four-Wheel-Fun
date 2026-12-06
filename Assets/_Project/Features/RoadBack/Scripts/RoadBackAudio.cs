@@ -1,0 +1,302 @@
+using UnityEngine;
+
+namespace FWF.RoadBack
+{
+    /// <summary>
+    /// Procedural in-memory scratch audio synthesizer.
+    /// Avoids System.IO / external asset bloat and works in both Windows64 and WebGL.
+    /// </summary>
+    public class RoadBackAudio : MonoBehaviour
+    {
+        public static RoadBackAudio Instance { get; private set; }
+
+        private const int SampleRate = 22050;
+
+        public AudioClip CabTuneClip { get; private set; }
+        public AudioClip HazardClickClip { get; private set; }
+        public AudioClip RainDrizzleLoop { get; private set; }
+        public AudioClip RainHeavyLoop { get; private set; }
+        public AudioClip WaterRumbleLoop { get; private set; }
+        public AudioClip FootstepSoftClip { get; private set; }
+        public AudioClip FootstepRockClip { get; private set; }
+        public AudioClip FootstepPlankClip { get; private set; }
+        public AudioClip BootScrapeClip { get; private set; }
+        public AudioClip BranchSnapClip { get; private set; }
+        public AudioClip TinTagRattleClip { get; private set; }
+        public AudioClip GateRattleClip { get; private set; }
+        public AudioClip GateSlamClip { get; private set; }
+        public AudioClip GeneratorLoop { get; private set; }
+        public AudioClip DoorLatchClip { get; private set; }
+        public AudioClip DoorThudClip { get; private set; }
+        public AudioClip RadioStaticLoop { get; private set; }
+        public AudioClip RescueTwoNoteClip { get; private set; }
+        public AudioClip RadioClickClip { get; private set; }
+        public AudioClip SosTransmitClip { get; private set; }
+        public AudioClip TruckIdleLoop { get; private set; }
+        public AudioClip TruckAccelerateClip { get; private set; }
+        public AudioClip InteractChimeClip { get; private set; }
+
+        private AudioSource uiSource;
+
+        private void Awake()
+        {
+            if (Instance != null && Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            Instance = this;
+            uiSource = gameObject.AddComponent<AudioSource>();
+            uiSource.spatialBlend = 0f;
+            uiSource.playOnAwake = false;
+
+            GenerateAllClips();
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+        }
+
+        public void PlayUi(AudioClip clip, float volume = 0.7f, float pitch = 1f)
+        {
+            if (clip == null || uiSource == null) return;
+            uiSource.pitch = pitch;
+            uiSource.PlayOneShot(clip, volume);
+        }
+
+        public void PlayAtPoint(AudioClip clip, Vector3 position, float volume = 0.8f, float maxDistance = 28f, float pitch = 1f)
+        {
+            if (clip == null) return;
+            var go = new GameObject("OneShotAudio");
+            go.transform.position = position;
+            var src = go.AddComponent<AudioSource>();
+            src.clip = clip;
+            src.volume = volume;
+            src.pitch = pitch;
+            src.spatialBlend = 1f;
+            src.rolloffMode = AudioRolloffMode.Linear;
+            src.minDistance = 2f;
+            src.maxDistance = maxDistance;
+            src.Play();
+            Destroy(go, clip.length / Mathf.Max(0.25f, pitch) + 0.1f);
+        }
+
+        private void GenerateAllClips()
+        {
+            // Three descending notes from the car cab (E4 -> D4 -> B3)
+            CabTuneClip = MakeNotes("CabTune", new[] { 329.63f, 293.66f, 246.94f }, 0.45f, 0.12f, 0.35f, true);
+            HazardClickClip = MakeClick("HazardClick", 0.08f, 920f, 0.35f);
+            RainDrizzleLoop = MakeFilteredNoise("RainDrizzle", 2.5f, 0.14f, 0.22f);
+            RainHeavyLoop = MakeFilteredNoise("RainHeavy", 2.5f, 0.38f, 0.58f);
+            WaterRumbleLoop = MakeFilteredNoise("WaterRumble", 2.5f, 0.35f, 0.08f);
+            FootstepSoftClip = MakeThud("FootstepSoft", 0.11f, 110f, 0.25f);
+            FootstepRockClip = MakeThud("FootstepRock", 0.10f, 220f, 0.32f);
+            FootstepPlankClip = MakeThud("FootstepPlank", 0.17f, 165f, 0.65f);
+            BootScrapeClip = MakeScrape("BootScrape", 0.32f, 520f, 0.55f);
+            BranchSnapClip = MakeSnap("BranchSnap", 0.18f, 0.7f);
+            TinTagRattleClip = MakeMetallic("TinTagRattle", 0.45f, 1480f, 0.55f);
+            GateRattleClip = MakeMetallic("GateRattle", 0.75f, 410f, 0.52f);
+            GateSlamClip = MakeThud("GateSlam", 0.35f, 95f, 0.85f);
+            GeneratorLoop = MakeEngine("GeneratorLoop", 2.0f, 56f, 0.45f);
+            DoorLatchClip = MakeMetallic("DoorLatch", 0.22f, 880f, 0.65f);
+            DoorThudClip = MakeThud("DoorThud", 0.45f, 68f, 0.95f);
+            RadioStaticLoop = MakeFilteredNoise("RadioStatic", 2.0f, 0.24f, 0.85f);
+            // Two-note rescue beacon pulse (A4 -> C#5)
+            RescueTwoNoteClip = MakeNotes("RescueTwoNote", new[] { 440f, 554.37f }, 0.22f, 0.14f, 0.4f, false);
+            RadioClickClip = MakeClick("RadioClick", 0.06f, 640f, 0.45f);
+            SosTransmitClip = MakeNotes("SosTransmit", new[] { 587.33f, 587.33f, 880f }, 0.35f, 0.18f, 0.42f, false);
+            TruckIdleLoop = MakeEngine("TruckIdle", 2.2f, 42f, 0.42f);
+            TruckAccelerateClip = MakeAccelerate("TruckAccel", 3.0f, 44f, 115f, 0.55f);
+            InteractChimeClip = MakeNotes("InteractChime", new[] { 523.25f, 659.25f }, 0.09f, 0.02f, 0.25f, false);
+        }
+
+        private static AudioClip MakeNotes(string name, float[] freqs, float noteLen, float gapLen, float amp, bool warm)
+        {
+            int stepSamples = Mathf.RoundToInt((noteLen + gapLen) * SampleRate);
+            int total = stepSamples * freqs.Length + Mathf.RoundToInt(0.3f * SampleRate);
+            float[] data = new float[total];
+            for (int n = 0; n < freqs.Length; n++)
+            {
+                int start = n * stepSamples;
+                int len = Mathf.RoundToInt(noteLen * SampleRate);
+                float f = freqs[n];
+                for (int i = 0; i < len && start + i < total; i++)
+                {
+                    float t = i / (float)SampleRate;
+                    float env = Mathf.Sin(Mathf.PI * (i / (float)len));
+                    float s = Mathf.Sin(2f * Mathf.PI * f * t);
+                    if (warm) s = 0.72f * s + 0.28f * Mathf.Sin(4f * Mathf.PI * f * t);
+                    data[start + i] = s * env * amp;
+                }
+            }
+
+            var clip = AudioClip.Create(name, total, 1, SampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private static AudioClip MakeClick(string name, float duration, float freq, float amp)
+        {
+            int total = Mathf.RoundToInt(duration * SampleRate);
+            float[] data = new float[total];
+            for (int i = 0; i < total; i++)
+            {
+                float t = i / (float)SampleRate;
+                float env = Mathf.Exp(-t * 45f);
+                data[i] = Mathf.Sin(2f * Mathf.PI * freq * t) * env * amp;
+            }
+
+            var clip = AudioClip.Create(name, total, 1, SampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private static AudioClip MakeFilteredNoise(string name, float duration, float amp, float lpAlpha)
+        {
+            int total = Mathf.RoundToInt(duration * SampleRate);
+            float[] data = new float[total];
+            uint seed = (uint)(name.GetHashCode() ^ 0x51A7F3B1);
+            float prev = 0f;
+            for (int i = 0; i < total; i++)
+            {
+                seed = seed * 1664525u + 1013904223u;
+                float rnd = ((seed >> 8) & 0xFFFFFF) / (float)0x7FFFFF - 1f;
+                prev += lpAlpha * (rnd - prev);
+                data[i] = prev * amp;
+            }
+            // Crossfade loop ends smoothly
+            int fade = Mathf.Min(1024, total / 8);
+            for (int i = 0; i < fade; i++)
+            {
+                float w = i / (float)fade;
+                data[i] = Mathf.Lerp(data[total - fade + i], data[i], w);
+            }
+
+            var clip = AudioClip.Create(name, total, 1, SampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private static AudioClip MakeThud(string name, float duration, float startFreq, float amp)
+        {
+            int total = Mathf.RoundToInt(duration * SampleRate);
+            float[] data = new float[total];
+            uint seed = 0x1337BEEFu;
+            float phase = 0f;
+            for (int i = 0; i < total; i++)
+            {
+                float t = i / (float)SampleRate;
+                float f = Mathf.Lerp(startFreq, startFreq * 0.45f, i / (float)total);
+                phase += 2f * Mathf.PI * f / SampleRate;
+                float env = Mathf.Exp(-t * (8f / Mathf.Max(0.08f, duration)));
+                seed = seed * 1664525u + 1013904223u;
+                float rnd = ((seed >> 8) & 0xFFFFFF) / (float)0x7FFFFF - 1f;
+                data[i] = (0.75f * Mathf.Sin(phase) + 0.25f * rnd) * env * amp;
+            }
+
+            var clip = AudioClip.Create(name, total, 1, SampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private static AudioClip MakeScrape(string name, float duration, float freq, float amp)
+        {
+            int total = Mathf.RoundToInt(duration * SampleRate);
+            float[] data = new float[total];
+            uint seed = 0x9E3779B9u;
+            float prev = 0f;
+            for (int i = 0; i < total; i++)
+            {
+                float u = i / (float)total;
+                float env = Mathf.Sin(Mathf.PI * u);
+                seed = seed * 1664525u + 1013904223u;
+                float rnd = ((seed >> 8) & 0xFFFFFF) / (float)0x7FFFFF - 1f;
+                prev += 0.35f * (rnd - prev);
+                float tone = Mathf.Sin(2f * Mathf.PI * freq * (i / (float)SampleRate));
+                data[i] = (0.65f * prev + 0.35f * tone * prev) * env * amp;
+            }
+
+            var clip = AudioClip.Create(name, total, 1, SampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private static AudioClip MakeSnap(string name, float duration, float amp)
+        {
+            int total = Mathf.RoundToInt(duration * SampleRate);
+            float[] data = new float[total];
+            uint seed = 0x77AA3311u;
+            for (int i = 0; i < total; i++)
+            {
+                float t = i / (float)SampleRate;
+                float env = Mathf.Exp(-t * 36f) + 0.4f * Mathf.Exp(-Mathf.Abs(t - 0.045f) * 60f);
+                seed = seed * 1664525u + 1013904223u;
+                float rnd = ((seed >> 8) & 0xFFFFFF) / (float)0x7FFFFF - 1f;
+                data[i] = rnd * env * amp;
+            }
+
+            var clip = AudioClip.Create(name, total, 1, SampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private static AudioClip MakeMetallic(string name, float duration, float baseFreq, float amp)
+        {
+            int total = Mathf.RoundToInt(duration * SampleRate);
+            float[] data = new float[total];
+            for (int i = 0; i < total; i++)
+            {
+                float t = i / (float)SampleRate;
+                float env = Mathf.Exp(-t * 6.5f) * (0.7f + 0.3f * Mathf.Sin(2f * Mathf.PI * 18f * t));
+                float s = 0.5f * Mathf.Sin(2f * Mathf.PI * baseFreq * t)
+                        + 0.3f * Mathf.Sin(2f * Mathf.PI * (baseFreq * 1.47f) * t)
+                        + 0.2f * Mathf.Sin(2f * Mathf.PI * (baseFreq * 2.13f) * t);
+                data[i] = s * env * amp;
+            }
+
+            var clip = AudioClip.Create(name, total, 1, SampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private static AudioClip MakeEngine(string name, float duration, float baseFreq, float amp)
+        {
+            int total = Mathf.RoundToInt(duration * SampleRate);
+            float[] data = new float[total];
+            for (int i = 0; i < total; i++)
+            {
+                float t = i / (float)SampleRate;
+                float chug = 0.75f + 0.25f * Mathf.Sin(2f * Mathf.PI * 7f * t);
+                float s = 0.6f * Mathf.Sin(2f * Mathf.PI * baseFreq * t)
+                        + 0.25f * Mathf.Sin(2f * Mathf.PI * baseFreq * 2f * t)
+                        + 0.15f * Mathf.Sin(2f * Mathf.PI * baseFreq * 3f * t);
+                data[i] = s * chug * amp;
+            }
+
+            var clip = AudioClip.Create(name, total, 1, SampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private static AudioClip MakeAccelerate(string name, float duration, float f0, float f1, float amp)
+        {
+            int total = Mathf.RoundToInt(duration * SampleRate);
+            float[] data = new float[total];
+            float phase = 0f;
+            for (int i = 0; i < total; i++)
+            {
+                float u = i / (float)total;
+                float f = Mathf.Lerp(f0, f1, u * u);
+                phase += 2f * Mathf.PI * f / SampleRate;
+                float fadeOut = 1f - Mathf.SmoothStep(0.65f, 1f, u);
+                data[i] = (0.65f * Mathf.Sin(phase) + 0.35f * Mathf.Sin(phase * 2f)) * fadeOut * amp;
+            }
+
+            var clip = AudioClip.Create(name, total, 1, SampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+    }
+}

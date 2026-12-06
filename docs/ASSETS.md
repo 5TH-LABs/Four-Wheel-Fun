@@ -54,3 +54,11 @@ Asset Store if something else is needed.
 
 **Realistic Tree:** use `Prefabs/Standard` (checked: renders correctly). `Prefabs/URP` renders bright red
 leaves and black bark on 6000.6.10f1 (cause not investigated), and `Prefabs/HDRP` renders pink.
+
+## Poly Haven CC0 assets (added 2026-12-05 for `RoadBack_Graybox.unity`)
+
+All downloaded from [Poly Haven](https://polyhaven.com/) under the **CC0 1.0 Public Domain** licence into `Assets/_Project/Art/PolyHaven/`:
+
+- **3D Models (`Models/`):** `Barrel_01`, `Barrel_02`, `boulder_01`, `concrete_road_barrier`, `covered_car`, `dead_tree_trunk`, `desk_lamp_arm_01`, `dry_branches_medium_01`, `fern_02`, `flood_lights`, `gate_latch_01`, `grass_medium_01`, `hanging_industrial_lamp`, `industrial_wall_lamp`, `large_iron_gate`, `metal_jerrycan`, `metal_office_desk`, `metal_stool_01`, `metal_tool_chest`, `modular_chainlink_fence`, `modular_electric_cables`, `modular_electricity_poles`, `modular_industrial_pipes_01`, `moss_01`, `pine_roots`, `portable_generator`, `power_box_01`, `propane_tank`, `rock_face_01`, `rock_moss_set_01`, `rock_moss_set_02`, `root_cluster_01`, `security_light`, `shrub_04`, `street_lamp_01`, `tree_stump_02`, `utility_box_01`, `vintage_oil_lamp`, `weed_plant_02`, `wooden_ladder`, `worn_metal_rack`.
+- **2K PBR Textures (`Textures/`):** `brown_mud_leaves_01`, `brushed_concrete_2`, `cracked_concrete_wall`, `leaves_forest_ground`, `mossy_rock`, `mud_forest`, `rock_wall_10`, `rusty_corrugated_iron`, `rusty_metal_04`, `weathered_brown_planks`, `worn_asphalt`, `worn_corrugated_iron`.
+- **HDRI Skybox (`HDRI/`):** `approaching_storm` (`approaching_storm_2k.hdr`).
