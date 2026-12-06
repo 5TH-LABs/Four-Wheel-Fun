@@ -2,11 +2,6 @@ using UnityEngine;
 
 namespace FWF.RoadBack
 {
-    /// <summary>
-    /// One-time looping road return at (21,2,46).
-    /// On the first westbound crossing, fades briefly, returns the player to (10,2,25) facing east,
-    /// reveals the lit forest spur marker at (26,2,25), and prevents further repeats.
-    /// </summary>
     public class RoadReturnTrigger : MonoBehaviour
     {
         [SerializeField] private Vector3 returnPosition = new Vector3(10f, 2f, 25f);
@@ -45,33 +40,21 @@ namespace FWF.RoadBack
             if (triggered) return;
             triggered = true;
 
-            var state = RoadBackState.Instance;
-            var hud = FindAnyObjectByType<RoadBackHUD>();
+            returningPlayer = player;
+            RoadBackState.Instance?.SetObjective("The road is washed out. Walk back to the wreck.");
+        }
 
-            void ApplyReturn()
-            {
-                if (player != null)
-                {
-                    player.TeleportTo(returnPosition, returnYaw, true);
-                }
-                if (forestSpurMarker != null) forestSpurMarker.SetActive(true);
-                if (forestSpurBlockerToDisable != null) forestSpurBlockerToDisable.SetActive(false);
-                if (wreckAmbience != null) wreckAmbience.RestartCabPhrase();
-                if (state != null)
-                {
-                    state.MarkRoadReturned();
-                    state.AddCaption("[Same cab song and hazard light ahead...]");
-                }
-            }
+        private RoadBackPlayerController returningPlayer;
 
-            if (hud != null)
-            {
-                hud.RunFadeTeleport("The road bends back...", 0.45f, ApplyReturn);
-            }
-            else
-            {
-                ApplyReturn();
-            }
+        private void Update()
+        {
+            if (!returningPlayer) return;
+            Vector3 delta = returningPlayer.transform.position - new Vector3(18f, 2f, 25f);
+            if (delta.x * delta.x + delta.z * delta.z > 25f) return;
+            returningPlayer = null;
+            if (forestSpurMarker) forestSpurMarker.SetActive(true);
+            if (forestSpurBlockerToDisable) forestSpurBlockerToDisable.SetActive(false);
+            RoadBackState.Instance?.MarkRoadReturned();
         }
     }
 }

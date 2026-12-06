@@ -36,6 +36,7 @@ namespace FWF.RoadBack
             if (fired) return;
             var player = other.GetComponentInParent<RoadBackPlayerController>();
             if (player == null) return;
+            if (cueKind == AmbientCueKind.CampCheckpointAndHint && player.TryGetComponent<RoadBackFieldKit>(out var kit) && !kit.Entered) return;
             fired = true;
 
             var state = RoadBackState.Instance;
@@ -102,7 +103,7 @@ namespace FWF.RoadBack
         {
             yield return new WaitForSeconds(20f);
             var state = RoadBackState.Instance;
-            if (state != null && !state.FuseCollected)
+            if (state != null && !state.FuseCollected && state.ActiveCheckpoint >= RoadBackCheckpoint.Camp)
             {
                 var hud = FindAnyObjectByType<RoadBackHUD>();
                 if (hud != null)

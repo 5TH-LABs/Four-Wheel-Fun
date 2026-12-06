@@ -27,11 +27,13 @@ namespace FWF.RoadBack
             SetPrompt(prompt);
         }
 
-        public override bool CanInteract => base.CanInteract && !collected;
+        RoadBackFieldKit fieldKit;
+        void Awake() => fieldKit = FindAnyObjectByType<RoadBackFieldKit>();
+        public override bool CanInteract => base.CanInteract && !collected && (partType != RepairPartType.Cable || !fieldKit || fieldKit.ClearedCulvert);
 
         public override void Interact(RoadBackPlayerController player)
         {
-            if (collected) return;
+            if (!CanInteract) return;
             var state = RoadBackState.Instance;
             bool ok = false;
 

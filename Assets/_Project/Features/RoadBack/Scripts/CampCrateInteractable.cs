@@ -35,11 +35,13 @@ namespace FWF.RoadBack
             }
         }
 
-        public override bool CanInteract => base.CanInteract && !opened;
+        RoadBackFieldKit fieldKit;
+        void Start() => fieldKit = FindAnyObjectByType<RoadBackFieldKit>();
+        public override bool CanInteract => base.CanInteract && !opened && (!fieldKit || fieldKit.HasHandset);
 
         public override void Interact(RoadBackPlayerController player)
         {
-            if (opened) return;
+            if (!CanInteract) return;
             opened = true;
 
             if (RoadBackAudio.Instance != null)

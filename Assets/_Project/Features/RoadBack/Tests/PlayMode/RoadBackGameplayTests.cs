@@ -51,9 +51,43 @@ namespace FWF.RoadBack.Tests.PlayMode
             // 2. Road return triggers once
             var roadReturn = Object.FindAnyObjectByType<RoadReturnTrigger>();
             Assert.IsNotNull(roadReturn);
+            player.TeleportTo(roadReturn.transform.position, 90);
             roadReturn.TriggerReturn(player);
-            yield return new WaitForSecondsRealtime(1.3f);
-            Assert.IsTrue(state.RoadReturned, "RoadReturnTrigger should mark RoadReturned.");
+            yield return null;
+            Assert.IsFalse(state.RoadReturned, "The washout must leave the driver on the road.");
+            Assert.Less(Vector3.Distance(player.transform.position, roadReturn.transform.position), 1.5f);
+            player.TeleportTo(new Vector3(18, 2, 25), 90);
+            yield return null;
+            Assert.IsTrue(state.RoadReturned);
+
+            var kit = player.GetComponent<RoadBackFieldKit>();
+            var actions = Object.FindObjectsByType<RoadBackYardInteraction>(FindObjectsSortMode.None);
+            var ladder = actions.Single(a => a.Action == YardAction.Ladder);
+            var handset = actions.Single(a => a.Action == YardAction.Handset);
+            Assert.IsFalse(ladder.CanInteract);
+            Assert.IsFalse(handset.CanInteract);
+            actions.Single(a => a.Action == YardAction.Gate).Interact(player);
+            Assert.IsTrue(ladder.CanInteract);
+            player.TeleportTo(ladder.transform.position + Vector3.back * .7f - Vector3.up, 0);
+            ladder.Interact(player);
+            Assert.IsTrue(kit.Climbing);
+            yield return new WaitForSeconds(3.2f);
+            Assert.IsFalse(kit.Climbing);
+            Assert.IsFalse(kit.Entered, "Checkpoint must wait for the descent.");
+            // Walk the actual controller off the crest and allow gravity to land inside.
+            var motor = player.GetComponent<CharacterController>();
+            for(float elapsed=0; elapsed<1.7f && !kit.Entered; elapsed+=Time.deltaTime) {
+                motor.Move(Vector3.forward * (2.4f * Time.deltaTime));
+                yield return null;
+            }
+            Assert.IsTrue(kit.Entered, "No grounded landing in the yard at " + player.transform.position);
+            Assert.AreEqual(RoadBackCheckpoint.Camp,state.ActiveCheckpoint);
+            handset.Interact(player);
+            Assert.IsTrue(kit.HasHandset);
+            Assert.IsFalse(handset.gameObject.activeSelf);
+            Assert.IsTrue(kit.Answer());
+            Assert.IsFalse(kit.Answer());
+            Assert.AreEqual(1,kit.Answered);
 
             // 3. Camp crate puzzle: middle crate reveals Fuse & Warning; no duplicate pickup
             var crates = Object.FindObjectsByType<CampCrateInteractable>(FindObjectsSortMode.None);
@@ -72,6 +106,13 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.IsFalse(state.CollectFuse(), "Duplicate fuse collection must be blocked.");
 
             // 4. Cable pickup sets Cable Shed checkpoint
+            Assert.IsFalse(cable.CanInteract, "The cable route must pass through the culvert.");
+            player.TeleportTo(new Vector3(58.9f,3.02f,69.3f),90);
+            for(float elapsed=0; elapsed<6f && !kit.ClearedCulvert; elapsed+=Time.deltaTime) {
+                motor.Move(Vector3.right*(1.6f*Time.deltaTime));
+                yield return null;
+            }
+            Assert.IsTrue(kit.ClearedCulvert, "Could not leave the tube at " + player.transform.position);
             cable.Interact(player);
             Assert.IsTrue(state.CableCollected);
             Assert.AreEqual(RoadBackCheckpoint.CableShed, state.ActiveCheckpoint);
@@ -98,12 +139,15 @@ namespace FWF.RoadBack.Tests.PlayMode
             gen.TryPullLever();
             Assert.IsTrue(state.GeneratorRunning);
             Assert.IsTrue(state.ChaseActive);
+            Assert.IsFalse(kit.Answer(), "Calls must wait until the chase ends.");
             Assert.AreEqual(RoadBackCheckpoint.Generator, state.ActiveCheckpoint);
 
             // 8. Radio room latch ends chase & enables radio tuning
             var latch = Object.FindAnyObjectByType<RadioRoomDoorLatch>();
             latch.Interact(player);
             Assert.IsTrue(state.RadioRoomLatched);
+            Assert.AreEqual(4,kit.Available);
+            Assert.IsTrue(kit.Pending, "Skipped calls must survive the chase.");
             Assert.IsFalse(state.ChaseActive);
             Assert.IsFalse(latch.IsEastUnlocked, "East exit must stay locked before SOS confirmation.");
 

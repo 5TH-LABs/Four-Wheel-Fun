@@ -379,7 +379,7 @@ namespace FWF.RoadBack
             var state = RoadBackState.Instance;
             if (state == null) return;
 
-            if (!showEndingOverlay && fadeAlpha < 0.95f)
+            if (!showEndingOverlay && !state.IsInModalPanel && fadeAlpha < 0.95f)
             {
                 DrawTopLeftHud(state);
                 DrawCenterPromptAndCrosshair(state);
@@ -520,7 +520,14 @@ namespace FWF.RoadBack
 
             GUI.Label(new Rect(card.x + 10, card.y + 8, card.width - 20, 20), "PATROL SKETCH (LOOKOUT RAIL)", darkTitle);
 
-            // Three landmark boxes: A=Bridge Beam, B=Shed Corner, C=Fence Post
+            // Ink only the leg actually observed. The direction marker falls at its destination.
+            float[] marks = { 51, 140, 229 };
+            int from = sketchArrowLabel.StartsWith("C (") ? 2 : sketchArrowLabel.StartsWith("B (") ? 1 : -1;
+            if(from > 0) {
+                Color ink=sketchGreyedOut?Color.gray:new Color(.16f,.36f,.26f);
+                DrawRect(new Rect(card.x+marks[from-1], card.y+67, marks[from]-marks[from-1], 2),ink);
+                DrawRect(new Rect(card.x+marks[from-1], card.y+63, 4, 8),ink);
+            }
             DrawLandmarkBox(new Rect(card.x + 12, card.y + 34, 78, 30), "A: Beam", sketchHasPauseDot);
             DrawLandmarkBox(new Rect(card.x + 101, card.y + 34, 78, 30), "B: Shed", false);
             DrawLandmarkBox(new Rect(card.x + 190, card.y + 34, 78, 30), "C: Fence", false);
@@ -659,7 +666,7 @@ namespace FWF.RoadBack
                 GUI.Label(new Rect(r.x + 26, y, r.width - 52, 108),
                     "WASD: Move   |   Mouse: Look   |   Shift: Sprint\n" +
                     "C / Ctrl: Toggle Crouch   |   Space: Hop low log\n" +
-                    "E: Interact / Read / Transmit   |   Q: Sketch at Lookout\n" +
+                    "E: Interact / Read / Transmit   |   Q: Sketch at Lookout   |   Tab: Field kit   |   Click: Use tool\n" +
                     "Esc: Pause / Close panel   |   F2: Heavy Rain   |   F3: Debug", smallStyle);
                 y += 110f;
             }

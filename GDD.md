@@ -409,3 +409,9 @@ No threads or `System.IO` (WebGL). No per-frame allocations in hot paths. Tier T
 | D-017 | 11-29 | Engine moved from Unity 6000.3.9f1 to 6000.6.10f1; HDRP removed | project already upgraded on the lead machine; URP only | approved |
 | D-018 | 11-29 | Official pack is complete as supplied; no questions to the organizers | the four linked assets are in the repo | approved |
 | D-019 | 11-29 | Keep and use `ModularFirstPersonController` for the player | team choice; risk recorded in §0.3 and §17 | approved |
+
+### The Road Back playable branch — forestry yard and handset
+
+The driver starts beside the stationary wreck with an inspection torch. At the washout the driver turns around and walks back. The forestry spur leads to a chained yard gate. Inspect the lock, find the recessed maintenance ladder, climb, and drop inside. The empty battery bay holds a receiving handset. The driver carries the fuse and cable through the culvert, lookout and station, then sends the SOS from the powered dispatch desk and meets rescue at Checkpoint 3.
+
+Tab opens the field kit. Click a tool to equip it and use the primary button to operate it. Pickup, fuse recovery, cable recovery and the west-door latch queue four silent, captioned calls from the player's own voice. The handset keeps its transcript through checkpoint retries. The rescue operator responds on the dispatch set. The Road Back Windows build has its own entry under Tools > FWF > Build.

@@ -68,9 +68,11 @@ namespace FWF.RoadBack
         private bool isSprinting;
         private float currentEyeY;
 
+        readonly RaycastHit[] interactionHits = new RaycastHit[24];
         private RoadBackInteractable currentTarget;
         private LookoutObservationZone activeLookoutZone;
         private RoadBackHUD hud;
+        private RoadBackFieldKit fieldKit;
 
         public bool IsCrouched => isCrouched;
         public bool IsInTube => inTubeZone;
@@ -118,6 +120,7 @@ namespace FWF.RoadBack
 
         private void Start()
         {
+            fieldKit = GetComponent<RoadBackFieldKit>();
             if (RoadBackState.Instance != null)
             {
                 RoadBackState.Instance.UpdateCursorState();
@@ -129,6 +132,7 @@ namespace FWF.RoadBack
             var state = RoadBackState.Instance;
             if (hud == null) hud = FindAnyObjectByType<RoadBackHUD>();
 
+            if (fieldKit && fieldKit.ProcessInput()) return;
             HandleGlobalHotkeys(state);
 
             if (lowClearanceBannerTimer > 0f)
@@ -383,14 +387,19 @@ namespace FWF.RoadBack
             currentTarget = null;
             if (cameraRoot == null) return;
 
-            if (Physics.Raycast(cameraRoot.position, cameraRoot.forward, out RaycastHit hit, interactRange, interactMask, QueryTriggerInteraction.Collide))
-            {
-                var found = hit.collider.GetComponentInParent<RoadBackInteractable>();
-                if (found != null && found.CanInteract && hit.distance <= found.MaxUseDistance)
-                {
-                    currentTarget = found;
+            int count=Physics.RaycastNonAlloc(cameraRoot.position,cameraRoot.forward,interactionHits,interactRange,interactMask,QueryTriggerInteraction.Collide);
+            float nearestSolid = interactRange, nearestTarget = float.PositiveInfinity;
+            for(int i=0;i<count;i++) {
+                var hit=interactionHits[i];
+                if(hit.transform.IsChildOf(transform))continue;
+                if(!hit.collider.isTrigger) nearestSolid=Mathf.Min(nearestSolid,hit.distance);
+                if(hit.distance>=nearestTarget)continue;
+                var target=hit.collider.GetComponentInParent<RoadBackInteractable>();
+                if(target && target.CanInteract && hit.distance<=target.MaxUseDistance) {
+                    currentTarget=target; nearestTarget=hit.distance;
                 }
             }
+            if(nearestTarget>nearestSolid+.015f)currentTarget=null;
 
             var kb = Keyboard.current;
             if (currentTarget != null && kb != null && kb.eKey.wasPressedThisFrame)

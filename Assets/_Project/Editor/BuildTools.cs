@@ -19,9 +19,13 @@ namespace FWF.EditorTools
         [MenuItem("Tools/FWF/Build/Windows 64-bit")]
         public static void BuildWindows64() => Build(BuildTarget.StandaloneWindows64, "Builds/Windows64", "FourWheelFun.exe");
 
-        static void Build(BuildTarget target, string dir, string file)
+        [MenuItem("Tools/FWF/Build/The Road Back (Windows 64-bit)")]
+        public static void BuildRoadBack() => Build(BuildTarget.StandaloneWindows64, "Builds/RoadBack-Windows", "RoadBack.exe",
+            new[] { "Assets/_Project/Scenes/RoadBack_Graybox.unity" });
+
+        static void Build(BuildTarget target, string dir, string file, string[] entryScenes = null)
         {
-            var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
+            var scenes = entryScenes ?? EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
             if (scenes.Length == 0) { Fail("No enabled scenes in Build Settings."); return; }
 
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
