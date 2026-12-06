@@ -154,7 +154,7 @@ namespace FWF.RoadBack.EditorTools
                 Hide("FarBankCoverRock");}
         }
 
-        static void Placard(Transform root,string text,Vector3 center,float width,float yaw)
+        internal static void Placard(Transform root,string text,Vector3 center,float width,float yaw)
         {
             Board(root,text+" enamel sign",center,new Vector3(width,.27f,.038f),Surface("OfficialRadioDark"),yaw);
             var label=RoadBackNightRoad.Child(root,text).gameObject.AddComponent<TextMesh>();

@@ -133,7 +133,7 @@ namespace FWF.RoadBack
             if (state != null)
             {
                 state.AcknowledgeSos();
-                state.AddCaption("[Radio Reply: \"Station Three, we hear you. Meet us at Checkpoint 3.\"]", 6.0f);
+                state.AddCaption("[Rescue operator: \"Station Three, we hear you. Meet us at Checkpoint 3.\"]", 6.0f);
             }
 
             if (doorLatch != null)

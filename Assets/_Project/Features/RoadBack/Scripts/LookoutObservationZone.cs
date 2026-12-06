@@ -82,7 +82,7 @@ namespace FWF.RoadBack
                 fillTimer / Mathf.Max(0.05f, observeFillSeconds),
                 string.IsNullOrEmpty(lastObservedLeg) ? "Watching far bank..." : lastObservedLeg,
                 observedPauseDot,
-                false,
+                !canSeeStalker,
                 true);
         }
 
