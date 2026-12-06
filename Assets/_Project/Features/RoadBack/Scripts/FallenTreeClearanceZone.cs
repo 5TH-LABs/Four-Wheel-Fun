@@ -13,6 +13,7 @@ namespace FWF.RoadBack
         [SerializeField] private Light tubeExitLight;
 
         private bool atmosphericCuePlayed;
+        private bool enteredFromYard;
 
         public void Configure(bool tubeMode, Light exitLight = null)
         {
@@ -26,6 +27,7 @@ namespace FWF.RoadBack
             if (player == null) return;
 
             player.SetLowClearanceState(true, isDrainageTube);
+            if(isDrainageTube) enteredFromYard = player.transform.position.x < transform.position.x - 1f;
 
             if (isDrainageTube && !atmosphericCuePlayed)
             {
@@ -40,6 +42,7 @@ namespace FWF.RoadBack
             if (player == null) return;
 
             player.SetLowClearanceState(false, false);
+            if(isDrainageTube && enteredFromYard && player.transform.position.x > transform.position.x + 2f && player.TryGetComponent<RoadBackFieldKit>(out var kit)) kit.CompleteCrawl();
         }
 
         private IEnumerator PlayTubeScrapeRoutine()

@@ -646,12 +646,13 @@ namespace FWF.RoadBack
             }
             else
             {
-                // Clean direct fallback when NavMesh is absent
+                // Recover nearby navigation without crossing walls on a direct pursuit vector.
                 Vector3 to = destination - transform.position;
                 Vector3 flat = new Vector3(to.x, 0f, to.z);
                 if (flat.sqrMagnitude > 0.04f)
                 {
-                    transform.position = Vector3.MoveTowards(transform.position, destination, speed * Time.deltaTime);
+                    if (agent && agent.enabled && NavMesh.SamplePosition(transform.position, out var recovery, 0.8f, agent.areaMask))
+                        agent.Warp(recovery.position);
                     transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(flat.normalized), Time.deltaTime * 6f);
                 }
             }

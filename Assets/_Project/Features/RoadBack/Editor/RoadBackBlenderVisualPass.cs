@@ -47,7 +47,7 @@ namespace FWF.RoadBack.EditorTools
         internal static void Apply()
         {
             var pass=new RoadBackBlenderVisualPass();pass.Structures();pass.Equipment();pass.Fences();
-            pass.FitRescueDescent();pass.GroundAndLight();Physics.SyncTransforms();
+            pass.FitRescueDescent();pass.GroundAndLight();RoadBackPackDYard.Assemble();Physics.SyncTransforms();
         }
         Transform Find(string name)=>scene.First(t=>t && t.name==name);
         void Hide(params string[] names)

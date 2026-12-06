@@ -76,7 +76,7 @@ namespace FWF.RoadBack
 
         // Checkpoint & UI state
         public RoadBackCheckpoint ActiveCheckpoint { get; private set; } = RoadBackCheckpoint.Wreck;
-        public string CurrentObjective { get; private set; } = "Follow the road ahead.";
+        public string CurrentObjective { get; private set; } = "Find a starter battery. Follow the road from the wreck.";
         public bool IsPaused { get; private set; }
         public bool IsInModalPanel { get; private set; }
         public bool IsTransitioning { get; private set; }
@@ -218,7 +218,7 @@ namespace FWF.RoadBack
         {
             if (RoadReturned) return;
             RoadReturned = true;
-            CurrentObjective = "Follow the lit forest trail to camp.";
+            CurrentObjective = "Try the marked service path to the forestry yard.";
             StateChanged?.Invoke(nameof(RoadReturned));
         }
 
@@ -252,7 +252,7 @@ namespace FWF.RoadBack
             }
             CurrentObjective = CableCollected
                 ? "Head up the service trail to the radio station."
-                : "Cross the ravine to the cable shed.";
+                : "Check the flashing handset for the next lead.";
             StateChanged?.Invoke(nameof(FuseCollected));
             return true;
         }
@@ -266,7 +266,7 @@ namespace FWF.RoadBack
                 ActiveCheckpoint = RoadBackCheckpoint.CableShed;
             }
             CurrentObjective = FuseCollected
-                ? "Pass the service gate and reach the station generator."
+                ? "Check the handset for the way to the pump yard."
                 : "Find the camp fuse, then head to the station generator.";
             StateChanged?.Invoke(nameof(CableCollected));
             return true;
@@ -337,7 +337,7 @@ namespace FWF.RoadBack
             if (!GeneratorRunning || RadioRoomLatched) return false;
             RadioRoomLatched = true;
             ChaseActive = false;
-            CurrentObjective = "Inspect the desk log and tune the radio to send SOS.";
+            CurrentObjective = "The west door is secure. Answer the handset.";
             StateChanged?.Invoke(nameof(RadioRoomLatched));
             return true;
         }
