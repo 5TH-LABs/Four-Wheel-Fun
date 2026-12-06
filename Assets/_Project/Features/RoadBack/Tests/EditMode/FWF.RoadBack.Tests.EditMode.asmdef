@@ -1,0 +1,26 @@
+{
+  "name": "FWF.RoadBack.Tests.EditMode",
+  "rootNamespace": "FWF.RoadBack.Tests.EditMode",
+  "references": [
+    "FWF.RoadBack",
+    "FWF.RoadBack.Editor",
+    "Unity.AI.Navigation",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
