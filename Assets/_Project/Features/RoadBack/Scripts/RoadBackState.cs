@@ -33,6 +33,7 @@ namespace FWF.RoadBack
         public string Id;
         public string Title;
         public string Body;
+        public string RightBody;
     }
 
     /// <summary>
@@ -59,6 +60,7 @@ namespace FWF.RoadBack
         [SerializeField] private float mouseSensitivity = 0.16f;
 
         // Progression gates (each finishes once)
+        public bool WashoutReached { get; private set; }
         public bool RoadReturned { get; private set; }
         public bool FuseCollected { get; private set; }
         public bool CampWarningRead { get; private set; }
@@ -103,15 +105,19 @@ namespace FWF.RoadBack
 
         public IReadOnlyList<CaptionEntry> Captions => captions;
         public IReadOnlyList<ClueRecord> DiscoveredClues => discoveredClues;
+        public IReadOnlyList<string> ObjectiveHistory => objectiveHistory;
 
         public event Action<NoisePulse> NoiseEmitted;
         public event Action<string> StateChanged;
         public event Action<string> CaptureTriggered;
         public event Action EndingTriggered;
+        public event Action<RoadBackCheckpoint> CheckpointReached;
+        public event Action CheckpointRestored;
 
         private readonly List<CaptionEntry> captions = new List<CaptionEntry>(8);
         private readonly List<ClueRecord> discoveredClues = new List<ClueRecord>(8);
         private readonly HashSet<string> discoveredClueIds = new HashSet<string>();
+        private readonly List<string> objectiveHistory = new List<string>(16);
 
         private RainCycleController rainController;
 
@@ -126,6 +132,7 @@ namespace FWF.RoadBack
             Instance = this;
             rainController = FindAnyObjectByType<RainCycleController>();
             Time.timeScale = 1f;
+            RecordObjectiveHistory(CurrentObjective);
         }
 
         private void OnDestroy()
@@ -200,25 +207,41 @@ namespace FWF.RoadBack
             });
         }
 
-        public void RecordClue(string id, string title, string body)
+        public void RecordClue(string id, string title, string body, string rightBody = null)
         {
             if (string.IsNullOrEmpty(id) || discoveredClueIds.Contains(id)) return;
             discoveredClueIds.Add(id);
-            discoveredClues.Add(new ClueRecord { Id = id, Title = title, Body = body });
+            discoveredClues.Add(new ClueRecord { Id = id, Title = title, Body = body, RightBody = rightBody });
+        }
+
+        private void RecordObjectiveHistory(string objective)
+        {
+            if (string.IsNullOrEmpty(objective)) return;
+            if (objectiveHistory.Count == 0 || objectiveHistory[objectiveHistory.Count - 1] != objective)
+                objectiveHistory.Add(objective);
         }
 
         public void SetObjective(string objective)
         {
             if (string.IsNullOrEmpty(objective)) return;
             CurrentObjective = objective;
+            RecordObjectiveHistory(objective);
             StateChanged?.Invoke("Objective");
+        }
+
+        public void MarkWashoutReached()
+        {
+            if (WashoutReached) return;
+            WashoutReached = true;
+            SetObjective("The road is washed out. Walk back to the wreck.");
+            StateChanged?.Invoke(nameof(WashoutReached));
         }
 
         public void MarkRoadReturned()
         {
             if (RoadReturned) return;
             RoadReturned = true;
-            CurrentObjective = "Try the marked service path to the forestry yard.";
+            SetObjective("Try the marked service path to the forestry yard.");
             StateChanged?.Invoke(nameof(RoadReturned));
         }
 
@@ -229,9 +252,10 @@ namespace FWF.RoadBack
                 ActiveCheckpoint = RoadBackCheckpoint.Camp;
                 if (!FuseCollected)
                 {
-                    CurrentObjective = "Find the fuse in the camp crates.";
+                    SetObjective("Search the empty battery bay on the maintenance bench.");
                 }
                 StateChanged?.Invoke("CampCheckpoint");
+                CheckpointReached?.Invoke(ActiveCheckpoint);
             }
         }
 
@@ -246,14 +270,17 @@ namespace FWF.RoadBack
         {
             if (FuseCollected) return false;
             FuseCollected = true;
+            bool advancedCheckpoint = false;
             if (ActiveCheckpoint < RoadBackCheckpoint.Camp)
             {
                 ActiveCheckpoint = RoadBackCheckpoint.Camp;
+                advancedCheckpoint = true;
             }
-            CurrentObjective = CableCollected
+            SetObjective(CableCollected
                 ? "Head up the service trail to the radio station."
-                : "Check the flashing handset for the next lead.";
+                : "Check the flashing handset for the next lead.");
             StateChanged?.Invoke(nameof(FuseCollected));
+            if (advancedCheckpoint) CheckpointReached?.Invoke(ActiveCheckpoint);
             return true;
         }
 
@@ -261,14 +288,17 @@ namespace FWF.RoadBack
         {
             if (CableCollected) return false;
             CableCollected = true;
+            bool advancedCheckpoint = false;
             if (ActiveCheckpoint < RoadBackCheckpoint.CableShed)
             {
                 ActiveCheckpoint = RoadBackCheckpoint.CableShed;
+                advancedCheckpoint = true;
             }
-            CurrentObjective = FuseCollected
+            SetObjective(FuseCollected
                 ? "Check the handset for the way to the pump yard."
-                : "Find the camp fuse, then head to the station generator.";
+                : "Find the camp fuse, then head to the station generator.");
             StateChanged?.Invoke(nameof(CableCollected));
+            if (advancedCheckpoint) CheckpointReached?.Invoke(ActiveCheckpoint);
             return true;
         }
 
@@ -318,9 +348,15 @@ namespace FWF.RoadBack
             GeneratorRunning = true;
             ChaseActive = true;
             ActiveCheckpoint = RoadBackCheckpoint.Generator;
-            CurrentObjective = "Reach the lit radio room and latch the west door.";
+            SetObjective("Reach the lit radio room and latch the west door.");
             StateChanged?.Invoke(nameof(GeneratorRunning));
+            CheckpointReached?.Invoke(ActiveCheckpoint);
             return true;
+        }
+
+        public void NotifyCheckpointRestored()
+        {
+            CheckpointRestored?.Invoke();
         }
 
         public void ResetGeneratorForRetry()
@@ -337,7 +373,7 @@ namespace FWF.RoadBack
             if (!GeneratorRunning || RadioRoomLatched) return false;
             RadioRoomLatched = true;
             ChaseActive = false;
-            CurrentObjective = "The west door is secure. Answer the handset.";
+            SetObjective("The west door is secure. Answer the handset.");
             StateChanged?.Invoke(nameof(RadioRoomLatched));
             return true;
         }
@@ -347,7 +383,7 @@ namespace FWF.RoadBack
             if (!RadioRoomLatched || SosAcknowledged) return false;
             SosAcknowledged = true;
             ChaseActive = false;
-            CurrentObjective = "Follow the lit road east through Checkpoint 3 to the rescue truck.";
+            SetObjective("Follow the lit road east through Checkpoint 3 to the rescue truck.");
             StateChanged?.Invoke(nameof(SosAcknowledged));
             return true;
         }

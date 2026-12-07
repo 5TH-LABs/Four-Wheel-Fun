@@ -25,6 +25,7 @@ namespace FWF.RoadBack.EditorTools
             string stem=Path.GetFileNameWithoutExtension(assetPath);
             if(stem.EndsWith("_normal"))t.textureType=TextureImporterType.NormalMap;
             t.sRGBTexture=!(stem.EndsWith("_mask")||stem.EndsWith("_occlusion")||stem.EndsWith("_normal"));
+            if(stem.Contains("torch_lens_base"))t.alphaIsTransparency=true;
             t.maxTextureSize=2048;t.textureCompression=TextureImporterCompression.Compressed;
         }
         void OnPreprocessModel()
@@ -39,6 +40,8 @@ namespace FWF.RoadBack.EditorTools
         static string[] Models(string root)=>AssetDatabase.FindAssets("t:Model",new[]{root.TrimEnd('/')})
             .Select(AssetDatabase.GUIDToAssetPath).Where(x=>x.EndsWith(".fbx")).OrderBy(x=>x).ToArray();
         static Texture2D Tex(string root,string name)=>string.IsNullOrEmpty(name)?null:AssetDatabase.LoadAssetAtPath<Texture2D>(root+"Textures/"+name);
+        [MenuItem("Tools/FWF/RoadBack/Repair All Blender Materials (00-25)")]
+        public static void PrepareAll() { Prepare(Root); Prepare(PackD); }
         public static void Prepare()=>Prepare(Root);
         public static void PreparePackD()=>Prepare(PackD);
         static void Prepare(string root)
@@ -64,16 +67,27 @@ namespace FWF.RoadBack.EditorTools
                     m.SetTextureOffset("_BaseMap",new Vector2(e.offset[0],1-e.scale[1]-e.offset[1]));
                     var bump=Tex(root,e.normal);m.SetTexture("_BumpMap",bump);if(bump)m.EnableKeyword("_NORMALMAP");
                     m.SetFloat("_BumpScale",1f);
-                    m.SetTexture("_MetallicGlossMap",Tex(root,e.mask));if(!string.IsNullOrEmpty(e.mask))m.EnableKeyword("_METALLICSPECGLOSSMAP");
-                    var occlusion=Tex(root,e.occlusion);if(occlusion){m.SetTexture("_OcclusionMap",occlusion);m.EnableKeyword("_OCCLUSIONMAP");m.SetFloat("_OcclusionStrength",.75f);}
+                    var maskTex=Tex(root,e.mask);
+                    m.SetTexture("_MetallicGlossMap",maskTex);
+                    if(maskTex)m.EnableKeyword("_METALLICSPECGLOSSMAP"); else m.DisableKeyword("_METALLICSPECGLOSSMAP");
+                    // URP Lit reads Ambient Occlusion from the Green channel; Pack D _mask.png packs AO into G!
+                    var occlusion=Tex(root,e.occlusion) ?? (root==PackD ? maskTex : null);
+                    if(occlusion){m.SetTexture("_OcclusionMap",occlusion);m.EnableKeyword("_OCCLUSIONMAP");m.SetFloat("_OcclusionStrength",.75f);}
+                    else {m.SetTexture("_OcclusionMap",null);m.DisableKeyword("_OCCLUSIONMAP");}
                     string name=e.name.ToLowerInvariant();bool metal=e.metal>.55f && !name.Contains("rust");
                     m.SetFloat("_Metallic",e.metal);
-                    m.SetFloat("_Smoothness",root==PackD ? (string.IsNullOrEmpty(e.mask)?1-e.rough:1f) : Mathf.Clamp(1-e.rough,metal?.39f:.15f,metal?.55f:.33f));
+                    m.SetFloat("_Smoothness",root==PackD ? (maskTex==null?Mathf.Clamp01(1-e.rough):1f) : Mathf.Clamp(1-e.rough,metal?.39f:.15f,metal?.55f:.33f));
                     bool glass=e.mode=="BLEND"||name.Contains("glass")&&!name.Contains("fiberglass");
                     if(glass){
-                        var c=m.GetColor("_BaseColor");c.a=Mathf.Clamp(c.a,.20f,.48f);m.SetColor("_BaseColor",c);
+                        if(string.IsNullOrEmpty(e.@base)){
+                            var c=m.GetColor("_BaseColor");c.a=Mathf.Clamp(c.a,.12f,.48f);m.SetColor("_BaseColor",c);
+                        }else{
+                            m.SetColor("_BaseColor",Color.white);
+                        }
                         m.SetFloat("_Surface",1);m.SetFloat("_SrcBlend",(int)BlendMode.SrcAlpha);m.SetFloat("_DstBlend",(int)BlendMode.OneMinusSrcAlpha);
-                        m.SetFloat("_ZWrite",0);m.SetFloat("_Smoothness",.84f);m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                        m.SetFloat("_ZWrite",0);
+                        m.SetFloat("_Smoothness",maskTex==null?Mathf.Clamp(1-e.rough,.88f,.98f):1f);
+                        m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
                         m.SetOverrideTag("RenderType","Transparent");m.renderQueue=3000;
                     }else if(e.mode=="MASK"){
                         m.SetFloat("_AlphaClip",1);m.SetFloat("_Cutoff",.42f);m.SetFloat("_Cull",0);
@@ -81,7 +95,16 @@ namespace FWF.RoadBack.EditorTools
                     var glow=new Color(e.glow[0],e.glow[1],e.glow[2]);
                     if(e.name=="M_Walkie_ReceiveLED")glow=new Color(1,.46f,.04f);
                     if(glow.maxColorComponent>.01f||!string.IsNullOrEmpty(e.emission)){
-                        m.EnableKeyword("_EMISSION");m.SetColor("_EmissionColor",glow*2.3f);m.SetTexture("_EmissionMap",Tex(root,e.emission));}
+                        // Clear EmissiveIsBlack so URP never strips _EMISSION on save/reimport!
+                        m.globalIlluminationFlags=MaterialGlobalIlluminationFlags.None;
+                        m.EnableKeyword("_EMISSION");
+                        m.SetColor("_EmissionColor",glow*(e.name=="M_Walkie_ReceiveLED"?6.8f:2.8f));
+                        if(!string.IsNullOrEmpty(e.emission))m.SetTexture("_EmissionMap",Tex(root,e.emission));
+                    }else{
+                        m.DisableKeyword("_EMISSION");
+                        m.SetColor("_EmissionColor",Color.black);
+                        m.globalIlluminationFlags=MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+                    }
                     m.enableInstancing=true;EditorUtility.SetDirty(m);
                     importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material),e.name),m);
                 }

@@ -1,1 +1,1368 @@
-{"items":[{"id":"21","name":"M_Torch_AnodizedBody","color":[1,1,1,1],"metal":1,"rough":1,"base":"21_torch_body_base.png","normal":"21_torch_body_normal.png","mask":"21_torch_body_mask.png","occlusion":"21_torch_body_occlusion.png","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[1,1],"offset":[0,0]},{"id":"21","name":"M_Torch_GlassLens","color":[1,1,1,0.14000000059604645],"metal":0,"rough":1,"base":"","normal":"","mask":"","occlusion":"","emission":"","glow":[0,0,0],"mode":"BLEND","scale":[1,1],"offset":[0,0]},{"id":"21","name":"M_Torch_Reflector","color":[1,1,1,1],"metal":0.9399999976158142,"rough":1,"base":"21_torch_reflector_base.png","normal":"21_torch_reflector_normal.png","mask":"21_torch_reflector_mask.png","occlusion":"21_torch_reflector_occlusion.png","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[1,1],"offset":[0,0]},{"id":"21","name":"M_Torch_BulbSocket","color":[0.47999998927116394,0.44999998807907104,0.3799999952316284,1],"metal":0.8399999737739563,"rough":0.3199999928474426,"base":"","normal":"","mask":"","occlusion":"","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[1,1],"offset":[0,0]},{"id":"21","name":"M_Torch_BulbGlass","color":[0.9800000190734863,0.9900000095367432,0.9900000095367432,0.14000000059604645],"metal":0,"rough":0.019999999552965164,"base":"","normal":"","mask":"","occlusion":"","emission":"","glow":[0,0,0],"mode":"BLEND","scale":[1,1],"offset":[0,0]},{"id":"21","name":"M_Torch_BulbFilament","color":[0.18000000715255737,0.17000000178813934,0.1599999964237213,1],"metal":0.8600000143051147,"rough":0.3400000035762787,"base":"","normal":"","mask":"","occlusion":"","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[1,1],"offset":[0,0]},{"id":"21","name":"M_Torch_RubberSwitch_Baked","color":[1,1,1,1],"metal":0,"rough":1,"base":"21_torch_switch_base.png","normal":"21_torch_switch_normal.png","mask":"21_torch_switch_mask.png","occlusion":"21_torch_switch_occlusion.png","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[1,1],"offset":[0,0]},{"id":"22","name":"M_Walkie_PolymerHousing","color":[1,1,1,1],"metal":0,"rough":1,"base":"22_walkie_housing_base.png","normal":"22_walkie_housing_normal.png","mask":"22_walkie_housing_mask.png","occlusion":"22_walkie_housing_occlusion.png","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[1,1],"offset":[0,0]},{"id":"22","name":"M_Walkie_MetalHardware","color":[1,1,1,1],"metal":1,"rough":1,"base":"22_walkie_hardware_base.png","normal":"22_walkie_hardware_normal.png","mask":"22_walkie_hardware_mask.png","occlusion":"22_walkie_hardware_occlusion.png","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[1,1],"offset":[0,0]},{"id":"22","name":"M_Sign_walkie_asset_tag","color":[1,1,1,1],"metal":1,"rough":1,"base":"22_walkie_asset_tag_base.png","normal":"22_walkie_asset_tag_normal.png","mask":"22_walkie_asset_tag_mask.png","occlusion":"","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[1,1],"offset":[0,0]},{"id":"22","name":"M_Walkie_ReceiveLED","color":[1,0.3400000035762787,0.014999999664723873,1],"metal":0,"rough":0.1599999964237213,"base":"","normal":"","mask":"","occlusion":"","emission":"","glow":[1,0.3199999928474426,0.009999999776482582],"mode":"OPAQUE","scale":[1,1],"offset":[0,0]},{"id":"23","name":"M_BatteryBay_Leads_Baked","color":[1,1,1,1],"metal":1,"rough":1,"base":"23_battery_leads_base.png","normal":"23_battery_leads_normal.png","mask":"23_battery_leads_mask.png","occlusion":"23_battery_leads_occlusion.png","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[1,1],"offset":[0,0]},{"id":"23","name":"M_BatteryBay_SlideRails","color":[1,1,1,1],"metal":0.3400000035762787,"rough":1,"base":"rusty_metal_04_diff_2k_744a33fd39c3_base.jpg","normal":"rusty_metal_04_rough_2k_d975764eb0a9_normal.jpg","mask":"rusty_metal_04_rough_2k_de6b0c65c4d1_mask.png","occlusion":"","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[4,4],"offset":[0,-3]},{"id":"23","name":"M_BatteryBay_Strap_Baked","color":[1,1,1,1],"metal":1,"rough":1,"base":"23_battery_strap_base.png","normal":"23_battery_strap_normal.png","mask":"23_battery_strap_mask.png","occlusion":"23_battery_strap_occlusion.png","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[1,1],"offset":[0,0]},{"id":"23","name":"M_BatteryBay_Tray_Baked","color":[1,1,1,1],"metal":1,"rough":1,"base":"23_battery_tray_base.png","normal":"23_battery_tray_normal.png","mask":"23_battery_tray_mask.png","occlusion":"23_battery_tray_occlusion.png","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[1,1],"offset":[0,0]},{"id":"23","name":"M_BenchProp_EnamelMug","color":[1,1,1,1],"metal":0.11999999731779099,"rough":1,"base":"green_metal_rust_diff_2k_c462be56eb44_base.jpg","normal":"green_metal_rust_rough_2k_3e91f9182b61_normal.jpg","mask":"green_metal_rust_rough_2k_18429eead8e6_mask.png","occlusion":"","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[7,7],"offset":[0,-6]},{"id":"23","name":"ammo_box","color":[1,1,1,1],"metal":1,"rough":1,"base":"ammo_box_diff_2k_c9def0eb109e_base.jpg","normal":"ammo_box_nor_gl_2k_cc603c624e1b_normal.jpg","mask":"ammo_box_arm_2k_cbbe541e0b05_mask.png","occlusion":"","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[1,1],"offset":[0,0]},{"id":"23","name":"small_oil_can_01","color":[1,1,1,1],"metal":1,"rough":1,"base":"small_oil_can_01_diff_2k_74efa97eeaa6_base.jpg","normal":"small_oil_can_01_nor_gl_2k_2f1a571dac97_normal.jpg","mask":"small_oil_can_01_arm_2k_6f69d2eb562d_mask.png","occlusion":"","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[1,1],"offset":[0,0]},{"id":"23","name":"metal_toolbox","color":[1,1,1,1],"metal":1,"rough":1,"base":"metal_toolbox_diff_2k_ee8b5416f39a_base.jpg","normal":"metal_toolbox_nor_gl_2k_94e30f7ecccf_normal.jpg","mask":"metal_toolbox_arm_2k_4850aa34e5c2_mask.png","occlusion":"","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[1,1],"offset":[0,0]},{"id":"23","name":"can_rusted","color":[1,1,1,1],"metal":1,"rough":1,"base":"can_rusted_diff_2k_4bf2dba3dfa2_base.jpg","normal":"can_rusted_nor_gl_2k_9a5d899f4d0f_normal.jpg","mask":"can_rusted_arm_2k_abdb34373fcd_mask.png","occlusion":"","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[1,1],"offset":[0,0]},{"id":"23","name":"M_BenchProp_SteelBin","color":[1,1,1,1],"metal":0.3799999952316284,"rough":1,"base":"rusty_metal_04_diff_2k_744a33fd39c3_base.jpg","normal":"rusty_metal_04_rough_2k_d975764eb0a9_normal.jpg","mask":"rusty_metal_04_rough_2k_de6b0c65c4d1_mask.png","occlusion":"","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[2.5,2.5],"offset":[0,-1.5]},{"id":"23","name":"M_BenchProp_DuctTapeOuter","color":[1,1,1,1],"metal":0.03999999910593033,"rough":1,"base":"rusty_metal_02_diff_2k_69d33febe79f_base.jpg","normal":"rusty_metal_02_rough_2k_88cc2146e248_normal.jpg","mask":"rusty_metal_02_rough_2k_5c0fc3be1bcf_mask.png","occlusion":"","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[12,12],"offset":[0,-11]},{"id":"23","name":"M_BenchProp_DuctTapeCore","color":[1,1,1,1],"metal":0,"rough":1,"base":"brown_planks_03_diff_2k_73a9af0ed648_base.jpg","normal":"brown_planks_03_rough_2k_56556c5b384d_normal.jpg","mask":"brown_planks_03_rough_2k_525617f9c5f1_mask.png","occlusion":"","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[8,8],"offset":[0,-7]},{"id":"23","name":"garden_gloves_01","color":[1,1,1,1],"metal":0,"rough":1,"base":"garden_gloves_01_diff_2k_28e1db20d7d1_base.jpg","normal":"garden_gloves_01_nor_gl_2k_c52fc793bca9_normal.jpg","mask":"garden_gloves_01_arm_2k_656408fc3a6c_mask.png","occlusion":"","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[1,1],"offset":[0,0]},{"id":"23","name":"M_BenchProp_ShopRag_Baked","color":[1,1,1,1],"metal":0,"rough":1,"base":"23_bench_shop_rag_base.png","normal":"23_bench_shop_rag_normal.png","mask":"23_bench_shop_rag_mask.png","occlusion":"23_bench_shop_rag_occlusion.png","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[1,1],"offset":[0,0]},{"id":"23","name":"M_MaintenanceBench_Baked","color":[1,1,1,1],"metal":1,"rough":1,"base":"23_maintenance_bench_base.png","normal":"23_maintenance_bench_normal.png","mask":"23_maintenance_bench_mask.png","occlusion":"23_maintenance_bench_occlusion.png","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[1,1],"offset":[0,0]},{"id":"24","name":"M_Compound_ChainIron","color":[1,1,1,1],"metal":0.4399999976158142,"rough":1,"base":"rusty_metal_04_diff_2k_744a33fd39c3_base.jpg","normal":"rusty_metal_04_rough_2k_d975764eb0a9_normal.jpg","mask":"rusty_metal_04_rough_2k_de6b0c65c4d1_mask.png","occlusion":"","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[8.5,8.5],"offset":[0,-7.5]},{"id":"24","name":"M_Compound_Padlock_Baked","color":[1,1,1,1],"metal":1,"rough":1,"base":"24_compound_padlock_base.png","normal":"24_compound_padlock_normal.png","mask":"24_compound_padlock_mask.png","occlusion":"24_compound_padlock_occlusion.png","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[1,1],"offset":[0,0]},{"id":"24","name":"M_compound_gate_left_Baked","color":[1,1,1,1],"metal":1,"rough":1,"base":"24_compound_gate_left_base.png","normal":"24_compound_gate_left_normal.png","mask":"24_compound_gate_left_mask.png","occlusion":"24_compound_gate_left_occlusion.png","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[1,1],"offset":[0,0]},{"id":"24","name":"M_Sign_sign_do_not_enter","color":[1,1,1,1],"metal":1,"rough":1,"base":"24_sign_do_not_enter_base.png","normal":"24_sign_do_not_enter_normal.png","mask":"24_sign_do_not_enter_mask.png","occlusion":"","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[1,1],"offset":[0,0]},{"id":"24","name":"M_compound_gate_right_Baked","color":[1,1,1,1],"metal":1,"rough":1,"base":"24_compound_gate_right_base.png","normal":"24_compound_gate_right_normal.png","mask":"24_compound_gate_right_mask.png","occlusion":"24_compound_gate_right_occlusion.png","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[1,1],"offset":[0,0]},{"id":"24","name":"M_Sign_sign_hazard","color":[1,1,1,1],"metal":1,"rough":1,"base":"24_sign_hazard_base.png","normal":"24_sign_hazard_normal.png","mask":"24_sign_hazard_mask.png","occlusion":"","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[1,1],"offset":[0,0]},{"id":"24","name":"M_Compound_Ladder_Baked","color":[1,1,1,1],"metal":1,"rough":1,"base":"24_compound_ladder_base.png","normal":"24_compound_ladder_normal.png","mask":"24_compound_ladder_mask.png","occlusion":"24_compound_ladder_occlusion.png","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[1,1],"offset":[0,0]},{"id":"24","name":"M_Compound_CrackedConcrete","color":[1,1,1,1],"metal":0,"rough":1,"base":"concrete_moss_diff_2k_c63f695e9999_base.jpg","normal":"concrete_moss_nor_gl_2k_0d3cc24e5c18_normal.jpg","mask":"concrete_moss_rough_2k_34800d05a22b_mask.png","occlusion":"","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[1,1],"offset":[0,0]},{"id":"24","name":"M_Compound_DecayedBrick","color":[1,1,1,1],"metal":0,"rough":1,"base":"24_compound_brick_base.png","normal":"24_compound_brick_normal.png","mask":"24_compound_brick_mask.png","occlusion":"","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[1,1],"offset":[0,0]},{"id":"24","name":"M_Compound_RustedRebar","color":[1,1,1,1],"metal":0.14000000059604645,"rough":1,"base":"rust_coarse_01_diff_2k_3fb7f1dc43f8_base.jpg","normal":"rust_coarse_01_rough_2k_5ffb4f3e78bf_normal.jpg","mask":"rust_coarse_01_rough_2k_b20ff0aded27_mask.png","occlusion":"","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[6,6],"offset":[0,-5]},{"id":"24","name":"M_Apoc_VineStem","color":[0.04800000041723251,0.035999998450279236,0.02199999988079071,1],"metal":0,"rough":0.8999999761581421,"base":"","normal":"","mask":"","occlusion":"","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[1,1],"offset":[0,0]},{"id":"24","name":"M_Apoc_IvyLeaf","color":[1,1,1,1],"metal":0,"rough":0.7400000095367432,"base":"","normal":"","mask":"","occlusion":"","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[1,1],"offset":[0,0]},{"id":"25","name":"M_Apoc_VineStem","color":[0.04800000041723251,0.035999998450279236,0.02199999988079071,1],"metal":0,"rough":0.8999999761581421,"base":"","normal":"","mask":"","occlusion":"","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[1,1],"offset":[0,0]},{"id":"25","name":"M_Apoc_IvyLeaf","color":[1,1,1,1],"metal":0,"rough":0.7400000095367432,"base":"","normal":"","mask":"","occlusion":"","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[1,1],"offset":[0,0]},{"id":"25","name":"M_Compound_DecayedBrick","color":[1,1,1,1],"metal":0,"rough":1,"base":"25_compound_brick_base.png","normal":"25_compound_brick_normal.png","mask":"25_compound_brick_mask.png","occlusion":"","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[1,1],"offset":[0,0]},{"id":"25","name":"M_Compound_MossyConcrete","color":[1,1,1,1],"metal":0,"rough":1,"base":"25_compound_concrete_base.png","normal":"25_compound_concrete_normal.png","mask":"25_compound_concrete_mask.png","occlusion":"","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[1,1],"offset":[0,0]},{"id":"25","name":"M_WallPattern_RustedIron","color":[1,1,1,1],"metal":1,"rough":1,"base":"25_wall_pattern_iron_base.png","normal":"25_wall_pattern_iron_normal.png","mask":"25_wall_pattern_iron_mask.png","occlusion":"","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[1,1],"offset":[0,0]},{"id":"25","name":"M_WallPattern_DarkRecess","color":[0.004999999888241291,0.004999999888241291,0.004999999888241291,1],"metal":0,"rough":0.9599999785423279,"base":"","normal":"","mask":"","occlusion":"","emission":"","glow":[0,0,0],"mode":"OPAQUE","scale":[1,1],"offset":[0,0]}]}
+{
+  "items": [
+    {
+      "id": "21",
+      "name": "M_Torch_AnodizedBody",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metal": 1,
+      "rough": 1,
+      "base": "21_torch_body_base.png",
+      "normal": "21_torch_body_normal.png",
+      "mask": "21_torch_body_mask.png",
+      "occlusion": "21_torch_body_occlusion.png",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        1,
+        1
+      ],
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "21",
+      "name": "M_Torch_GlassLens",
+      "color": [
+        1,
+        1,
+        1,
+        0.9
+      ],
+      "metal": 0.0,
+      "rough": 0.06,
+      "base": "21_torch_lens_base.png",
+      "normal": "21_torch_lens_normal.png",
+      "mask": "21_torch_lens_mask.png",
+      "occlusion": "",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "BLEND",
+      "scale": [
+        1,
+        1
+      ],
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "21",
+      "name": "M_Torch_Reflector",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metal": 0.9399999976158142,
+      "rough": 1,
+      "base": "21_torch_reflector_base.png",
+      "normal": "21_torch_reflector_normal.png",
+      "mask": "21_torch_reflector_mask.png",
+      "occlusion": "21_torch_reflector_occlusion.png",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        1,
+        1
+      ],
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "21",
+      "name": "M_Torch_BulbSocket",
+      "color": [
+        0.47999998927116394,
+        0.44999998807907104,
+        0.3799999952316284,
+        1
+      ],
+      "metal": 0.8399999737739563,
+      "rough": 0.3199999928474426,
+      "base": "",
+      "normal": "",
+      "mask": "",
+      "occlusion": "",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        1,
+        1
+      ],
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "21",
+      "name": "M_Torch_BulbGlass",
+      "color": [
+        0.9800000190734863,
+        0.9900000095367432,
+        0.9900000095367432,
+        0.14000000059604645
+      ],
+      "metal": 0,
+      "rough": 0.019999999552965164,
+      "base": "",
+      "normal": "",
+      "mask": "",
+      "occlusion": "",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "BLEND",
+      "scale": [
+        1,
+        1
+      ],
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "21",
+      "name": "M_Torch_BulbFilament",
+      "color": [
+        0.18000000715255737,
+        0.17000000178813934,
+        0.1599999964237213,
+        1
+      ],
+      "metal": 0.8600000143051147,
+      "rough": 0.3400000035762787,
+      "base": "",
+      "normal": "",
+      "mask": "",
+      "occlusion": "",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        1,
+        1
+      ],
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "21",
+      "name": "M_Torch_RubberSwitch_Baked",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metal": 0,
+      "rough": 1,
+      "base": "21_torch_switch_base.png",
+      "normal": "21_torch_switch_normal.png",
+      "mask": "21_torch_switch_mask.png",
+      "occlusion": "21_torch_switch_occlusion.png",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        1,
+        1
+      ],
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "22",
+      "name": "M_Walkie_PolymerHousing",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metal": 0,
+      "rough": 1,
+      "base": "22_walkie_housing_base.png",
+      "normal": "22_walkie_housing_normal.png",
+      "mask": "22_walkie_housing_mask.png",
+      "occlusion": "22_walkie_housing_occlusion.png",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        1,
+        1
+      ],
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "22",
+      "name": "M_Walkie_MetalHardware",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metal": 1,
+      "rough": 1,
+      "base": "22_walkie_hardware_base.png",
+      "normal": "22_walkie_hardware_normal.png",
+      "mask": "22_walkie_hardware_mask.png",
+      "occlusion": "22_walkie_hardware_occlusion.png",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        1,
+        1
+      ],
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "22",
+      "name": "M_Sign_walkie_asset_tag",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metal": 1,
+      "rough": 1,
+      "base": "22_walkie_asset_tag_base.png",
+      "normal": "22_walkie_asset_tag_normal.png",
+      "mask": "22_walkie_asset_tag_mask.png",
+      "occlusion": "",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        1,
+        1
+      ],
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "22",
+      "name": "M_Walkie_ReceiveLED",
+      "color": [
+        1,
+        0.3400000035762787,
+        0.014999999664723873,
+        1
+      ],
+      "metal": 0,
+      "rough": 0.1599999964237213,
+      "base": "",
+      "normal": "",
+      "mask": "",
+      "occlusion": "",
+      "emission": "",
+      "glow": [
+        1,
+        0.3199999928474426,
+        0.009999999776482582
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        1,
+        1
+      ],
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "23",
+      "name": "M_BatteryBay_Leads_Baked",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metal": 1,
+      "rough": 1,
+      "base": "23_battery_leads_base.png",
+      "normal": "23_battery_leads_normal.png",
+      "mask": "23_battery_leads_mask.png",
+      "occlusion": "23_battery_leads_occlusion.png",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        1,
+        1
+      ],
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "23",
+      "name": "M_BatteryBay_SlideRails",
+      "color": [
+        0.16,
+        0.14,
+        0.12,
+        1.0
+      ],
+      "metal": 0.34,
+      "rough": 1,
+      "base": "rusty_metal_04_diff_2k_744a33fd39c3_base.jpg",
+      "normal": "rusty_metal_04_rough_2k_d975764eb0a9_normal.jpg",
+      "mask": "rusty_metal_04_rough_2k_de6b0c65c4d1_mask.png",
+      "occlusion": "",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        4,
+        4
+      ],
+      "offset": [
+        0,
+        -3
+      ]
+    },
+    {
+      "id": "23",
+      "name": "M_BatteryBay_Strap_Baked",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metal": 1,
+      "rough": 1,
+      "base": "23_battery_strap_base.png",
+      "normal": "23_battery_strap_normal.png",
+      "mask": "23_battery_strap_mask.png",
+      "occlusion": "23_battery_strap_occlusion.png",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        1,
+        1
+      ],
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "23",
+      "name": "M_BatteryBay_Tray_Baked",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metal": 1,
+      "rough": 1,
+      "base": "23_battery_tray_base.png",
+      "normal": "23_battery_tray_normal.png",
+      "mask": "23_battery_tray_mask.png",
+      "occlusion": "23_battery_tray_occlusion.png",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        1,
+        1
+      ],
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "23",
+      "name": "M_BenchProp_EnamelMug",
+      "color": [
+        0.36,
+        0.38,
+        0.34,
+        1.0
+      ],
+      "metal": 0.12,
+      "rough": 1,
+      "base": "green_metal_rust_diff_2k_c462be56eb44_base.jpg",
+      "normal": "green_metal_rust_rough_2k_3e91f9182b61_normal.jpg",
+      "mask": "green_metal_rust_rough_2k_18429eead8e6_mask.png",
+      "occlusion": "",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        7,
+        7
+      ],
+      "offset": [
+        0,
+        -6
+      ]
+    },
+    {
+      "id": "23",
+      "name": "ammo_box",
+      "color": [
+        0.52,
+        0.56,
+        0.46,
+        1.0
+      ],
+      "metal": 0.3,
+      "rough": 1,
+      "base": "ammo_box_diff_2k_c9def0eb109e_base.jpg",
+      "normal": "ammo_box_nor_gl_2k_cc603c624e1b_normal.jpg",
+      "mask": "ammo_box_arm_2k_cbbe541e0b05_mask.png",
+      "occlusion": "",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        1,
+        1
+      ],
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "23",
+      "name": "small_oil_can_01",
+      "color": [
+        0.65,
+        0.6,
+        0.54,
+        1.0
+      ],
+      "metal": 0.65,
+      "rough": 1,
+      "base": "small_oil_can_01_diff_2k_74efa97eeaa6_base.jpg",
+      "normal": "small_oil_can_01_nor_gl_2k_2f1a571dac97_normal.jpg",
+      "mask": "small_oil_can_01_arm_2k_6f69d2eb562d_mask.png",
+      "occlusion": "",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        1,
+        1
+      ],
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "23",
+      "name": "metal_toolbox",
+      "color": [
+        0.36,
+        0.11,
+        0.08,
+        1.0
+      ],
+      "metal": 0.55,
+      "rough": 1,
+      "base": "metal_toolbox_diff_2k_ee8b5416f39a_base.jpg",
+      "normal": "metal_toolbox_nor_gl_2k_94e30f7ecccf_normal.jpg",
+      "mask": "metal_toolbox_arm_2k_4850aa34e5c2_mask.png",
+      "occlusion": "",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        1,
+        1
+      ],
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "23",
+      "name": "can_rusted",
+      "color": [
+        0.74,
+        0.7,
+        0.64,
+        1.0
+      ],
+      "metal": 0.4,
+      "rough": 1,
+      "base": "can_rusted_diff_2k_4bf2dba3dfa2_base.jpg",
+      "normal": "can_rusted_nor_gl_2k_9a5d899f4d0f_normal.jpg",
+      "mask": "can_rusted_arm_2k_abdb34373fcd_mask.png",
+      "occlusion": "",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        1,
+        1
+      ],
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "23",
+      "name": "M_BenchProp_SteelBin",
+      "color": [
+        0.3,
+        0.28,
+        0.26,
+        1.0
+      ],
+      "metal": 0.36,
+      "rough": 1,
+      "base": "rusty_metal_04_diff_2k_744a33fd39c3_base.jpg",
+      "normal": "rusty_metal_04_rough_2k_d975764eb0a9_normal.jpg",
+      "mask": "rusty_metal_04_rough_2k_de6b0c65c4d1_mask.png",
+      "occlusion": "",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        2.5,
+        2.5
+      ],
+      "offset": [
+        0,
+        -1.5
+      ]
+    },
+    {
+      "id": "23",
+      "name": "M_BenchProp_DuctTapeOuter",
+      "color": [
+        0.24,
+        0.24,
+        0.22,
+        1.0
+      ],
+      "metal": 0.04,
+      "rough": 1,
+      "base": "rusty_metal_02_diff_2k_69d33febe79f_base.jpg",
+      "normal": "rusty_metal_02_rough_2k_88cc2146e248_normal.jpg",
+      "mask": "rusty_metal_02_rough_2k_5c0fc3be1bcf_mask.png",
+      "occlusion": "",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        12,
+        12
+      ],
+      "offset": [
+        0,
+        -11
+      ]
+    },
+    {
+      "id": "23",
+      "name": "M_BenchProp_DuctTapeCore",
+      "color": [
+        0.32,
+        0.24,
+        0.15,
+        1.0
+      ],
+      "metal": 0.0,
+      "rough": 1,
+      "base": "brown_planks_03_diff_2k_73a9af0ed648_base.jpg",
+      "normal": "brown_planks_03_rough_2k_56556c5b384d_normal.jpg",
+      "mask": "brown_planks_03_rough_2k_525617f9c5f1_mask.png",
+      "occlusion": "",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        8,
+        8
+      ],
+      "offset": [
+        0,
+        -7
+      ]
+    },
+    {
+      "id": "23",
+      "name": "garden_gloves_01",
+      "color": [
+        0.36,
+        0.27,
+        0.18,
+        1.0
+      ],
+      "metal": 0.0,
+      "rough": 1,
+      "base": "garden_gloves_01_diff_2k_28e1db20d7d1_base.jpg",
+      "normal": "garden_gloves_01_nor_gl_2k_c52fc793bca9_normal.jpg",
+      "mask": "garden_gloves_01_arm_2k_656408fc3a6c_mask.png",
+      "occlusion": "",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        1,
+        1
+      ],
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "23",
+      "name": "M_BenchProp_ShopRag_Baked",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metal": 0,
+      "rough": 1,
+      "base": "23_bench_shop_rag_base.png",
+      "normal": "23_bench_shop_rag_normal.png",
+      "mask": "23_bench_shop_rag_mask.png",
+      "occlusion": "23_bench_shop_rag_occlusion.png",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        1,
+        1
+      ],
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "23",
+      "name": "M_MaintenanceBench_Baked",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metal": 1,
+      "rough": 1,
+      "base": "23_maintenance_bench_base.png",
+      "normal": "23_maintenance_bench_normal.png",
+      "mask": "23_maintenance_bench_mask.png",
+      "occlusion": "23_maintenance_bench_occlusion.png",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        1,
+        1
+      ],
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "24",
+      "name": "M_Compound_ChainIron",
+      "color": [
+        0.22,
+        0.17,
+        0.13,
+        1.0
+      ],
+      "metal": 0.36,
+      "rough": 1,
+      "base": "rusty_metal_04_diff_2k_744a33fd39c3_base.jpg",
+      "normal": "rusty_metal_04_rough_2k_d975764eb0a9_normal.jpg",
+      "mask": "rusty_metal_04_rough_2k_de6b0c65c4d1_mask.png",
+      "occlusion": "",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        8.5,
+        8.5
+      ],
+      "offset": [
+        0,
+        -7.5
+      ]
+    },
+    {
+      "id": "24",
+      "name": "M_Compound_Padlock_Baked",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metal": 1,
+      "rough": 1,
+      "base": "24_compound_padlock_base.png",
+      "normal": "24_compound_padlock_normal.png",
+      "mask": "24_compound_padlock_mask.png",
+      "occlusion": "24_compound_padlock_occlusion.png",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        1,
+        1
+      ],
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "24",
+      "name": "M_compound_gate_left_Baked",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metal": 1,
+      "rough": 1,
+      "base": "24_compound_gate_left_base.png",
+      "normal": "24_compound_gate_left_normal.png",
+      "mask": "24_compound_gate_left_mask.png",
+      "occlusion": "24_compound_gate_left_occlusion.png",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        1,
+        1
+      ],
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "24",
+      "name": "M_Sign_sign_do_not_enter",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metal": 1,
+      "rough": 1,
+      "base": "24_sign_do_not_enter_base.png",
+      "normal": "24_sign_do_not_enter_normal.png",
+      "mask": "24_sign_do_not_enter_mask.png",
+      "occlusion": "",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        1,
+        1
+      ],
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "24",
+      "name": "M_compound_gate_right_Baked",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metal": 1,
+      "rough": 1,
+      "base": "24_compound_gate_right_base.png",
+      "normal": "24_compound_gate_right_normal.png",
+      "mask": "24_compound_gate_right_mask.png",
+      "occlusion": "24_compound_gate_right_occlusion.png",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        1,
+        1
+      ],
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "24",
+      "name": "M_Sign_sign_hazard",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metal": 1,
+      "rough": 1,
+      "base": "24_sign_hazard_base.png",
+      "normal": "24_sign_hazard_normal.png",
+      "mask": "24_sign_hazard_mask.png",
+      "occlusion": "",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        1,
+        1
+      ],
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "24",
+      "name": "M_Compound_Ladder_Baked",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metal": 1,
+      "rough": 1,
+      "base": "24_compound_ladder_base.png",
+      "normal": "24_compound_ladder_normal.png",
+      "mask": "24_compound_ladder_mask.png",
+      "occlusion": "24_compound_ladder_occlusion.png",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        1,
+        1
+      ],
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "24",
+      "name": "M_Compound_CrackedConcrete",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metal": 0.0,
+      "rough": 0.92,
+      "base": "25_compound_concrete_base.png",
+      "normal": "25_compound_concrete_normal.png",
+      "mask": "25_compound_concrete_mask.png",
+      "occlusion": "",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        1,
+        1
+      ],
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "24",
+      "name": "M_Compound_DecayedBrick",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metal": 0,
+      "rough": 1,
+      "base": "24_compound_brick_base.png",
+      "normal": "24_compound_brick_normal.png",
+      "mask": "24_compound_brick_mask.png",
+      "occlusion": "",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        1,
+        1
+      ],
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "24",
+      "name": "M_Compound_RustedRebar",
+      "color": [
+        0.28,
+        0.17,
+        0.11,
+        1.0
+      ],
+      "metal": 0.14,
+      "rough": 1,
+      "base": "rust_coarse_01_diff_2k_3fb7f1dc43f8_base.jpg",
+      "normal": "rust_coarse_01_rough_2k_5ffb4f3e78bf_normal.jpg",
+      "mask": "rust_coarse_01_rough_2k_b20ff0aded27_mask.png",
+      "occlusion": "",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        6,
+        6
+      ],
+      "offset": [
+        0,
+        -5
+      ]
+    },
+    {
+      "id": "24",
+      "name": "M_Apoc_VineStem",
+      "color": [
+        0.04800000041723251,
+        0.035999998450279236,
+        0.02199999988079071,
+        1
+      ],
+      "metal": 0,
+      "rough": 0.8999999761581421,
+      "base": "",
+      "normal": "",
+      "mask": "",
+      "occlusion": "",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        1,
+        1
+      ],
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "24",
+      "name": "M_Apoc_IvyLeaf",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metal": 0.0,
+      "rough": 0.78,
+      "base": "24_ivy_leaf_base.png",
+      "normal": "24_ivy_leaf_normal.png",
+      "mask": "24_ivy_leaf_mask.png",
+      "occlusion": "",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        1,
+        1
+      ],
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "25",
+      "name": "M_Apoc_VineStem",
+      "color": [
+        0.04800000041723251,
+        0.035999998450279236,
+        0.02199999988079071,
+        1
+      ],
+      "metal": 0,
+      "rough": 0.8999999761581421,
+      "base": "",
+      "normal": "",
+      "mask": "",
+      "occlusion": "",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        1,
+        1
+      ],
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "25",
+      "name": "M_Apoc_IvyLeaf",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metal": 0.0,
+      "rough": 0.78,
+      "base": "24_ivy_leaf_base.png",
+      "normal": "24_ivy_leaf_normal.png",
+      "mask": "24_ivy_leaf_mask.png",
+      "occlusion": "",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        1,
+        1
+      ],
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "25",
+      "name": "M_Compound_DecayedBrick",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metal": 0,
+      "rough": 1,
+      "base": "25_compound_brick_base.png",
+      "normal": "25_compound_brick_normal.png",
+      "mask": "25_compound_brick_mask.png",
+      "occlusion": "",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        1,
+        1
+      ],
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "25",
+      "name": "M_Compound_MossyConcrete",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metal": 0,
+      "rough": 1,
+      "base": "25_compound_concrete_base.png",
+      "normal": "25_compound_concrete_normal.png",
+      "mask": "25_compound_concrete_mask.png",
+      "occlusion": "",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        1,
+        1
+      ],
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "25",
+      "name": "M_WallPattern_RustedIron",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metal": 1,
+      "rough": 1,
+      "base": "25_wall_pattern_iron_base.png",
+      "normal": "25_wall_pattern_iron_normal.png",
+      "mask": "25_wall_pattern_iron_mask.png",
+      "occlusion": "",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        1,
+        1
+      ],
+      "offset": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "25",
+      "name": "M_WallPattern_DarkRecess",
+      "color": [
+        0.004999999888241291,
+        0.004999999888241291,
+        0.004999999888241291,
+        1
+      ],
+      "metal": 0,
+      "rough": 0.9599999785423279,
+      "base": "",
+      "normal": "",
+      "mask": "",
+      "occlusion": "",
+      "emission": "",
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "mode": "OPAQUE",
+      "scale": [
+        1,
+        1
+      ],
+      "offset": [
+        0,
+        0
+      ]
+    }
+  ]
+}

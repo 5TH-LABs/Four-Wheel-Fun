@@ -10,6 +10,7 @@ namespace FWF.RoadBack
     /// 2 m/s crouch, 1.2 m/s drainage tube crawl, Space hop for the 0.45m low trunk,
     /// E interact within 2.4m, Q lookout patrol sketch, and Esc pause/close.
     /// </summary>
+    [DefaultExecutionOrder(-20)]
     [RequireComponent(typeof(CharacterController))]
     public class RoadBackPlayerController : MonoBehaviour
     {
@@ -66,6 +67,7 @@ namespace FWF.RoadBack
         private bool inTubeZone;
         private bool onCreakyBridge;
         private bool isSprinting;
+        private float creakCaptionCooldown;
         private float currentEyeY;
 
         readonly RaycastHit[] interactionHits = new RaycastHit[24];
@@ -370,6 +372,11 @@ namespace FWF.RoadBack
             if (RoadBackState.Instance != null)
             {
                 RoadBackState.Instance.EmitNoise(transform.position, radius, onCreakyBridge ? "Creaky bridge planks" : label);
+                if (onCreakyBridge && !isCrouched && Time.unscaledTime >= creakCaptionCooldown)
+                {
+                    creakCaptionCooldown = Time.unscaledTime + 4.5f;
+                    RoadBackState.Instance.AddCaption("[Wet timber bridge planks creak loudly underfoot]", 2.8f);
+                }
             }
 
             if (RoadBackAudio.Instance != null)
@@ -459,6 +466,13 @@ namespace FWF.RoadBack
             yaw = targetYaw;
             pitch = 0f;
             verticalVelocity = 0f;
+            isSprinting = false;
+            stamina = maxStaminaSeconds;
+            timeSinceSprint = staminaRecoveryDelay;
+            onCreakyBridge = false;
+            activeLookoutZone = null;
+            IsHoldingObserve = false;
+            lowClearanceBannerTimer = 0f;
             transform.rotation = Quaternion.Euler(0f, yaw, 0f);
             if (cameraRoot != null)
             {
@@ -479,7 +493,8 @@ namespace FWF.RoadBack
         {
             inLowClearanceZone = inZone;
             inTubeZone = inZone && isTube;
-            if (inZone && !isCrouched)
+            // Only auto-crouch inside the tight drainage tube; at the fallen log, let the player press C or hop Space!
+            if (inZone && isTube && !isCrouched)
             {
                 ApplyCrouchState(true);
             }

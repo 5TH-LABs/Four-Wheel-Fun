@@ -29,6 +29,9 @@ namespace FWF.RoadBack
         private RainPhase lastPhase = RainPhase.Drizzle;
         private bool lookoutCuePlayed;
         private bool audioInitialized;
+        private RoadBackPlayerController cachedPlayer;
+        private float shelterBlend;
+        private float tinRoofBlend;
 
         public RainPhase CurrentPhase { get; private set; } = RainPhase.Drizzle;
         public float PhaseProgress { get; private set; }
@@ -148,8 +151,8 @@ namespace FWF.RoadBack
         private void OnPhaseChanged(RainPhase phase)
         {
             if (RoadBackState.Instance == null) return;
-            var player = FindAnyObjectByType<RoadBackPlayerController>();
-            bool nearRavine = player != null && player.transform.position.x >= 56f && player.transform.position.x <= 116f;
+            if (cachedPlayer == null) cachedPlayer = FindAnyObjectByType<RoadBackPlayerController>();
+            bool nearRavine = cachedPlayer != null && cachedPlayer.transform.position.x >= 56f && cachedPlayer.transform.position.x <= 116f;
             if (!nearRavine) return;
 
             switch (phase)
@@ -186,17 +189,59 @@ namespace FWF.RoadBack
             }
         }
 
+        private static bool InBox(Vector3 p, float cx, float cz, float hx, float hz, float maxY) =>
+            Mathf.Abs(p.x - cx) < hx && Mathf.Abs(p.z - cz) < hz && p.y < maxY;
+
+        private void SampleShelterAcoustics(out bool underAnyRoof, out bool underTinRoof)
+        {
+            underAnyRoof = false;
+            underTinRoof = false;
+            if (cachedPlayer == null) cachedPlayer = FindAnyObjectByType<RoadBackPlayerController>();
+            if (cachedPlayer == null) return;
+            Vector3 p = cachedPlayer.transform.position;
+
+            // Tin-roofed structures: Camp Shelter, Ravine Lookout, Cable Store, Pump House
+            if (InBox(p, 47f, 63.72f, 3.95f, 2.70f, 6.45f) ||
+                InBox(p, 73f, 68f, 3.55f, 2.95f, 7.45f) ||
+                InBox(p, 102f, 70.5f, 3.55f, 3.10f, 7.60f) ||
+                InBox(p, 133.5f, 71f, 4.00f, 3.45f, 11.60f))
+            {
+                underAnyRoof = true;
+                underTinRoof = true;
+                return;
+            }
+
+            // Solid/enclosed roofs: Drainage Culvert, Under-Bridge Deck, Dispatch Cabin, Valve Annex
+            if (InBox(p, 62.5f, 69.3f, 3.35f, 1.05f, 4.65f) ||
+                InBox(p, 88f, 68f, 8.30f, 1.90f, 4.15f) ||
+                InBox(p, 149f, 77f, 4.60f, 4.60f, 11.85f) ||
+                InBox(p, 134f, 82.04f, 3.05f, 1.95f, 12.10f))
+            {
+                underAnyRoof = true;
+            }
+        }
+
         private void ApplyVisualAndAudio(float intensity)
         {
             Shader.SetGlobalFloat("_RoadRainIntensity", intensity);
+            SampleShelterAcoustics(out bool underRoof, out bool underTin);
+            float dt = Mathf.Max(0.001f, Time.deltaTime);
+            shelterBlend = Mathf.MoveTowards(shelterBlend, underRoof ? 1f : 0f, dt * 3.5f);
+            tinRoofBlend = Mathf.MoveTowards(tinRoofBlend, underTin ? 1f : 0f, dt * 3.5f);
+
             if (ambientDrizzleSource != null)
             {
-                ambientDrizzleSource.volume = Mathf.Lerp(0.14f, 0.42f, intensity);
+                // Woodland rain-on-leaves softens significantly when stepping inside any dry shelter/cabin/culvert!
+                float outdoorVol = Mathf.Lerp(0.18f, 0.48f, intensity);
+                ambientDrizzleSource.volume = outdoorVol * Mathf.Lerp(1f, 0.32f, shelterBlend);
             }
 
             if (tinRoofHeavySource != null)
             {
-                tinRoofHeavySource.volume = Mathf.Lerp(0.05f, 0.85f, intensity);
+                // Metallic rain-on-tin patter stands out sharply under corrugated roofs and swells in heavy downpours!
+                float baseTin = Mathf.Lerp(0.06f, 0.65f, intensity);
+                float boostedTin = Mathf.Lerp(0.24f, 0.92f, intensity);
+                tinRoofHeavySource.volume = Mathf.Lerp(baseTin, boostedTin, tinRoofBlend);
             }
 
             if (rainParticles != null)

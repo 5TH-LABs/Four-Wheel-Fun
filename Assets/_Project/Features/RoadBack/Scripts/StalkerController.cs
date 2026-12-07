@@ -81,12 +81,17 @@ namespace FWF.RoadBack
         private float turnBeatTimer;
         private float stepTimer;
         private bool inYardMode;
+        private bool waitingForGeneratorRestart;
+        private bool doorSlamApproaching;
         private bool alertSoundPlayed;
         private Vector3 lastKnownPosition;
         private string lastDetectionReason = "Caught by the stalker.";
 
         public StalkerState CurrentState => state;
+        public int CurrentPatrolIndex => patrolIndex;
+        public Vector3[] BridgePatrolPoints => bridgePatrolPoints;
         public bool IsPausedUnderBridge => state == StalkerState.Patrol && patrolIndex == 2 && pauseTimer > 0f;
+        public bool IsWaitingForGeneratorRestart => waitingForGeneratorRestart;
         public Vector3 LastKnownPosition => lastKnownPosition;
         public bool IsInYardMode => inYardMode;
 
@@ -139,7 +144,19 @@ namespace FWF.RoadBack
                 return;
             }
 
-            if (state == StalkerState.Withdrawn || state == StalkerState.DoorSlam) return;
+            if (state == StalkerState.DoorSlam)
+            {
+                // Restore movement cleanly if game was paused mid-approach during DoorSlam
+                if (doorSlamApproaching && agent != null && agent.isOnNavMesh && agent.isStopped)
+                    agent.isStopped = false;
+                return;
+            }
+            if (state == StalkerState.Withdrawn) return;
+            if (waitingForGeneratorRestart)
+            {
+                StopMovement();
+                return;
+            }
             if (player == null) player = FindAnyObjectByType<RoadBackPlayerController>();
 
             UpdateSightCheck();
@@ -223,6 +240,8 @@ namespace FWF.RoadBack
                 BeginStationChaseApproach();
                 return;
             }
+
+            if (waitingForGeneratorRestart) return;
 
             // Do not react to noises on the early teaching stretch west of the lookout
             if (!inYardMode && pulse.Position.x < 68f) return;
@@ -421,6 +440,7 @@ namespace FWF.RoadBack
         public void BeginStationChaseApproach()
         {
             if (state == StalkerState.Withdrawn || state == StalkerState.DoorSlam) return;
+            waitingForGeneratorRestart = false;
             inYardMode = true;
             state = StalkerState.ChaseApproach;
             approachIndex = 0;
@@ -439,6 +459,7 @@ namespace FWF.RoadBack
         private IEnumerator DoorSlamAndWithdrawRoutine(Vector3 doorPos, RoadBackPlayerController playerRef)
         {
             state = StalkerState.DoorSlam;
+            doorSlamApproaching = true;
             Vector3 outsideDoor = doorPos + new Vector3(-1.3f, 0f, 0f);
             MoveToTarget(outsideDoor, pursueSpeed);
 
@@ -449,6 +470,7 @@ namespace FWF.RoadBack
                 yield return null;
             }
 
+            doorSlamApproaching = false;
             StopMovement();
 
             if (RoadBackAudio.Instance != null)
@@ -489,13 +511,15 @@ namespace FWF.RoadBack
             if (yardGeneratorCheckpoint)
             {
                 inYardMode = true;
+                waitingForGeneratorRestart = true;
                 state = StalkerState.Patrol;
-                WarpTo(new Vector3(116f, 5.5f, 77f)); // Waiting off-route until player restarts generator
+                WarpTo(new Vector3(116f, 5.5f, 77f)); // Hold off-route at fair distance until player pulls generator lever!
                 StopMovement();
             }
             else
             {
                 inYardMode = false;
+                waitingForGeneratorRestart = false;
                 state = StalkerState.Patrol;
                 patrolIndex = 0;
                 WarpTo(bridgePatrolPoints[0]);
@@ -643,18 +667,45 @@ namespace FWF.RoadBack
                 agent.isStopped = false;
                 agent.speed = speed;
                 agent.SetDestination(destination);
+                return;
             }
-            else
+
+            // Wall-safe progressive off-NavMesh recovery; never warp across solid walls/gates.
+            if (agent != null && agent.enabled)
             {
-                // Recover nearby navigation without crossing walls on a direct pursuit vector.
-                Vector3 to = destination - transform.position;
-                Vector3 flat = new Vector3(to.x, 0f, to.z);
-                if (flat.sqrMagnitude > 0.04f)
+                Vector3 eye = transform.position + Vector3.up * 1.1f;
+                float[] radii = { 0.9f, 2.4f, 5.0f };
+                for (int i = 0; i < radii.Length; i++)
                 {
-                    if (agent && agent.enabled && NavMesh.SamplePosition(transform.position, out var recovery, 0.8f, agent.areaMask))
-                        agent.Warp(recovery.position);
-                    transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(flat.normalized), Time.deltaTime * 6f);
+                    if (NavMesh.SamplePosition(transform.position, out var recovery, radii[i], agent.areaMask))
+                    {
+                        Vector3 candEye = recovery.position + Vector3.up * 1.1f;
+                        if (!Physics.Linecast(eye, candEye, visionBlockerMask, QueryTriggerInteraction.Ignore))
+                        {
+                            agent.Warp(recovery.position);
+                            if (agent.isOnNavMesh)
+                            {
+                                agent.isStopped = false;
+                                agent.speed = speed;
+                                agent.SetDestination(destination);
+                                return;
+                            }
+                        }
+                    }
                 }
+            }
+
+            // Still unreachable: hold a stationary search posture instead of clipping through walls!
+            if (state == StalkerState.Pursue || state == StalkerState.Investigate)
+            {
+                state = StalkerState.Search;
+                searchTimer = 0f;
+            }
+            Vector3 to = destination - transform.position;
+            Vector3 flat = new Vector3(to.x, 0f, to.z);
+            if (flat.sqrMagnitude > 0.04f)
+            {
+                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(flat.normalized), Time.deltaTime * 5f);
             }
         }
 

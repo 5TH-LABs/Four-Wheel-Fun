@@ -35,6 +35,7 @@ namespace FWF.RoadBack
         private float phaseTimer;
         private float currentAngleY;
         private bool strikeBusy;
+        private RoadBackPlayerController cachedPlayer;
 
         public WindGatePhase Phase => phase;
         public bool IsWedged => phase == WindGatePhase.WedgedOpen;
@@ -51,6 +52,7 @@ namespace FWF.RoadBack
 
         private void Start()
         {
+            cachedPlayer = FindAnyObjectByType<RoadBackPlayerController>();
             currentAngleY = openAngleY;
             if (hingePivot != null) hingePivot.localRotation = Quaternion.Euler(0f, currentAngleY, 0f);
         }
@@ -58,7 +60,16 @@ namespace FWF.RoadBack
         private void Update()
         {
             if (RoadBackState.Instance != null && RoadBackState.Instance.IsPaused) return;
-            if (phase == WindGatePhase.WedgedOpen) return;
+            if (phase == WindGatePhase.WedgedOpen)
+            {
+                // Smoothly swing open to wedged position instead of a 1-frame snap!
+                if (hingePivot != null && Mathf.Abs(currentAngleY - openAngleY) > 0.1f)
+                {
+                    currentAngleY = Mathf.MoveTowards(currentAngleY, openAngleY, Time.deltaTime * 210f);
+                    hingePivot.localRotation = Quaternion.Euler(0f, currentAngleY, 0f);
+                }
+                return;
+            }
 
             phaseTimer += Time.deltaTime;
 
@@ -124,8 +135,8 @@ namespace FWF.RoadBack
             phase = next;
             phaseTimer = 0f;
 
-            var player = FindAnyObjectByType<RoadBackPlayerController>();
-            bool playerNear = player != null && Vector3.Distance(player.transform.position, transform.position) <= 22f;
+            if (cachedPlayer == null) cachedPlayer = FindAnyObjectByType<RoadBackPlayerController>();
+            bool playerNear = cachedPlayer != null && Vector3.Distance(cachedPlayer.transform.position, transform.position) <= 22f;
 
             if (next == WindGatePhase.RattleWarning && playerNear)
             {
@@ -155,14 +166,12 @@ namespace FWF.RoadBack
         {
             if (phase == WindGatePhase.WedgedOpen) return;
             phase = WindGatePhase.WedgedOpen;
-            currentAngleY = openAngleY;
-            if (hingePivot != null) hingePivot.localRotation = Quaternion.Euler(0f, currentAngleY, 0f);
             if (strikeTrigger != null) strikeTrigger.enabled = false;
 
             if (RoadBackState.Instance != null)
             {
                 RoadBackState.Instance.MarkGateWedged();
-                RoadBackState.Instance.AddCaption("[Service gate wedged open]");
+                RoadBackState.Instance.AddCaption("[Timber wedge jammed under hinge — service gate held open]");
             }
         }
 

@@ -133,13 +133,8 @@ namespace FWF.RoadBack
             }
 
             state.AddCaption("[Generator roaring — radio door lit! Footsteps approaching from the west!]");
+            // Noise event (isGeneratorEvent: true) triggers StalkerController.BeginStationChaseApproach once cleanly.
             state.EmitNoise(transform.position, 60f, "Station generator startup", true);
-
-            var stalker = FindAnyObjectByType<StalkerController>();
-            if (stalker != null)
-            {
-                stalker.BeginStationChaseApproach();
-            }
         }
 
         public void RearmAfterCapture()
@@ -148,6 +143,7 @@ namespace FWF.RoadBack
             if (leverPivot != null) leverPivot.localRotation = Quaternion.identity;
             if (generatorAudio != null && generatorAudio.isPlaying) generatorAudio.Stop();
             if (radioDoorBeaconLight != null) radioDoorBeaconLight.enabled = false;
+            if (pumpRoomExitLight != null) pumpRoomExitLight.enabled = false;
             if (generatorStatusLight != null) generatorStatusLight.color = new Color(0.95f, 0.72f, 0.18f);
         }
 

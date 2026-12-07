@@ -101,6 +101,15 @@ namespace FWF.RoadBack
 
         private IEnumerator CampStuckHintRoutine()
         {
+            // Wait until the player discovers the empty battery bay & answers Call 1 before starting the 20s stuck-hint timer!
+            var kit = FindAnyObjectByType<RoadBackFieldKit>();
+            while (kit != null && (!kit.HasHandset || kit.Answered < 1))
+            {
+                var st = RoadBackState.Instance;
+                if (st != null && st.FuseCollected) yield break;
+                yield return new WaitForSeconds(0.5f);
+            }
+
             yield return new WaitForSeconds(20f);
             var state = RoadBackState.Instance;
             if (state != null && !state.FuseCollected && state.ActiveCheckpoint >= RoadBackCheckpoint.Camp)
@@ -108,7 +117,7 @@ namespace FWF.RoadBack
                 var hud = FindAnyObjectByType<RoadBackHUD>();
                 if (hud != null)
                 {
-                    hud.ShowToast("Hint: Check the maintenance tag by the camp shelter entry and match its broken-circle symbol to a crate lid.", 5.5f);
+                    hud.ShowToast("Hint: Check the maintenance tag by the camp shelter entry and match its symbol to a crate lid.", 5.5f);
                 }
             }
         }

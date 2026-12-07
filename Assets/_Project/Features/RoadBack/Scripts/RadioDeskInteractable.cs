@@ -19,6 +19,7 @@ namespace FWF.RoadBack
 
         private int selectedChannel;
         private bool transmitting;
+        private bool panelOpen;
         private float channelAudioTimer;
 
         public int SelectedChannel => selectedChannel;
@@ -71,6 +72,9 @@ namespace FWF.RoadBack
                 return;
             }
 
+            if (transmitting || panelOpen) return;
+
+            panelOpen = true;
             selectedChannel = 0; // Always starts on Channel A on open
             StatusMessage = "Tuned to Channel A. Listen or read the signal caption, then press Send.";
             PlayChannelPreview();
@@ -133,7 +137,7 @@ namespace FWF.RoadBack
             if (state != null)
             {
                 state.AcknowledgeSos();
-                state.AddCaption("[Rescue operator: \"Station Three, we hear you. Meet us at Checkpoint 3.\"]", 6.0f);
+                state.AddCaption("Rescue operator  ·  \"Station Three, we hear you. Meet us at Checkpoint 3.\"", 6.5f);
             }
 
             if (doorLatch != null)
@@ -165,6 +169,8 @@ namespace FWF.RoadBack
 
         public void OnPanelClosed()
         {
+            panelOpen = false;
+            channelAudioTimer = 0f;
             if (radioAudioSource != null && !transmitting)
             {
                 radioAudioSource.Stop();
@@ -207,12 +213,13 @@ namespace FWF.RoadBack
 
         private void Update()
         {
+            if (!panelOpen || transmitting) return;
             if (radioAudioSource == null || !radioAudioSource.isPlaying)
             {
                 if (channelAudioTimer > 0f)
                 {
                     channelAudioTimer -= Time.unscaledDeltaTime;
-                    if (channelAudioTimer <= 0f && RoadBackState.Instance != null && RoadBackState.Instance.IsInModalPanel && !transmitting)
+                    if (channelAudioTimer <= 0f)
                     {
                         PlayChannelPreview();
                     }

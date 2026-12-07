@@ -16,6 +16,8 @@ namespace FWF.RoadBack
         public AudioClip HazardClickClip { get; private set; }
         public AudioClip RainDrizzleLoop { get; private set; }
         public AudioClip RainHeavyLoop { get; private set; }
+        public AudioClip RainLeavesLoop => RainDrizzleLoop;
+        public AudioClip RainTinRoofLoop => RainHeavyLoop;
         public AudioClip WaterRumbleLoop { get; private set; }
         public AudioClip FootstepSoftClip { get; private set; }
         public AudioClip FootstepRockClip { get; private set; }
@@ -88,8 +90,9 @@ namespace FWF.RoadBack
             // Three descending notes from the car cab (E4 -> D4 -> B3)
             CabTuneClip = MakeNotes("CabTune", new[] { 329.63f, 293.66f, 246.94f }, 0.45f, 0.12f, 0.35f, true);
             HazardClickClip = MakeClick("HazardClick", 0.08f, 920f, 0.35f);
-            RainDrizzleLoop = MakeFilteredNoise("RainDrizzle", 2.5f, 0.14f, 0.22f);
-            RainHeavyLoop = MakeFilteredNoise("RainHeavy", 2.5f, 0.38f, 0.58f);
+            // Distinct soft rain-on-leaves foliage patter vs resonant metallic rain-on-tin-roof downpour!
+            RainDrizzleLoop = MakeLeavesRain("RainLeaves", 3.0f, 0.22f);
+            RainHeavyLoop = MakeTinRoofRain("RainTinRoof", 3.0f, 0.44f);
             WaterRumbleLoop = MakeFilteredNoise("WaterRumble", 2.5f, 0.35f, 0.08f);
             FootstepSoftClip = MakeThud("FootstepSoft", 0.11f, 110f, 0.25f);
             FootstepRockClip = MakeThud("FootstepRock", 0.10f, 220f, 0.32f);
@@ -151,6 +154,76 @@ namespace FWF.RoadBack
             var clip = AudioClip.Create(name, total, 1, SampleRate, false);
             clip.SetData(data, 0);
             return clip;
+        }
+
+        private static AudioClip MakeLeavesRain(string name, float duration, float amp)
+        {
+            int total = Mathf.RoundToInt(duration * SampleRate);
+            float[] data = new float[total];
+            uint seed = 0x3A9C5517u;
+            float lp1 = 0f, lp2 = 0f;
+            for (int i = 0; i < total; i++)
+            {
+                seed = seed * 1664525u + 1013904223u;
+                float rnd = ((seed >> 8) & 0xFFFFFF) / (float)0x7FFFFF - 1f;
+                // Soft warm bandpass-like woodland foliage rustle + occasional soft leaf-drip pops
+                lp1 += 0.28f * (rnd - lp1);
+                lp2 += 0.05f * (lp1 - lp2);
+                float rustle = (lp1 - lp2 * 0.65f);
+                seed = seed * 1664525u + 1013904223u;
+                float dropTrigger = ((seed >> 16) & 0xFFFF) / 65535f;
+                float drip = dropTrigger > 0.9975f ? rnd * 0.55f : 0f;
+                data[i] = (rustle * 0.85f + drip) * amp;
+            }
+            CrossfadeLoop(data);
+            var clip = AudioClip.Create(name, total, 1, SampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private static AudioClip MakeTinRoofRain(string name, float duration, float amp)
+        {
+            int total = Mathf.RoundToInt(duration * SampleRate);
+            float[] data = new float[total];
+            uint seed = 0x71E4B22Du;
+            float bp = 0f, prev = 0f;
+            float ring1 = 0f, ring2 = 0f;
+            for (int i = 0; i < total; i++)
+            {
+                float t = i / (float)SampleRate;
+                seed = seed * 1664525u + 1013904223u;
+                float rnd = ((seed >> 8) & 0xFFFFFF) / (float)0x7FFFFF - 1f;
+                // Crisp high-frequency corrugated sheet metal impacts + metallic 1.1kHz & 2.3kHz tin resonances
+                bp += 0.58f * (rnd - bp);
+                float high = bp - prev * 0.45f;
+                prev = bp;
+
+                seed = seed * 1664525u + 1013904223u;
+                float pingRoll = ((seed >> 16) & 0xFFFF) / 65535f;
+                if (pingRoll > 0.986f)
+                {
+                    ring1 = Mathf.Min(1f, ring1 + 0.55f);
+                    ring2 = Mathf.Min(1f, ring2 + 0.40f);
+                }
+                ring1 *= 0.992f;
+                ring2 *= 0.988f;
+                float tinPing = ring1 * Mathf.Sin(2f * Mathf.PI * 1140f * t) + ring2 * Mathf.Sin(2f * Mathf.PI * 2380f * t);
+                data[i] = (high * 0.55f + tinPing * 0.34f) * amp;
+            }
+            CrossfadeLoop(data);
+            var clip = AudioClip.Create(name, total, 1, SampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private static void CrossfadeLoop(float[] data)
+        {
+            int fade = Mathf.Min(1024, data.Length / 8);
+            for (int i = 0; i < fade; i++)
+            {
+                float w = i / (float)fade;
+                data[i] = Mathf.Lerp(data[data.Length - fade + i], data[i], w);
+            }
         }
 
         private static AudioClip MakeFilteredNoise(string name, float duration, float amp, float lpAlpha)
