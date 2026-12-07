@@ -66,7 +66,7 @@ namespace FWF.RoadBack
 
             if (state != null)
             {
-                state.RecordClue(clueId, title, body);
+                state.RecordClue(clueId, title, body, string.IsNullOrEmpty(rightColumnBody) ? null : rightColumnBody);
                 if (marksCampWarning) state.MarkCampWarningRead();
             }
 

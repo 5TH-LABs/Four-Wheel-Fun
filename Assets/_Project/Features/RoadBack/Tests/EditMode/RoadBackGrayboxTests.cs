@@ -1,10 +1,12 @@
 using System.IO;
+using System.Linq;
 using FWF.RoadBack.EditorTools;
 using NUnit.Framework;
 using Unity.AI.Navigation;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 
 namespace FWF.RoadBack.Tests.EditMode
@@ -113,6 +115,78 @@ namespace FWF.RoadBack.Tests.EditMode
                 bool ok = mat.shader.name.StartsWith("Universal Render Pipeline/") || mat.shader.name.StartsWith("Skybox/");
                 Assert.IsTrue(ok, $"Non-URP material: {path} ({mat.shader.name})");
             }
+        }
+
+        [Test]
+        public void PackDMaterialsAndSceneRealism_PassAllChecks()
+        {
+            Assert.IsTrue(
+                EditorBuildSettings.scenes.Any(s => s.enabled && s.path == RoadBackGrayboxBuilder.ScenePath),
+                "RoadBack_Graybox.unity must be enabled in EditorBuildSettings.");
+
+            EditorSceneManager.OpenScene(RoadBackGrayboxBuilder.ScenePath, OpenSceneMode.Single);
+
+            // 1. Repaired Pack D materials
+            var ivy24 = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Features/RoadBack/Materials/Blender/24/M_Apoc_IvyLeaf.mat");
+            var ivy25 = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Features/RoadBack/Materials/Blender/25/M_Apoc_IvyLeaf.mat");
+            Assert.IsNotNull(ivy24.GetTexture("_BaseMap"), "Pack 24 ivy must have dark woodland leaf texture.");
+            Assert.IsNotNull(ivy25.GetTexture("_BaseMap"), "Pack 25 ivy must have dark woodland leaf texture.");
+
+            var led = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Features/RoadBack/Materials/Blender/22/M_Walkie_ReceiveLED.mat");
+            Assert.AreEqual(MaterialGlobalIlluminationFlags.None, led.globalIlluminationFlags, "Receive LED must not have EmissiveIsBlack.");
+
+            var lens = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Features/RoadBack/Materials/Blender/21/M_Torch_GlassLens.mat");
+            Assert.IsNotNull(lens.GetTexture("_BaseMap"), "Torch lens must have weathered optical glass texture.");
+
+            // 2. Stale overlapping props & stepping stones disabled
+            string[] disabledNames = { "Camp_Burn_Barrel", "CampSafeCoverWall", "West camp workbench", "RunoffRock1", "RunoffRock2", "RunoffRock3" };
+            var allTransforms = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include);
+            foreach (var name in disabledNames)
+            {
+                var found = allTransforms.FirstOrDefault(t => t.name == name);
+                if (found != null)
+                    Assert.IsFalse(found.gameObject.activeInHierarchy, $"Stale object {name} should be inactive.");
+            }
+
+            // 3. Walkie placed on right shelf above empty battery tray, clear of steel bin & duct tape
+            var walkie = GameObject.Find("22_Handheld_Walkie_Talkie");
+            var bench = GameObject.Find("23_Battery_Bay_And_Maintenance_Bench");
+            Assert.IsNotNull(walkie);
+            Assert.IsNotNull(bench);
+            var wb = walkie.GetComponentsInChildren<Renderer>(true)[0].bounds;
+            foreach (var r in walkie.GetComponentsInChildren<Renderer>(true)) wb.Encapsulate(r.bounds);
+            var bin = bench.GetComponentsInChildren<Renderer>(true).First(r => r.name == "BenchProp_SteelBin").bounds;
+            var tape = bench.GetComponentsInChildren<Renderer>(true).First(r => r.name == "BenchProp_TapeRoll").bounds;
+            Assert.IsFalse(wb.Intersects(bin), "Walkie must not clip into BenchProp_SteelBin.");
+            Assert.IsFalse(wb.Intersects(tape), "Walkie must not clip into BenchProp_TapeRoll.");
+
+            // 4. Flashlight ahead of torch lens + viewmodels cast no shadows
+            var fl = GameObject.Find("PlayerFlashlight")?.GetComponent<Light>();
+            var heldTorch = GameObject.Find("Held inspection torch");
+            Assert.IsNotNull(fl);
+            Assert.IsNotNull(heldTorch);
+            Assert.GreaterOrEqual(fl.transform.localPosition.z, 0.48f, "PlayerFlashlight must sit ahead of Torch_Lens.");
+            Assert.AreEqual(0, heldTorch.GetComponentsInChildren<Renderer>(true).Count(r => r.shadowCastingMode != ShadowCastingMode.Off),
+                "Held inspection torch must not cast shadows into PlayerFlashlight.");
+
+            // 5. DistantStalkerGlimpse unobstructed sightline & safe RunoffWaterHazard respawn
+            var exitTrig = GameObject.Find("CampExitTrigger");
+            var glimpse = allTransforms.FirstOrDefault(t => t.name == "DistantStalkerGlimpse");
+            Assert.IsNotNull(exitTrig);
+            Assert.IsNotNull(glimpse);
+            Vector3 eye = new Vector3(exitTrig.transform.position.x, 4.65f, exitTrig.transform.position.z);
+            Vector3 target = glimpse.position + Vector3.up * 1.25f;
+            Assert.IsFalse(Physics.Linecast(eye, target, ~0, QueryTriggerInteraction.Ignore),
+                "CampExitTrigger -> DistantStalkerGlimpse sightline must be unobstructed.");
+
+            var runoff = GameObject.Find("RunoffWaterHazard")?.GetComponent<RunoffHazardTrigger>();
+            Assert.IsNotNull(runoff);
+            var rp = new SerializedObject(runoff).FindProperty("dryReturnPosition").vector3Value;
+            var overlaps = Physics.OverlapCapsule(rp + Vector3.up * 0.4f, rp + Vector3.up * 1.5f, 0.34f, ~0, QueryTriggerInteraction.Ignore);
+            Assert.AreEqual(0, overlaps.Length, "RunoffWaterHazard respawn must not overlap solid geometry.");
+
+            // 6. Ravine Lookout oil-lamp light present
+            Assert.IsNotNull(GameObject.Find("LookoutOilLampLight"), "Ravine Lookout must have its warm oil-lamp Light.");
         }
     }
 }

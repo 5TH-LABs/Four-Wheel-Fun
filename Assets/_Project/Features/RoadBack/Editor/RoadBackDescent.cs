@@ -65,7 +65,9 @@ namespace FWF.RoadBack.EditorTools
                 var lamp=Find("DescentLampLight_"+pair.Item1);
                 var pole=scene.FirstOrDefault(t=>t.name=="DescentStreetLamp_"+pair.Item1 && t.GetComponentInChildren<MeshRenderer>());
                 if(pole){var b=BoundsOf(pole);pole.position+=p-Foot(b);}
-                lamp.position=p+P(-.5f,3.5f,0);}
+                lamp.position=p+P(-.5f,3.5f,0);
+                var spill=scene.FirstOrDefault(t=>t && t.name=="DescentLampLight_"+pair.Item1+" baked spill");
+                if(spill)spill.position=lamp.position;}
             Link("Lookout ramp seam",P(69.3f,4,68),P(71.5f,4,68));
             Link("Far bank south apron seam",P(95.8f,4,67.1f),P(98.65f,4,67.1f));
         }

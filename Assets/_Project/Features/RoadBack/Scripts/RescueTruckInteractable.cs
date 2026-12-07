@@ -51,7 +51,7 @@ namespace FWF.RoadBack
                 RoadBackAudio.Instance.PlayUi(RoadBackAudio.Instance.CabTuneClip, 0.55f);
                 RoadBackAudio.Instance.PlayUi(RoadBackAudio.Instance.TruckAccelerateClip, 0.72f);
             }
-            state.AddCaption("[Truck Radio: earlier distress call plays as the engine pulls away toward town]", 5.0f);
+            state.AddCaption("Cab radio  ·  \"Station Three, anyone copy? My coupe went off the road—\" [the three-note tune echoes as the truck pulls away]", 6.2f);
         }
     }
 }

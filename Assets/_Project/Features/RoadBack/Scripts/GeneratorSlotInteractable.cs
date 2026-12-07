@@ -51,6 +51,8 @@ namespace FWF.RoadBack
                 if (!base.CanInteract) return false;
                 var state = RoadBackState.Instance;
                 if (state == null) return true;
+                if (kind == GeneratorInteractKind.FuseSlot && state.FuseInstalled) return false;
+                if (kind == GeneratorInteractKind.CableSocket && state.CableInstalled) return false;
                 if (kind == GeneratorInteractKind.StartLever && state.GeneratorRunning) return false;
                 return true;
             }

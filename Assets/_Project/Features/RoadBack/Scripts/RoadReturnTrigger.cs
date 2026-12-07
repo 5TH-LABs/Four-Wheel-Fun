@@ -4,13 +4,14 @@ namespace FWF.RoadBack
 {
     public class RoadReturnTrigger : MonoBehaviour
     {
-        [SerializeField] private Vector3 returnPosition = new Vector3(10f, 2f, 25f);
-        [SerializeField] private float returnYaw = 90f;
         [SerializeField] private GameObject forestSpurMarker;
         [SerializeField] private GameObject forestSpurBlockerToDisable;
-        [SerializeField] private WreckAmbience wreckAmbience;
+        [SerializeField] private Vector3 wreckReferencePosition = new Vector3(24.4f, 2.0f, 26.64f);
+        [SerializeField] private float wreckReturnRadius = 7.4f;
 
         private bool triggered;
+        private RoadBackPlayerController returningPlayer;
+        private Transform wreckTransform;
 
         public void Configure(
             Vector3 targetPos,
@@ -19,11 +20,14 @@ namespace FWF.RoadBack
             GameObject spurBlocker,
             WreckAmbience ambience)
         {
-            returnPosition = targetPos;
-            returnYaw = targetYaw;
             forestSpurMarker = spurMarker;
             forestSpurBlockerToDisable = spurBlocker;
-            wreckAmbience = ambience;
+        }
+
+        private void Start()
+        {
+            var wreckObj = GameObject.Find("WreckCollider");
+            if (wreckObj != null) wreckTransform = wreckObj.transform;
         }
 
         private void OnTriggerEnter(Collider other)
@@ -39,18 +43,18 @@ namespace FWF.RoadBack
         {
             if (triggered) return;
             triggered = true;
-
             returningPlayer = player;
-            RoadBackState.Instance?.SetObjective("The road is washed out. Walk back to the wreck.");
+            RoadBackState.Instance?.MarkWashoutReached();
         }
-
-        private RoadBackPlayerController returningPlayer;
 
         private void Update()
         {
             if (!returningPlayer) return;
-            Vector3 delta = returningPlayer.transform.position - new Vector3(18f, 2f, 25f);
-            if (delta.x * delta.x + delta.z * delta.z > 25f) return;
+            Vector3 anchor = wreckTransform ? wreckTransform.position : wreckReferencePosition;
+            Vector3 delta = returningPlayer.transform.position - anchor;
+            float r2 = wreckReturnRadius * wreckReturnRadius;
+            if (delta.x * delta.x + delta.z * delta.z > r2) return;
+
             returningPlayer = null;
             if (forestSpurMarker) forestSpurMarker.SetActive(true);
             if (forestSpurBlockerToDisable) forestSpurBlockerToDisable.SetActive(false);

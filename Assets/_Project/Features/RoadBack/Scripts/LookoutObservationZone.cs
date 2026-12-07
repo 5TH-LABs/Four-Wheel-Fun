@@ -52,7 +52,7 @@ namespace FWF.RoadBack
                 fillTimer = 0f;
                 if (holdingQ)
                 {
-                    hud.UpdatePatrolSketch(0f, lastObservedLeg, observedPauseDot, true, true);
+                    hud.UpdatePatrolSketch(0f, lastObservedLeg, -1, observedPauseDot, true, false, true);
                 }
                 return;
             }
@@ -64,12 +64,14 @@ namespace FWF.RoadBack
             }
 
             bool canSeeStalker = IsStalkerInSight(player);
+            int recordedLeg = -1;
             if (canSeeStalker)
             {
                 fillTimer = Mathf.Min(observeFillSeconds, fillTimer + dt);
                 if (fillTimer >= observeFillSeconds)
                 {
                     lastObservedLeg = stalker.GetCurrentPatrolLegLabel();
+                    recordedLeg = stalker.CurrentPatrolIndex;
                     if (stalker.IsPausedUnderBridge) observedPauseDot = true;
                 }
             }
@@ -81,7 +83,9 @@ namespace FWF.RoadBack
             hud.UpdatePatrolSketch(
                 fillTimer / Mathf.Max(0.05f, observeFillSeconds),
                 string.IsNullOrEmpty(lastObservedLeg) ? "Watching far bank..." : lastObservedLeg,
+                recordedLeg,
                 observedPauseDot,
+                false,
                 !canSeeStalker,
                 true);
         }

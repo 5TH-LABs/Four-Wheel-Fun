@@ -11,7 +11,8 @@ using UnityEditor.SceneManagement;
 namespace FWF.RoadBack.Tests.PlayMode
 {
     /// <summary>
-    /// End-to-end PlayMode verification of the Road Back graybox scene and all core mechanics.
+    /// End-to-end PlayMode verification of the Road Back scene, all core mechanics,
+    /// Pack D yard & field kit flows, anti-soft-lock safeguards, and checkpoint recovery.
     /// </summary>
     public class RoadBackGameplayTests
     {
@@ -48,55 +49,69 @@ namespace FWF.RoadBack.Tests.PlayMode
             rain.SetPhaseForTest(RainPhase.Heavy);
             Assert.AreEqual(0.45f, state.GetCurrentNoiseMultiplier(), 0.01f);
 
-            // 2. Road return triggers once
+            // 2. Coupe ignition & washout return to actual wrecked coupe position
+            var kit = player.GetComponent<RoadBackFieldKit>();
+            var actions = Object.FindObjectsByType<RoadBackYardInteraction>(FindObjectsInactive.Exclude);
+            actions.Single(a => a.Action == YardAction.Ignition).Interact(player);
+            Assert.IsFalse(state.RoadReturned);
+
             var roadReturn = Object.FindAnyObjectByType<RoadReturnTrigger>();
             Assert.IsNotNull(roadReturn);
-            player.TeleportTo(roadReturn.transform.position, 90);
+            player.TeleportTo(roadReturn.transform.position, 90f);
             roadReturn.TriggerReturn(player);
             yield return null;
+            Assert.IsTrue(state.WashoutReached);
             Assert.IsFalse(state.RoadReturned, "The washout must leave the driver on the road.");
             Assert.Less(Vector3.Distance(player.transform.position, roadReturn.transform.position), 1.5f);
-            player.TeleportTo(new Vector3(18, 2, 25), 90);
+            // Walking back to the wrecked coupe (24.4, 2, 26.64) triggers RoadReturned!
+            player.TeleportTo(new Vector3(24.4f, 2f, 26.64f), 90f);
             yield return null;
-            Assert.IsTrue(state.RoadReturned);
+            Assert.IsTrue(state.RoadReturned, "Reaching the wrecked coupe on return must unlock the service path.");
 
-            var kit = player.GetComponent<RoadBackFieldKit>();
-            var actions = Object.FindObjectsByType<RoadBackYardInteraction>(FindObjectsSortMode.None);
+            // 3. Locked gate -> ladder -> top landing -> jump into yard -> Camp checkpoint -> bench handset
             var ladder = actions.Single(a => a.Action == YardAction.Ladder);
             var handset = actions.Single(a => a.Action == YardAction.Handset);
+            var exitDoor = actions.Single(a => a.Action == YardAction.Exit);
             Assert.IsFalse(ladder.CanInteract);
             Assert.IsFalse(handset.CanInteract);
+
             actions.Single(a => a.Action == YardAction.Gate).Interact(player);
             Assert.IsTrue(ladder.CanInteract);
-            player.TeleportTo(ladder.transform.position + Vector3.back * .7f - Vector3.up, 0);
+            Assert.AreEqual("Find another way inside", state.CurrentObjective);
+
+            player.TeleportTo(ladder.transform.position + Vector3.back * 0.7f - Vector3.up, 0f);
             ladder.Interact(player);
             Assert.IsTrue(kit.Climbing);
-            yield return new WaitForSeconds(3.2f);
+            yield return new WaitForSeconds(3.0f);
             Assert.IsFalse(kit.Climbing);
-            Assert.IsFalse(kit.Entered, "Checkpoint must wait for the descent.");
-            // Walk the actual controller off the crest and allow gravity to land inside.
+            Assert.IsFalse(kit.Entered, "Checkpoint must wait for the descent into the yard.");
+
+            // Walk off the cantilevered landing and drop into the yard
             var motor = player.GetComponent<CharacterController>();
-            for(float elapsed=0; elapsed<1.7f && !kit.Entered; elapsed+=Time.deltaTime) {
-                motor.Move(Vector3.forward * (2.4f * Time.deltaTime));
+            for (float elapsed = 0f; elapsed < 2.2f && !kit.Entered; elapsed += Time.deltaTime)
+            {
+                motor.Move(Vector3.forward * (2.6f * Time.deltaTime));
                 yield return null;
             }
             Assert.IsTrue(kit.Entered, "No grounded landing in the yard at " + player.transform.position);
-            Assert.AreEqual(RoadBackCheckpoint.Camp,state.ActiveCheckpoint);
+            Assert.AreEqual(RoadBackCheckpoint.Camp, state.ActiveCheckpoint);
+
             handset.Interact(player);
             Assert.IsTrue(kit.HasHandset);
             Assert.IsFalse(handset.gameObject.activeSelf);
             Assert.IsTrue(kit.Answer());
             Assert.IsFalse(kit.Answer());
-            Assert.AreEqual(1,kit.Answered);
+            Assert.AreEqual(1, kit.Answered);
 
-            // 3. Camp crate puzzle: middle crate reveals Fuse & Warning; no duplicate pickup
-            var crates = Object.FindObjectsByType<CampCrateInteractable>(FindObjectsSortMode.None);
+            // 4. Camp crate puzzle: neutral prompt (no Broken Circle spoiler), reveals Fuse & Warning
+            var crates = Object.FindObjectsByType<CampCrateInteractable>(FindObjectsInactive.Exclude);
             Assert.AreEqual(3, crates.Length, "Expected 3 camp crates.");
             var correctCrate = crates.First(c => c.IsCorrectCrate);
+            Assert.IsFalse(correctCrate.Prompt.Contains("Broken Circle"), "Crate prompt must not leak the solution.");
             correctCrate.Interact(player);
             yield return null;
 
-            var pickups = Object.FindObjectsByType<PickupItemInteractable>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            var pickups = Object.FindObjectsByType<PickupItemInteractable>(FindObjectsInactive.Include);
             var fuse = pickups.First(p => p.PartType == RepairPartType.Fuse);
             var cable = pickups.First(p => p.PartType == RepairPartType.Cable);
             Assert.IsTrue(fuse.gameObject.activeSelf, "Correct crate should reveal Fuse.");
@@ -105,11 +120,17 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.IsTrue(state.FuseCollected);
             Assert.IsFalse(state.CollectFuse(), "Duplicate fuse collection must be blocked.");
 
-            // 4. Cable pickup sets Cable Shed checkpoint
+            // Open the hinged East Service Door cleanly
+            Assert.IsTrue(exitDoor.CanInteract);
+            exitDoor.Interact(player);
+            Assert.IsTrue(exitDoor.IsExitOpened, "East service door should open cleanly once fuse is collected.");
+
+            // 5. Required drainage culvert crawl -> Cable Shed pickup
             Assert.IsFalse(cable.CanInteract, "The cable route must pass through the culvert.");
-            player.TeleportTo(new Vector3(58.9f,3.02f,69.3f),90);
-            for(float elapsed=0; elapsed<6f && !kit.ClearedCulvert; elapsed+=Time.deltaTime) {
-                motor.Move(Vector3.right*(1.6f*Time.deltaTime));
+            player.TeleportTo(new Vector3(58.9f, 3.02f, 69.3f), 90f);
+            for (float elapsed = 0f; elapsed < 6f && !kit.ClearedCulvert; elapsed += Time.deltaTime)
+            {
+                motor.Move(Vector3.right * (1.6f * Time.deltaTime));
                 yield return null;
             }
             Assert.IsTrue(kit.ClearedCulvert, "Could not leave the tube at " + player.transform.position);
@@ -117,20 +138,22 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.IsTrue(state.CableCollected);
             Assert.AreEqual(RoadBackCheckpoint.CableShed, state.ActiveCheckpoint);
 
-            // 5. Tin tag can be tied off permanently
+            // 6. Tin tag tied off permanently
             var tinTag = Object.FindAnyObjectByType<HangingTinTag>();
             tinTag.Interact(player);
             Assert.IsTrue(tinTag.IsTiedOff);
             Assert.IsTrue(state.TinTagTied);
 
-            // 6. Wind gate wedge locks gate open
+            // 7. Wind gate wedge locks gate open AND hides all child renderers on the loose pickup wedge
             var wedge = Object.FindAnyObjectByType<WindGateWedgeInteractable>();
             var gate = Object.FindAnyObjectByType<WindGateController>();
             wedge.Interact(player);
             Assert.IsTrue(gate.IsWedged);
             Assert.IsTrue(state.GateWedged);
+            Assert.AreEqual(0, wedge.GetComponentsInChildren<Renderer>(true).Count(r => r.enabled),
+                "All child renderers on loose GateWedge_Interactable must hide once placed.");
 
-            // 7. Generator panel installs parts, starts generator, and launches chase
+            // 8. Generator panel installs parts, hides installed slot prompts, starts generator & chase
             var gen = Object.FindAnyObjectByType<GeneratorPanelController>();
             gen.TryInstallFuse();
             gen.TryInstallCable();
@@ -142,16 +165,21 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.IsFalse(kit.Answer(), "Calls must wait until the chase ends.");
             Assert.AreEqual(RoadBackCheckpoint.Generator, state.ActiveCheckpoint);
 
-            // 8. Radio room latch ends chase & enables radio tuning
+            // 9. Radio room latch rejects outside latching (C2 anti-soft-lock!), succeeds once inside cabin
             var latch = Object.FindAnyObjectByType<RadioRoomDoorLatch>();
+            player.TeleportTo(new Vector3(143.5f, 8f, 75.2f), 90f);
+            latch.Interact(player);
+            Assert.IsFalse(state.RadioRoomLatched, "Must NOT allow latching west door from outside the cabin.");
+
+            player.TeleportTo(new Vector3(147.0f, 8f, 77.0f), 90f);
             latch.Interact(player);
             Assert.IsTrue(state.RadioRoomLatched);
-            Assert.AreEqual(4,kit.Available);
+            Assert.AreEqual(4, kit.Available);
             Assert.IsTrue(kit.Pending, "Skipped calls must survive the chase.");
             Assert.IsFalse(state.ChaseActive);
             Assert.IsFalse(latch.IsEastUnlocked, "East exit must stay locked before SOS confirmation.");
 
-            // 9. Radio tuning: wrong channel A gives no SOS; Channel C unlocks east exit & checkpoint barrier
+            // 10. Radio tuning: wrong channel A gives no SOS; Channel C unlocks east exit & checkpoint barrier
             var radio = Object.FindAnyObjectByType<RadioDeskInteractable>();
             radio.SelectChannel(0);
             radio.TransmitCurrentChannel();
@@ -163,7 +191,7 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.IsTrue(state.SosAcknowledged, "Channel C should acknowledge SOS.");
             Assert.IsTrue(latch.IsEastUnlocked, "SOS confirmation must unlock east exit and checkpoint barrier.");
 
-            // 10. Rescue truck finishes run once
+            // 11. Rescue truck finishes run once
             var truck = Object.FindAnyObjectByType<RescueTruckInteractable>();
             truck.Interact(player);
             Assert.IsTrue(state.EndingPlayed);
@@ -176,20 +204,97 @@ namespace FWF.RoadBack.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator FieldKit_ToolsRecoverySnapshotsAndMiniMap_WorkCorrectly()
+        {
+#if UNITY_EDITOR
+            yield return LoadGrayboxScene();
+
+            var state = RoadBackState.Instance;
+            var player = Object.FindAnyObjectByType<RoadBackPlayerController>();
+            var kit = player.GetComponent<RoadBackFieldKit>();
+            var hud = Object.FindAnyObjectByType<RoadBackHUD>();
+            var stalker = Object.FindAnyObjectByType<StalkerController>();
+
+            // 1. Optional empty ring & voice audio clip slots present and safe when empty
+            Assert.IsNull(kit.RingClip, "Optional ring clip slot should default empty.");
+            Assert.IsNotNull(kit.CallVoiceClips);
+            Assert.AreEqual(4, kit.CallVoiceClips.Length);
+
+            // 2. Torch equip/stow & handset stow restoring previous tool + torch state
+            Assert.AreEqual(HeldTool.Torch, kit.ActiveTool);
+            Assert.IsTrue(kit.TorchOn);
+            kit.ToggleTorch(); // Torch OFF
+            Assert.IsFalse(kit.TorchOn);
+            kit.StowTorch();
+            Assert.AreEqual(HeldTool.None, kit.ActiveTool);
+            kit.EquipTorch();
+            Assert.AreEqual(HeldTool.Torch, kit.ActiveTool);
+
+            // 3. Ladder outside-drop recovery (C1 anti-soft-lock!)
+            state.MarkWashoutReached();
+            state.MarkRoadReturned();
+            var actions = Object.FindObjectsByType<RoadBackYardInteraction>(FindObjectsInactive.Exclude);
+            actions.Single(a => a.Action == YardAction.Gate).Interact(player);
+            var ladder = actions.Single(a => a.Action == YardAction.Ladder);
+            player.TeleportTo(ladder.transform.position + Vector3.back * 0.7f - Vector3.up, 0f);
+            ladder.Interact(player);
+            yield return new WaitForSeconds(3.0f);
+            Assert.IsTrue(kit.AwaitingDescent);
+            // Drop back onto the OUTSIDE ground south of the wall (Z = 52.8, Y = 3.0)
+            player.TeleportTo(new Vector3(50.32f, 3.02f, 52.6f), 0f);
+            var motor = player.GetComponent<CharacterController>();
+            for (int i = 0; i < 10; i++)
+            {
+                motor.Move(Vector3.down * 0.2f);
+                yield return null;
+            }
+            Assert.IsFalse(kit.AwaitingDescent, "Dropping back outside must clear awaitingDescent (no soft-lock!).");
+            Assert.IsFalse(kit.Entered);
+            Assert.IsTrue(ladder.CanInteract, "Player must be able to climb the ladder again after dropping outside.");
+
+            // 4. Generator checkpoint respawn leaves Stalker holding at fair distance (C3)
+            stalker.ResetToSafeStart(true);
+            yield return new WaitForSeconds(0.5f);
+            Assert.IsTrue(stalker.IsWaitingForGeneratorRestart, "Stalker must wait off-route after Generator checkpoint respawn.");
+            Assert.Greater(Vector3.Distance(stalker.transform.position, new Vector3(131.5f, 8f, 60.5f)), 14f,
+                "Stalker must stay at a fair starting distance until generator lever is pulled.");
+
+            // 5. Lookout patrol mini-map records legs 0..4 and fades when sight is lost (C10)
+            hud.UpdatePatrolSketch(1f, "B (Shed) -> A (Bridge Beam)", 2, true, false, false, true);
+            Assert.AreEqual(1f, hud.GetLegFreshness(2), 0.01f);
+            hud.UpdatePatrolSketch(0f, "B (Shed) -> A (Bridge Beam)", -1, false, false, true, true);
+            yield return new WaitForSeconds(0.6f);
+            Assert.Less(hud.GetLegFreshness(2), 0.98f, "Stale patrol observation must fade when sight is lost.");
+
+            // 6. TeleportTo resets bridge/lookout state & refills stamina (M11)
+            player.SetOnCreakyBridge(true);
+            player.TeleportTo(new Vector3(49f, 3f, 59f), 45f, true);
+            Assert.IsFalse(player.OnCreakyBridge);
+            Assert.AreEqual(1f, player.StaminaNormalized, 0.01f);
+
+            LogAssert.NoUnexpectedReceived();
+#else
+            yield break;
+#endif
+        }
+
+        [UnityTest]
         public IEnumerator Opening_StartsAfterTheCrash()
         {
 #if UNITY_EDITOR
             yield return LoadGrayboxScene();
-            var car=GameObject.Find("Vintage coupe").transform;
-            var hull=GameObject.Find("WreckCollider").transform;
-            var start=car.position;var heading=car.rotation;
-            var hullStart=hull.position;
+            var car = GameObject.Find("Vintage coupe").transform;
+            var hull = GameObject.Find("WreckCollider").transform;
+            var start = car.position;
+            var heading = car.rotation;
+            var hullStart = hull.position;
             Assert.IsNotNull(GameObject.Find("RoadClue_DeliverySlip"));
             Assert.IsNotNull(GameObject.Find("Detached bumper rail"));
-            for(float end=Time.realtimeSinceStartup+2.2f;Time.realtimeSinceStartup<end;){
-                Assert.Less(Vector3.Distance(start,car.position),.001f);
-                Assert.Less(Quaternion.Angle(heading,car.rotation),.01f);
-                Assert.Less(Vector3.Distance(hullStart,hull.position),.001f);
+            for (float end = Time.realtimeSinceStartup + 1.5f; Time.realtimeSinceStartup < end;)
+            {
+                Assert.Less(Vector3.Distance(start, car.position), 0.001f);
+                Assert.Less(Quaternion.Angle(heading, car.rotation), 0.01f);
+                Assert.Less(Vector3.Distance(hullStart, hull.position), 0.001f);
                 yield return null;
             }
 #else

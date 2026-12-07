@@ -8,23 +8,28 @@ namespace FWF.RoadBack
     /// <summary>
     /// Lightweight, WebGL-safe runtime HUD and modal panels:
     /// Objective, Fuse/Cable badges, crosshair + single E prompt, stamina bar,
-    /// directional captions, Lookout patrol sketch overlay, Note reader (with side-by-side reveal),
-    /// 3-channel Radio Tuning panel, Pause & Accessibility menu, Fade/Capture/Ending screens, and F3 Debug info.
+    /// directional captions, top-down Lookout patrol mini-map with fading observations,
+    /// Note reader (with side-by-side reveal), 3-channel Radio Tuning panel,
+    /// Pause & Accessibility menu, Fade/Capture/Ending screens, and F3 Debug info.
     /// </summary>
+    [DefaultExecutionOrder(20)]
     public class RoadBackHUD : MonoBehaviour
     {
         private RoadBackPlayerController player;
         private RainCycleController rain;
         private StalkerController stalker;
 
-        // Fade state
+        // Fade & transition state (guarded against competing coroutines)
         private float fadeAlpha;
         private string fadeMessage;
         private bool showEndingOverlay;
         private bool showControlsInPause;
+        private Coroutine activeFadeRoutine;
+        private bool captureOrEndingActive;
 
         // Note modal
         private bool noteOpen;
+        private int modalOpenedFrame = -1;
         private string noteTitle;
         private string noteLeftColumn;
         private string noteRightColumn;
@@ -34,18 +39,23 @@ namespace FWF.RoadBack
         private bool radioOpen;
         private RadioDeskInteractable activeRadioDesk;
 
-        // Patrol sketch HUD state
+        // Top-down Patrol Mini-Map state (tracks all 5 patrol legs + freshness fade + under-bridge pause)
         private float sketchVisibleTimer;
         private float sketchFillProgress;
         private string sketchArrowLabel = "No leg observed yet";
         private bool sketchHasPauseDot;
-        private bool sketchGreyedOut;
+        private bool sketchOffPatrol;
+        private bool sketchSightLost;
+        private readonly float[] legFreshness = new float[5];
+        private int lastObservedLegIndex = -1;
+        private float pauseMarkerFreshness;
+        private const float ObservationFadeSeconds = 12f;
 
         // Temporary toast banner
         private string toastText;
         private float toastTimer;
 
-        // Cached GUI styles
+        // Cached GUI styles (zero per-frame allocations)
         private Texture2D whiteTex;
         private GUIStyle boxStyle;
         private GUIStyle titleStyle;
@@ -54,7 +64,13 @@ namespace FWF.RoadBack
         private GUIStyle captionStyle;
         private GUIStyle smallStyle;
         private GUIStyle buttonStyle;
+        private GUIStyle mapTitleStyle;
+        private GUIStyle mapBodyStyle;
+        private GUIStyle mapNodeStyle;
         private bool stylesBuilt;
+
+        public bool IsNoteOpen => noteOpen;
+        public bool IsRadioOpen => radioOpen;
 
         private void Awake()
         {
@@ -88,15 +104,32 @@ namespace FWF.RoadBack
 
         private void Update()
         {
-            if (sketchVisibleTimer > 0f && (player == null || !player.IsHoldingObserve))
+            bool holdingObserve = player != null && player.IsHoldingObserve;
+            if (sketchVisibleTimer > 0f && !holdingObserve)
             {
                 sketchVisibleTimer -= Time.deltaTime;
+            }
+
+            // Smoothly fade stale patrol leg observations when sight is lost or not actively observing
+            if (!holdingObserve || sketchSightLost || sketchOffPatrol)
+            {
+                float decay = Time.deltaTime / ObservationFadeSeconds;
+                for (int i = 0; i < legFreshness.Length; i++)
+                {
+                    if (legFreshness[i] > 0.14f)
+                        legFreshness[i] = Mathf.Max(0.14f, legFreshness[i] - decay);
+                }
+                if (pauseMarkerFreshness > 0.25f)
+                    pauseMarkerFreshness = Mathf.Max(0.25f, pauseMarkerFreshness - decay * 0.6f);
             }
 
             if (toastTimer > 0f)
             {
                 toastTimer -= Time.unscaledDeltaTime;
             }
+
+            // Prevent same-frame E-key race between RoadBackPlayerController.Interact and modal close/transmit!
+            if (Time.frameCount == modalOpenedFrame) return;
 
             var kb = Keyboard.current;
             if (kb == null) return;
@@ -133,6 +166,7 @@ namespace FWF.RoadBack
         public void OpenNotePanel(string title, string leftBody, string rightBody = null, Action onClosed = null)
         {
             noteOpen = true;
+            modalOpenedFrame = Time.frameCount;
             noteTitle = title;
             noteLeftColumn = leftBody;
             noteRightColumn = rightBody;
@@ -154,6 +188,7 @@ namespace FWF.RoadBack
         {
             activeRadioDesk = desk;
             radioOpen = true;
+            modalOpenedFrame = Time.frameCount;
             if (RoadBackState.Instance != null) RoadBackState.Instance.SetModalPanelOpen(true);
         }
 
@@ -183,16 +218,43 @@ namespace FWF.RoadBack
 
         public void UpdatePatrolSketch(float fill, string arrowLabel, bool pauseDot, bool greyedOut, bool keepVisible)
         {
+            UpdatePatrolSketch(fill, arrowLabel, -1, pauseDot, false, greyedOut, keepVisible);
+        }
+
+        public void UpdatePatrolSketch(
+            float fill,
+            string arrowLabel,
+            int observedLegIndex,
+            bool pauseDot,
+            bool offPatrol,
+            bool sightLost,
+            bool keepVisible)
+        {
             sketchFillProgress = fill;
             if (!string.IsNullOrEmpty(arrowLabel)) sketchArrowLabel = arrowLabel;
-            sketchHasPauseDot = pauseDot;
-            sketchGreyedOut = greyedOut;
-            if (keepVisible) sketchVisibleTimer = 5.0f;
+            sketchOffPatrol = offPatrol;
+            sketchSightLost = sightLost;
+            if (observedLegIndex >= 0 && observedLegIndex < legFreshness.Length && !offPatrol && !sightLost)
+            {
+                legFreshness[observedLegIndex] = 1f;
+                lastObservedLegIndex = observedLegIndex;
+            }
+            if (pauseDot)
+            {
+                sketchHasPauseDot = true;
+                pauseMarkerFreshness = 1f;
+            }
+            if (keepVisible) sketchVisibleTimer = 6.5f;
         }
+
+        public float GetLegFreshness(int legIndex) =>
+            legIndex >= 0 && legIndex < legFreshness.Length ? legFreshness[legIndex] : 0f;
 
         public void RunFadeTeleport(string message, float holdSeconds, Action midFadeAction)
         {
-            StartCoroutine(FadeTeleportRoutine(message, holdSeconds, midFadeAction));
+            if (captureOrEndingActive) return;
+            if (activeFadeRoutine != null) StopCoroutine(activeFadeRoutine);
+            activeFadeRoutine = StartCoroutine(FadeTeleportRoutine(message, holdSeconds, midFadeAction));
         }
 
         private IEnumerator FadeTeleportRoutine(string message, float holdSeconds, Action midFadeAction)
@@ -229,6 +291,7 @@ namespace FWF.RoadBack
 
             fadeAlpha = 0f;
             fadeMessage = null;
+            activeFadeRoutine = null;
             if (state != null) state.SetTransitioning(false);
         }
 
@@ -236,13 +299,19 @@ namespace FWF.RoadBack
         {
             CloseNotePanel();
             CloseRadioPanel();
-            StartCoroutine(CaptureResetRoutine(reason));
+            if (activeFadeRoutine != null) StopCoroutine(activeFadeRoutine);
+            captureOrEndingActive = true;
+            activeFadeRoutine = StartCoroutine(CaptureResetRoutine(reason));
         }
 
         private IEnumerator CaptureResetRoutine(string reason)
         {
             var state = RoadBackState.Instance;
-            if (state == null) yield break;
+            if (state == null)
+            {
+                captureOrEndingActive = false;
+                yield break;
+            }
 
             state.SetTransitioning(true);
             fadeMessage = string.IsNullOrEmpty(reason) ? "Caught. Returning to last checkpoint..." : reason;
@@ -258,7 +327,7 @@ namespace FWF.RoadBack
 
             yield return new WaitForSecondsRealtime(1.35f);
 
-            // Reset player & stalker cleanly while preserving collected/installed parts & wedged gate
+            // Reset player, field kit snapshot, generator, & stalker cleanly while keeping collected/installed parts
             state.GetCheckpointSpawn(out Vector3 pos, out float yaw);
             if (player != null)
             {
@@ -271,6 +340,8 @@ namespace FWF.RoadBack
                 var gen = FindAnyObjectByType<GeneratorPanelController>();
                 if (gen != null) gen.RearmAfterCapture();
             }
+
+            state.NotifyCheckpointRestored();
 
             if (stalker != null)
             {
@@ -289,6 +360,8 @@ namespace FWF.RoadBack
 
             fadeAlpha = 0f;
             fadeMessage = null;
+            captureOrEndingActive = false;
+            activeFadeRoutine = null;
             state.SetTransitioning(false);
         }
 
@@ -296,17 +369,21 @@ namespace FWF.RoadBack
         {
             CloseNotePanel();
             CloseRadioPanel();
-            StartCoroutine(EndingFadeRoutine());
+            if (activeFadeRoutine != null) StopCoroutine(activeFadeRoutine);
+            captureOrEndingActive = true;
+            activeFadeRoutine = StartCoroutine(EndingFadeRoutine());
         }
 
         private IEnumerator EndingFadeRoutine()
         {
+            // Hold 3.0s so the player reads the full cab-radio distress transmission caption before fading to black!
+            yield return new WaitForSecondsRealtime(3.0f);
             fadeMessage = "Heading toward town...";
             float t = 0f;
-            while (t < 1.8f)
+            while (t < 2.0f)
             {
                 t += Time.unscaledDeltaTime;
-                fadeAlpha = Mathf.Clamp01(t / 1.8f);
+                fadeAlpha = Mathf.Clamp01(t / 2.0f);
                 yield return null;
             }
             fadeAlpha = 1f;
@@ -363,6 +440,10 @@ namespace FWF.RoadBack
                 fontSize = 14,
                 fontStyle = FontStyle.Bold
             };
+
+            mapTitleStyle = new GUIStyle(smallStyle) { fontStyle = FontStyle.Bold, fontSize = 12 };
+            mapBodyStyle = new GUIStyle(smallStyle) { fontSize = 11 };
+            mapNodeStyle = new GUIStyle(smallStyle) { fontSize = 10, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
         }
 
         private void DrawRect(Rect r, Color c)
@@ -371,6 +452,18 @@ namespace FWF.RoadBack
             GUI.color = c;
             GUI.DrawTexture(r, whiteTex);
             GUI.color = prev;
+        }
+
+        private void DrawLine(Vector2 a, Vector2 b, float width, Color c)
+        {
+            Vector2 d = b - a;
+            float len = d.magnitude;
+            if (len < 0.5f) return;
+            float angle = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
+            Matrix4x4 prevMat = GUI.matrix;
+            GUIUtility.RotateAroundPivot(angle, a);
+            DrawRect(new Rect(a.x, a.y - width * 0.5f, len, width), c);
+            GUI.matrix = prevMat;
         }
 
         private void OnGUI()
@@ -384,7 +477,7 @@ namespace FWF.RoadBack
                 DrawTopLeftHud(state);
                 DrawCenterPromptAndCrosshair(state);
                 DrawStaminaAndCaptions(state);
-                DrawPatrolSketch(state);
+                if (!state.ChaseActive) DrawPatrolSketch(state);
                 DrawDebugOverlay(state);
             }
 
@@ -392,33 +485,45 @@ namespace FWF.RoadBack
             if (radioOpen) DrawRadioPanel();
             if (state.IsPaused) DrawPauseMenu(state);
             if (fadeAlpha > 0.005f) DrawFadeOverlay();
+            // Keep rescue cab-radio distress caption readable right up until the ending card appears!
+            if (state.EndingPlayed && !showEndingOverlay && fadeAlpha >= 0.35f)
+            {
+                DrawCaptionsOnly(state, 2);
+            }
             if (showEndingOverlay) DrawEndingOverlay(state);
         }
 
         private void DrawTopLeftHud(RoadBackState state)
         {
-            Rect panel = new Rect(16, 16, 430, 86);
+            float objWidth = 408f;
+            float objHeight = Mathf.Max(24f, bodyStyle.CalcHeight(new GUIContent(state.CurrentObjective), objWidth));
+            bool showBadges = !state.ChaseActive && (state.FuseCollected || state.CableCollected);
+            float panelHeight = 46f + objHeight + (showBadges ? 28f : 10f);
+
+            Rect panel = new Rect(16, 16, 434, panelHeight);
             DrawRect(panel, new Color(0.06f, 0.11f, 0.10f, 0.78f));
-            GUI.Label(new Rect(28, 22, 408, 24), "OBJECTIVE", smallStyle);
-            GUI.Label(new Rect(28, 40, 408, 36), state.CurrentObjective, bodyStyle);
+            GUI.Label(new Rect(28, 22, objWidth, 20), state.ChaseActive ? "ESCAPE" : "OBJECTIVE", smallStyle);
+            GUI.Label(new Rect(28, 40, objWidth, objHeight + 4f), state.CurrentObjective, bodyStyle);
 
-            // Inventory badges (Fuse & Cable)
-            float bx = 28f;
-            float by = 78f;
-            if (state.FuseCollected)
+            if (showBadges)
             {
-                string label = state.FuseInstalled ? "FUSE: INSTALLED" : "FUSE: CARRIED";
-                DrawBadge(new Rect(bx, by, 145, 20), label, state.FuseInstalled ? new Color(0.18f, 0.52f, 0.34f, 0.9f) : new Color(0.75f, 0.52f, 0.14f, 0.9f));
-                bx += 154f;
-            }
-            if (state.CableCollected)
-            {
-                string label = state.CableInstalled ? "CABLE: INSTALLED" : "CABLE: CARRIED";
-                DrawBadge(new Rect(bx, by, 155, 20), label, state.CableInstalled ? new Color(0.18f, 0.52f, 0.34f, 0.9f) : new Color(0.20f, 0.48f, 0.68f, 0.9f));
+                float bx = 28f;
+                float by = 46f + objHeight;
+                if (state.FuseCollected)
+                {
+                    string label = state.FuseInstalled ? "FUSE: INSTALLED" : "FUSE: CARRIED";
+                    DrawBadge(new Rect(bx, by, 145, 20), label, state.FuseInstalled ? new Color(0.18f, 0.52f, 0.34f, 0.9f) : new Color(0.75f, 0.52f, 0.14f, 0.9f));
+                    bx += 154f;
+                }
+                if (state.CableCollected)
+                {
+                    string label = state.CableInstalled ? "CABLE: INSTALLED" : "CABLE: CARRIED";
+                    DrawBadge(new Rect(bx, by, 155, 20), label, state.CableInstalled ? new Color(0.18f, 0.52f, 0.34f, 0.9f) : new Color(0.20f, 0.48f, 0.68f, 0.9f));
+                }
             }
 
-            // Rain status badge (top-right)
-            if (rain != null)
+            // Rain status badge (top-right; hidden during active chase to keep HUD clean!)
+            if (rain != null && !state.ChaseActive)
             {
                 string rainLabel = state.PermanentHeavyRain
                     ? "RAIN: HEAVY (LOCKED)"
@@ -444,12 +549,12 @@ namespace FWF.RoadBack
 
             if (player != null && player.CurrentInteractTarget != null)
             {
-                string prompt = "[E] " + player.CurrentInteractTarget.Prompt;
+                string prompt = "E  ·  " + player.CurrentInteractTarget.Prompt;
                 Rect r = new Rect(cx - 210, cy + 24, 420, 32);
                 DrawRect(r, new Color(0.05f, 0.09f, 0.08f, 0.82f));
                 GUI.Label(r, prompt, promptStyle);
             }
-            else if (player != null && player.ActiveLookoutZone != null)
+            else if (!state.ChaseActive && player != null && player.ActiveLookoutZone != null)
             {
                 Rect r = new Rect(cx - 210, cy + 24, 420, 30);
                 DrawRect(r, new Color(0.05f, 0.09f, 0.08f, 0.75f));
@@ -462,7 +567,7 @@ namespace FWF.RoadBack
                 DrawRect(r, new Color(0.55f, 0.22f, 0.12f, 0.9f));
                 GUI.Label(r, "Low clearance", promptStyle);
             }
-            else if (toastTimer > 0f && !string.IsNullOrEmpty(toastText))
+            else if (!state.ChaseActive && toastTimer > 0f && !string.IsNullOrEmpty(toastText))
             {
                 Rect r = new Rect(cx - 260, cy - 92, 520, 34);
                 DrawRect(r, new Color(0.08f, 0.14f, 0.12f, 0.88f));
@@ -472,7 +577,6 @@ namespace FWF.RoadBack
 
         private void DrawStaminaAndCaptions(RoadBackState state)
         {
-            // Stamina bar bottom-left (only when sprinting or recovering)
             if (player != null && player.ShowStaminaBar)
             {
                 Rect bg = new Rect(16, Screen.height - 46, 190, 14);
@@ -482,25 +586,38 @@ namespace FWF.RoadBack
                 GUI.Label(new Rect(16, Screen.height - 64, 190, 18), "STAMINA", smallStyle);
             }
 
-            // Crouch / crawl badge
             if (player != null && (player.IsCrouched || player.IsInTube))
             {
                 string posture = player.IsInTube ? "CRAWLING (TUBE)" : "CROUCHED";
                 DrawBadge(new Rect(16, Screen.height - 92, 145, 22), posture, new Color(0.14f, 0.25f, 0.22f, 0.82f));
             }
 
-            // Directional captions bottom-center
-            if (state.SubtitlesEnabled && state.Captions.Count > 0)
+            DrawCaptionsOnly(state, state.ChaseActive ? 2 : 4);
+        }
+
+        private void DrawCaptionsOnly(RoadBackState state, int maxLines)
+        {
+            if (!state.SubtitlesEnabled || state.Captions.Count == 0) return;
+            int total = state.Captions.Count;
+            int start = Mathf.Max(0, total - maxLines);
+            int shown = total - start;
+            float w = Mathf.Min(580f, Screen.width - 40f);
+            float x = (Screen.width - w) * 0.5f;
+            float lineH = 28f;
+            float y = Screen.height - 44f - (shown * lineH);
+            DrawRect(new Rect(x, y - 6, w, shown * lineH + 12f), new Color(0.04f, 0.07f, 0.07f, 0.82f));
+            for (int i = 0; i < shown; i++)
             {
-                float w = 520f;
-                float x = (Screen.width - w) * 0.5f;
-                float y = Screen.height - 48f - (state.Captions.Count * 26f);
-                DrawRect(new Rect(x, y - 6, w, state.Captions.Count * 26f + 12f), new Color(0.04f, 0.07f, 0.07f, 0.76f));
-                for (int i = 0; i < state.Captions.Count; i++)
-                {
-                    GUI.Label(new Rect(x + 8, y + i * 26f, w - 16, 24), state.Captions[i].Text, captionStyle);
-                }
+                GUI.Label(new Rect(x + 10, y + i * lineH, w - 20, lineH), state.Captions[start + i].Text, captionStyle);
             }
+        }
+
+        private Vector2 WorldToPatrolMap(Rect mapRect, Vector3 worldPos)
+        {
+            // Maps world X in [71..107] and Z in [57..79] onto the sketched top-down ravine map (North = up)
+            float nx = Mathf.InverseLerp(71f, 107f, worldPos.x);
+            float nz = Mathf.InverseLerp(57f, 79f, worldPos.z);
+            return new Vector2(mapRect.x + nx * mapRect.width, mapRect.yMax - nz * mapRect.height);
         }
 
         private void DrawPatrolSketch(RoadBackState state)
@@ -508,49 +625,109 @@ namespace FWF.RoadBack
             bool holding = player != null && player.IsHoldingObserve;
             if (!holding && sketchVisibleTimer <= 0f) return;
 
-            Rect card = new Rect(Screen.width - 296, 56, 280, 142);
-            Color tint = sketchGreyedOut ? new Color(0.24f, 0.24f, 0.24f, 0.84f) : new Color(0.92f, 0.89f, 0.80f, 0.92f);
-            DrawRect(card, tint);
+            Rect card = new Rect(Screen.width - 306, 52, 290, 206);
+            bool muted = sketchOffPatrol;
+            Color cardBg = muted ? new Color(0.22f, 0.22f, 0.22f, 0.86f) : new Color(0.91f, 0.88f, 0.79f, 0.93f);
+            DrawRect(card, cardBg);
 
-            var darkTitle = new GUIStyle(smallStyle) { fontStyle = FontStyle.Bold, fontSize = 13 };
-            darkTitle.normal.textColor = sketchGreyedOut ? new Color(0.75f, 0.75f, 0.75f) : new Color(0.10f, 0.18f, 0.15f);
+            mapTitleStyle.normal.textColor = muted ? new Color(0.82f, 0.78f, 0.76f) : new Color(0.10f, 0.18f, 0.15f);
+            mapBodyStyle.normal.textColor = muted ? new Color(0.76f, 0.74f, 0.72f) : new Color(0.14f, 0.24f, 0.20f);
+            mapNodeStyle.normal.textColor = Color.white;
 
-            var darkBody = new GUIStyle(smallStyle) { fontSize = 12 };
-            darkBody.normal.textColor = sketchGreyedOut ? new Color(0.72f, 0.72f, 0.72f) : new Color(0.14f, 0.24f, 0.20f);
+            GUI.Label(new Rect(card.x + 10, card.y + 6, card.width - 20, 18), "RAVINE PATROL SKETCH  (LOOKOUT)", mapTitleStyle);
 
-            GUI.Label(new Rect(card.x + 10, card.y + 8, card.width - 20, 20), "PATROL SKETCH (LOOKOUT RAIL)", darkTitle);
+            // Top-down sketched mini-map region
+            Rect map = new Rect(card.x + 10, card.y + 26, card.width - 20, 114);
+            DrawRect(map, muted ? new Color(0.16f, 0.17f, 0.17f, 0.92f) : new Color(0.82f, 0.79f, 0.70f, 0.95f));
 
-            // Ink only the leg actually observed. The direction marker falls at its destination.
-            float[] marks = { 51, 140, 229 };
-            int from = sketchArrowLabel.StartsWith("C (") ? 2 : sketchArrowLabel.StartsWith("B (") ? 1 : -1;
-            if(from > 0) {
-                Color ink=sketchGreyedOut?Color.gray:new Color(.16f,.36f,.26f);
-                DrawRect(new Rect(card.x+marks[from-1], card.y+67, marks[from]-marks[from-1], 2),ink);
-                DrawRect(new Rect(card.x+marks[from-1], card.y+63, 4, 8),ink);
+            // River ravine band (X = 81..94)
+            Vector2 rivTL = WorldToPatrolMap(map, new Vector3(81f, 0, 79f));
+            Vector2 rivBR = WorldToPatrolMap(map, new Vector3(94f, 0, 57f));
+            DrawRect(new Rect(rivTL.x, map.y, rivBR.x - rivTL.x, map.height), new Color(0.24f, 0.38f, 0.44f, 0.45f));
+
+            // Timber bridge span (X = 79..96, Z = 68)
+            Vector2 brL = WorldToPatrolMap(map, new Vector3(79f, 0, 68f));
+            Vector2 brR = WorldToPatrolMap(map, new Vector3(96f, 0, 68f));
+            DrawLine(brL, brR, 6f, new Color(0.35f, 0.25f, 0.16f, 0.85f));
+
+            // Cable Shed footprint (102, 70.5)
+            Vector2 shedPos = WorldToPatrolMap(map, new Vector3(102f, 0, 70.5f));
+            DrawRect(new Rect(shedPos.x - 10, shedPos.y - 8, 20, 16), new Color(0.28f, 0.30f, 0.28f, 0.75f));
+
+            // Lookout shelter icon (73, 68)
+            Vector2 lookPos = WorldToPatrolMap(map, new Vector3(73.5f, 0, 68f));
+            DrawRect(new Rect(lookPos.x - 7, lookPos.y - 7, 14, 14), new Color(0.18f, 0.44f, 0.34f, 0.92f));
+            GUI.Label(new Rect(lookPos.x - 7, lookPos.y - 7, 14, 14), "L", mapNodeStyle);
+
+            // Patrol waypoints (0:C Fence, 1:B Shed, 2:A Under Bridge, 3:South Bank, 4:East Loop)
+            Vector3[] wps = stalker != null && stalker.BridgePatrolPoints != null && stalker.BridgePatrolPoints.Length >= 5
+                ? stalker.BridgePatrolPoints
+                : new[] {
+                    new Vector3(104, 4, 76), new Vector3(96, 4, 74), new Vector3(95, 3, 63),
+                    new Vector3(97, 3.2f, 59), new Vector3(104, 4, 61)
+                };
+
+            // Draw faint baseline track + inked observed legs with freshness fade!
+            for (int leg = 0; leg < 5; leg++)
+            {
+                int prevIdx = (leg + 4) % 5;
+                Vector2 p0 = WorldToPatrolMap(map, wps[prevIdx]);
+                Vector2 p1 = WorldToPatrolMap(map, wps[leg]);
+                DrawLine(p0, p1, 1.5f, new Color(0.22f, 0.25f, 0.22f, 0.22f));
+
+                float fresh = legFreshness[leg];
+                if (fresh > 0.02f)
+                {
+                    Color ink = muted
+                        ? new Color(0.60f, 0.60f, 0.60f, fresh * 0.65f)
+                        : new Color(0.10f, 0.38f, 0.25f, Mathf.Clamp01(fresh));
+                    DrawLine(p0, p1, leg == lastObservedLegIndex ? 3.2f : 2.4f, ink);
+                    // Arrowhead tick near destination
+                    Vector2 dir = (p1 - p0).normalized;
+                    Vector2 perp = new Vector2(-dir.y, dir.x);
+                    Vector2 tip = Vector2.Lerp(p0, p1, 0.78f);
+                    DrawLine(tip, tip - dir * 6f + perp * 4f, 2f, ink);
+                    DrawLine(tip, tip - dir * 6f - perp * 4f, 2f, ink);
+                }
             }
-            DrawLandmarkBox(new Rect(card.x + 12, card.y + 34, 78, 30), "A: Beam", sketchHasPauseDot);
-            DrawLandmarkBox(new Rect(card.x + 101, card.y + 34, 78, 30), "B: Shed", false);
-            DrawLandmarkBox(new Rect(card.x + 190, card.y + 34, 78, 30), "C: Fence", false);
 
-            GUI.Label(new Rect(card.x + 12, card.y + 72, card.width - 24, 34),
-                sketchGreyedOut ? "Stalker off patrol — sketch paused." : "Observed: " + sketchArrowLabel, darkBody);
+            // Landmark pins A, B, C
+            DrawMapPin(WorldToPatrolMap(map, wps[2]), "A", new Color(0.18f, 0.26f, 0.24f, 0.95f));
+            DrawMapPin(WorldToPatrolMap(map, wps[1]), "B", new Color(0.18f, 0.26f, 0.24f, 0.95f));
+            DrawMapPin(WorldToPatrolMap(map, wps[0]), "C", new Color(0.18f, 0.26f, 0.24f, 0.95f));
+
+            // Pulsing under-bridge pause warning marker at A!
+            if (sketchHasPauseDot)
+            {
+                Vector2 aPos = WorldToPatrolMap(map, wps[2]);
+                float pulse = 0.65f + 0.35f * Mathf.Sin(Time.unscaledTime * 5f);
+                DrawRect(new Rect(aPos.x - 10, aPos.y - 10, 20, 20), new Color(0.95f, 0.28f, 0.14f, pauseMarkerFreshness * pulse * 0.55f));
+                DrawRect(new Rect(aPos.x + 5, aPos.y - 9, 7, 7), new Color(0.98f, 0.30f, 0.14f, pauseMarkerFreshness));
+            }
+
+            string statusLine = sketchOffPatrol
+                ? "Stalker off patrol — alert!"
+                : (sketchSightLost
+                    ? "Sight lost — observation fading (" + sketchArrowLabel + ")"
+                    : "Observed: " + sketchArrowLabel);
+            GUI.Label(new Rect(card.x + 10, card.y + 143, card.width - 20, 28), statusLine, mapBodyStyle);
+            if (sketchHasPauseDot)
+            {
+                GUI.Label(new Rect(card.x + 10, card.y + 169, card.width - 20, 16), "● Checks under bridge (A)", mapBodyStyle);
+            }
 
             if (holding)
             {
-                DrawRect(new Rect(card.x + 12, card.y + 114, card.width - 24, 14), new Color(0.2f, 0.25f, 0.22f, 0.5f));
-                DrawRect(new Rect(card.x + 14, card.y + 116, (card.width - 28) * Mathf.Clamp01(sketchFillProgress), 10),
+                DrawRect(new Rect(card.x + 10, card.y + 186, card.width - 20, 12), new Color(0.2f, 0.25f, 0.22f, 0.45f));
+                DrawRect(new Rect(card.x + 12, card.y + 188, (card.width - 24) * Mathf.Clamp01(sketchFillProgress), 8),
                     new Color(0.14f, 0.45f, 0.34f, 0.95f));
             }
         }
 
-        private void DrawLandmarkBox(Rect r, string label, bool showPauseDot)
+        private void DrawMapPin(Vector2 pos, string code, Color bg)
         {
-            DrawRect(r, new Color(0.14f, 0.24f, 0.21f, 0.88f));
-            GUI.Label(new Rect(r.x + 6, r.y + 6, r.width - 12, 18), label, smallStyle);
-            if (showPauseDot)
-            {
-                DrawRect(new Rect(r.xMax - 12, r.y + 4, 8, 8), new Color(0.95f, 0.35f, 0.18f, 1f));
-            }
+            DrawRect(new Rect(pos.x - 7, pos.y - 7, 14, 14), bg);
+            GUI.Label(new Rect(pos.x - 7, pos.y - 7, 14, 14), code, mapNodeStyle);
         }
 
         private void DrawNotePanel()
@@ -598,7 +775,6 @@ namespace FWF.RoadBack
             GUI.Label(new Rect(r.x + 20, r.y + 16, r.width - 40, 28), "STATION THREE — EMERGENCY RADIO", titleStyle);
             GUI.Label(new Rect(r.x + 20, r.y + 44, r.width - 40, 22), "Channel Card: Rescue crew responds on the steady two-note double pulse.", smallStyle);
 
-            // Channel selector buttons A / B / C
             string[] names = { "Channel A", "Channel B", "Channel C" };
             for (int i = 0; i < 3; i++)
             {
@@ -611,7 +787,6 @@ namespace FWF.RoadBack
                 }
             }
 
-            // Signal needle strip + double pulse indicator lamp
             Rect strip = new Rect(r.x + 24, r.y + 136, r.width - 110, 36);
             DrawRect(strip, new Color(0.04f, 0.06f, 0.06f, 1f));
             float needleNorm = activeRadioDesk.GetNeedleLevel();
@@ -622,12 +797,10 @@ namespace FWF.RoadBack
             DrawRect(new Rect(r.xMax - 72, r.y + 136, 48, 36), lampLit ? new Color(0.24f, 0.92f, 0.45f, 1f) : new Color(0.16f, 0.22f, 0.18f, 1f));
             GUI.Label(new Rect(r.xMax - 70, r.y + 174, 52, 18), "PULSE", smallStyle);
 
-            // Signal caption & status
             DrawRect(new Rect(r.x + 24, r.y + 196, r.width - 48, 72), new Color(0.14f, 0.19f, 0.18f, 0.95f));
             GUI.Label(new Rect(r.x + 34, r.y + 204, r.width - 68, 26), activeRadioDesk.GetChannelCaption(), bodyStyle);
             GUI.Label(new Rect(r.x + 34, r.y + 234, r.width - 68, 28), activeRadioDesk.StatusMessage, smallStyle);
 
-            // Transmit & Close buttons
             if (GUI.Button(new Rect(r.x + 24, r.yMax - 54, 230, 36), "Send SOS [E]", buttonStyle))
             {
                 activeRadioDesk.TransmitCurrentChannel();
@@ -690,7 +863,7 @@ namespace FWF.RoadBack
         {
             if (!state.ShowStalkerDebug) return;
 
-            Rect r = new Rect(16, 114, 340, 152);
+            Rect r = new Rect(16, 134, 340, 152);
             DrawRect(r, new Color(0.05f, 0.05f, 0.08f, 0.84f));
             string pPos = player != null ? player.transform.position.ToString("F1") : "n/a";
             string sInfo = stalker != null ? stalker.GetDebugSummary() : "Stalker not found";
