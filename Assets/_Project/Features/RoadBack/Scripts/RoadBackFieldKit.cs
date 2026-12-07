@@ -109,6 +109,7 @@ namespace FWF.RoadBack
         float ringCooldown;
         CharacterController motor;
         RoadBackPlayerController driver;
+        RoadBackPhoneMap phoneMap;
         StalkerController stalker;
         bool stalkerSearched;
         AudioSource handsetAudio;
@@ -142,6 +143,7 @@ namespace FWF.RoadBack
         {
             motor = GetComponent<CharacterController>();
             driver = GetComponent<RoadBackPlayerController>();
+            phoneMap = GetComponent<RoadBackPhoneMap>();
             stalker = StalkerController.FindMain();
             stalkerSearched = true;
 
@@ -413,6 +415,7 @@ namespace FWF.RoadBack
             }
             if (Climbing) return !State.IsPaused;
             if (State.IsPaused || State.IsInModalPanel || State.IsTransitioning || State.EndingPlayed || State.IsInStartFlow) return false;
+            if (kb != null && kb.mKey.wasPressedThisFrame && phoneMap) phoneMap.Toggle();
             if (!IsThreatActive && kb != null && kb.tabKey.wasPressedThisFrame)
             {
                 inventory = true;

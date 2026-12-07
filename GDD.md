@@ -90,7 +90,7 @@ power the tower. 8. Climb, light the beacon; a second voice says come down. 9. S
 | Walkie-talkie | Voice lines (text) at each story step; `VoiceLines.cs` |
 
 ## 6. Controls
-WASD move · mouse look · Shift sprint · C/Ctrl crouch · Space hop · E use · hold Q sketch · J journal · Esc pause.
+WASD move · mouse look · Shift sprint · C/Ctrl crouch · Space hop · E use · hold Q sketch · J journal · M phone map · Esc pause.
 Keyboard and mouse only.
 
 ## 8. Level
@@ -140,9 +140,12 @@ Windows build on a clean PC · full run to the ending and into loop 2 · 5-minut
 | D-018 | 11-29 | Official pack is complete as supplied; no questions to the organizers | the four linked assets are in the repo | approved |
 | D-019 | 11-29 | Keep and use `ModularFirstPersonController` for the player | team choice; risk recorded in §0.3 and §17 | approved |
 | D-020 | 12-07 | Ship "The Road Back" (time-loop story) instead of the island build | it has a playable route; 2 days left | approved |
+| D-021 | 12-08 | M raises a left-hand phone with a heading-up map: paths, five place names, player as a blue dot; no objective marker | orientation without pointing the way | approved |
 
 ### The Road Back playable branch — forestry yard and handset
 
 The driver starts beside the stationary wreck with an inspection torch. At the washout the driver turns around and walks back. The forestry spur leads to a chained yard gate. Inspect the lock, find the recessed maintenance ladder, climb, and drop inside. The empty battery bay holds a receiving handset. The driver carries the fuse and cable through the culvert, lookout and station, then sends the SOS from the powered dispatch desk and meets rescue at Checkpoint 3.
 
 Tab opens the field kit. Click a tool to equip it and use the primary button to operate it. Pickup, fuse recovery, cable recovery and the west-door latch queue four silent, captioned calls from the player's own voice. The handset keeps its transcript through checkpoint retries. The rescue operator responds on the dispatch set. The Road Back Windows build has its own entry under Tools > FWF > Build.
+
+M raises or lowers the phone in the left hand. The map shows only on its screen: walkable paths, the names Wreck, Camp, Lookout, Cable shed and Station, and the player as a centred blue dot, turned to face the way the player is looking. It is put away while a menu or panel is open and while climbing.
