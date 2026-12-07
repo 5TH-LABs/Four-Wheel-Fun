@@ -1,0 +1,165 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="RoadBackUI.uss" />
+    <ui:VisualElement name="root" class="root" picking-mode="Ignore">
+
+        <!-- In-game HUD -->
+        <ui:VisualElement name="hud" class="layer" picking-mode="Ignore">
+            <ui:VisualElement class="card objective">
+                <ui:Label text="OBJECTIVE" class="eyebrow" />
+                <ui:Label name="objective-text" class="body" />
+                <ui:VisualElement class="row">
+                    <ui:Label name="fuse-badge" class="badge" />
+                    <ui:Label name="cable-badge" class="badge" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Label name="rain-badge" class="badge rain" />
+            <ui:VisualElement name="crosshair" class="crosshair" />
+            <ui:VisualElement class="center-band toast-band" picking-mode="Ignore">
+                <ui:Label name="toast" class="pill" />
+            </ui:VisualElement>
+            <ui:VisualElement class="center-band prompt-band" picking-mode="Ignore">
+                <ui:Label name="prompt" class="pill prompt" />
+            </ui:VisualElement>
+            <ui:VisualElement class="bottom-left">
+                <ui:Label name="posture" class="badge" />
+                <ui:VisualElement name="stamina">
+                    <ui:Label text="STAMINA" class="eyebrow" />
+                    <ui:VisualElement class="bar"><ui:VisualElement name="stamina-fill" class="bar-fill" /></ui:VisualElement>
+                </ui:VisualElement>
+                <ui:Label text="J: Journal  |  Esc: Pause" class="hint" />
+            </ui:VisualElement>
+            <ui:VisualElement class="center-band caption-band" picking-mode="Ignore">
+                <ui:VisualElement name="captions" class="captions" />
+            </ui:VisualElement>
+            <ui:VisualElement name="sketch" class="card sketch">
+                <ui:Label text="PATROL SKETCH" class="eyebrow" />
+                <ui:VisualElement class="row">
+                    <ui:Label name="sketch-a" text="A: Beam" class="landmark" />
+                    <ui:Label text="B: Shed" class="landmark" />
+                    <ui:Label text="C: Fence" class="landmark" />
+                </ui:VisualElement>
+                <ui:Label name="sketch-text" class="body" />
+                <ui:VisualElement name="sketch-bar" class="bar"><ui:VisualElement name="sketch-fill" class="bar-fill" /></ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Label name="debug" class="card debug" />
+        </ui:VisualElement>
+
+        <!-- Note -->
+        <ui:VisualElement name="note" class="screen dim">
+            <ui:VisualElement class="panel wide">
+                <ui:Label name="note-title" class="heading" />
+                <ui:VisualElement class="row">
+                    <ui:Label name="note-left" class="body column" />
+                    <ui:Label name="note-right" class="body column" />
+                </ui:VisualElement>
+                <ui:Button name="note-close" text="Close  [E / Esc]" class="button" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Radio tuning -->
+        <ui:VisualElement name="radio" class="screen dim">
+            <ui:VisualElement class="panel wide">
+                <ui:Label text="STATION THREE: EMERGENCY RADIO" class="heading" />
+                <ui:Label text="Channel card: rescue answers on the steady two-note double pulse." class="body" />
+                <ui:VisualElement class="row">
+                    <ui:Button name="channel-0" text="Channel A" class="button channel" />
+                    <ui:Button name="channel-1" text="Channel B" class="button channel" />
+                    <ui:Button name="channel-2" text="Channel C" class="button channel" />
+                </ui:VisualElement>
+                <ui:VisualElement class="row">
+                    <ui:VisualElement class="dial"><ui:VisualElement name="needle" class="needle" /></ui:VisualElement>
+                    <ui:Label name="lamp" class="lamp" />
+                </ui:VisualElement>
+                <ui:Label name="radio-caption" class="body" />
+                <ui:Label name="radio-status" class="eyebrow" />
+                <ui:VisualElement class="row">
+                    <ui:Button name="radio-send" text="Send SOS  [E]" class="button primary" />
+                    <ui:Button name="radio-close" text="Close  [Esc]" class="button" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Journal -->
+        <ui:VisualElement name="journal" class="screen dim">
+            <ui:VisualElement class="panel wide">
+                <ui:Label text="JOURNAL" class="heading" />
+                <ui:ScrollView name="journal-list" class="journal-list" />
+                <ui:Button name="journal-close" text="Close  [J / Esc]" class="button" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Pause -->
+        <ui:VisualElement name="pause" class="screen dim">
+            <ui:VisualElement class="panel">
+                <ui:Label text="PAUSED" class="heading" />
+                <ui:Button name="resume" text="Resume" class="button primary" />
+                <ui:Button name="pause-controls" text="Controls" class="button" />
+                <ui:Button name="pause-settings" text="Settings" class="button" />
+                <ui:Button name="restart" text="Restart run" class="button" />
+                <ui:Button name="to-title" text="Back to title" class="button" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Safety notice (first launch) -->
+        <ui:VisualElement name="safety" class="screen solid">
+            <ui:VisualElement class="panel wide">
+                <ui:Label text="BEFORE YOU PLAY" class="heading" />
+                <ui:Label text="This game has darkness, sudden sounds and a moment where the view shakes and blurs. You can turn camera shake and blur off in Settings with Reduce effects. Captions are on by default." class="body" />
+                <ui:Button name="safety-ok" text="Continue" class="button primary" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Title -->
+        <ui:VisualElement name="title" class="screen title-screen">
+            <ui:VisualElement class="title-column">
+                <ui:Label text="LAST SIGNAL" class="eyebrow" />
+                <ui:Label text="THE ROAD BACK" class="game-title" />
+                <ui:Button name="play" text="Play" class="button primary" />
+                <ui:Button name="title-controls" text="Controls" class="button" />
+                <ui:Button name="title-settings" text="Settings" class="button" />
+                <ui:Button name="title-credits" text="Credits" class="button" />
+                <ui:Button name="quit" text="Quit" class="button" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Controls / Settings / Credits, opened from title or pause -->
+        <ui:VisualElement name="controls" class="screen dim">
+            <ui:VisualElement class="panel">
+                <ui:Label text="CONTROLS" class="heading" />
+                <ui:Label text="WASD  Move&#10;Mouse  Look&#10;Shift  Sprint&#10;C / Ctrl  Crouch&#10;Space  Hop a low log&#10;E  Use / read / transmit&#10;Q (hold)  Sketch at the lookout&#10;J  Journal&#10;Esc  Pause / close" class="body" />
+                <ui:Button name="controls-back" text="Back" class="button" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="settings" class="screen dim">
+            <ui:VisualElement class="panel">
+                <ui:Label text="SETTINGS" class="heading" />
+                <ui:Slider name="volume" label="Volume" low-value="0" high-value="1" class="slider" />
+                <ui:Slider name="sensitivity" label="Mouse sensitivity" low-value="0.04" high-value="0.5" class="slider" />
+                <ui:Toggle name="captions-toggle" label="Captions" class="toggle" />
+                <ui:Toggle name="effects-toggle" label="Reduce effects" class="toggle" />
+                <ui:Button name="settings-back" text="Back" class="button" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="credits" class="screen dim">
+            <ui:VisualElement class="panel">
+                <ui:Label text="CREDITS" class="heading" />
+                <ui:Label text="Tharindu, Thumidu, Raheema, Bavindu&#10;&#10;Official GAMORA asset pack&#10;Poly Haven (CC0)&#10;Unity Asset Store packs, listed in docs/ASSETS.md&#10;Made with AI assistance, disclosed in our document" class="body" />
+                <ui:Button name="credits-back" text="Back" class="button" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Fade / caught -->
+        <ui:VisualElement name="fade" class="screen fade" picking-mode="Ignore">
+            <ui:Label name="fade-text" class="fade-text" />
+        </ui:VisualElement>
+
+        <!-- Ending -->
+        <ui:VisualElement name="ending" class="screen solid">
+            <ui:VisualElement class="panel wide">
+                <ui:Label name="ending-title" class="heading" />
+                <ui:Label name="ending-body" class="body" />
+                <ui:Button name="ending-again" text="Replay" class="button primary" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
