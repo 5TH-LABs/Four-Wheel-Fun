@@ -647,8 +647,8 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.IsNotNull(anim.runtimeAnimatorController, "Stalker Animator must have AC_StalkerButcher assigned.");
             Assert.IsFalse(anim.applyRootMotion, "NavMeshAgent drives Stalker movement; root motion must be off.");
 
-            // Let patrol accelerate for ~0.4s and confirm Animator receives Speed > 0.15
-            for (int i = 0; i < 20; i++) yield return null;
+            // Let patrol accelerate for 0.6 s of game time (frame counts run too fast in batch mode)
+            yield return new WaitForSeconds(0.6f);
             Assert.Greater(anim.GetFloat("Speed"), 0.15f, "Patrolling Stalker should drive Animator Speed > 0.15.");
 
             // Pause freezes Animator cleanly and unpause restores speed = 1
