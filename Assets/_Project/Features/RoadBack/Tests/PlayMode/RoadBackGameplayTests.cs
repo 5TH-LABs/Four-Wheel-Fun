@@ -20,6 +20,7 @@ namespace FWF.RoadBack.Tests.PlayMode
         private IEnumerator LoadGrayboxScene()
         {
 #if UNITY_EDITOR
+            RoadBackHUD.SkipFrontEnd = true;
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
             for (int i = 0; i < 6; i++) yield return null;
 #else

@@ -4,6 +4,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
 
 namespace FWF.RoadBack.EditorTools
 {
@@ -32,6 +33,7 @@ namespace FWF.RoadBack.EditorTools
             if (old != null) UnityEngine.Object.DestroyImmediate(old);
             var root = new GameObject(RootName).transform;
 
+            EnsurePanelSettings();
             ShapeCoast();
             BuildSea(root);
             PlaceOfficialAssets(root);
@@ -39,6 +41,19 @@ namespace FWF.RoadBack.EditorTools
             EditorSceneManager.MarkSceneDirty(scene);
             if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Scene save failed.");
             AssetDatabase.SaveAssets();
+        }
+
+        // The UI Toolkit panel the HUD loads from Resources. Created once, then hand-editable.
+        static void EnsurePanelSettings()
+        {
+            const string folder = "Assets/_Project/Features/RoadBack/UI/Resources/";
+            if (AssetDatabase.LoadAssetAtPath<PanelSettings>(folder + "RoadBackPanel.asset") != null) return;
+            var panel = ScriptableObject.CreateInstance<PanelSettings>();
+            panel.themeStyleSheet = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(folder + "RoadBackTheme.tss");
+            panel.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+            panel.referenceResolution = new Vector2Int(1920, 1080);
+            panel.match = 0.5f;
+            AssetDatabase.CreateAsset(panel, folder + "RoadBackPanel.asset");
         }
 
         // Lower the outer edge of the terrain below sea level. Using Min makes re-running harmless.

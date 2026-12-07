@@ -1,0 +1,74 @@
+/* Draft look. Palette from the GDD: ash sea, dead wood, signal amber, static cyan.
+   Sizes are in 1920x1080 reference pixels; keep text at 18px or more. */
+:root {
+    --ink: rgb(235, 232, 222);
+    --muted: rgb(160, 172, 174);
+    --panel: rgba(14, 24, 29, 0.94);
+    --card: rgba(14, 24, 29, 0.78);
+    --amber: rgb(255, 159, 28);
+    --cyan: rgb(111, 211, 214);
+    --wood: rgb(74, 64, 56);
+}
+
+.root { flex-grow: 1; color: var(--ink); font-size: 22px; }
+.layer, .screen { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.screen { align-items: center; justify-content: center; }
+.dim { background-color: rgba(0, 0, 0, 0.6); }
+.solid { background-color: rgb(8, 13, 16); }
+
+Label { white-space: normal; color: var(--ink); margin: 0; padding: 0; }
+.eyebrow { font-size: 18px; color: var(--amber); -unity-font-style: bold; letter-spacing: 3px; margin-bottom: 6px; }
+.heading { font-size: 34px; -unity-font-style: bold; margin-bottom: 20px; }
+.body { font-size: 22px; margin-bottom: 14px; }
+.hint { font-size: 18px; color: var(--muted); margin-top: 12px; }
+.row { flex-direction: row; align-items: center; flex-wrap: wrap; }
+
+.card { position: absolute; background-color: var(--card); padding: 18px 22px; border-left-width: 4px; border-left-color: var(--amber); }
+.panel { width: 620px; max-height: 92%; background-color: var(--panel); padding: 36px 44px; border-top-width: 4px; border-top-color: var(--amber); }
+.wide { width: 1000px; }
+.column { flex-grow: 1; flex-basis: 0; margin-right: 24px; }
+
+.button { height: 56px; font-size: 22px; margin: 6px 12px 6px 0; padding: 0 28px; color: var(--ink);
+    background-color: var(--wood); border-width: 2px; border-color: rgba(0, 0, 0, 0); border-radius: 2px; }
+.button:hover, .button:focus { border-color: var(--amber); }
+.primary { background-color: var(--amber); color: rgb(20, 16, 10); -unity-font-style: bold; }
+.primary:hover, .primary:focus { border-color: var(--ink); }
+.selected { border-color: var(--cyan); -unity-font-style: bold; }
+
+.badge { background-color: rgba(74, 64, 56, 0.9); padding: 5px 12px; margin-right: 10px; font-size: 18px; }
+.objective { left: 32px; top: 32px; width: 520px; }
+.rain { position: absolute; right: 32px; top: 32px; }
+.crosshair { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin-left: -3px; margin-top: -3px; background-color: var(--ink); border-radius: 3px; }
+.center-band { position: absolute; left: 0; right: 0; align-items: center; }
+.toast-band { top: 34%; }
+.prompt-band { top: 56%; }
+.caption-band { bottom: 40px; }
+.pill { background-color: var(--card); padding: 10px 24px; max-width: 900px; -unity-text-align: middle-center; }
+.prompt { -unity-font-style: bold; }
+.captions { max-width: 900px; align-items: center; }
+.caption { background-color: var(--card); padding: 4px 16px; font-size: 20px; color: rgb(255, 238, 196); }
+.bottom-left { position: absolute; left: 32px; bottom: 32px; align-items: flex-start; }
+.bar { width: 280px; height: 14px; background-color: rgba(0, 0, 0, 0.6); padding: 2px; }
+.bar-fill { height: 100%; background-color: var(--amber); }
+
+.sketch { right: 32px; top: 90px; width: 440px; }
+.landmark { background-color: var(--wood); padding: 8px 12px; margin: 0 8px 10px 0; font-size: 18px; }
+.debug { left: 32px; top: 210px; font-size: 18px; }
+
+.channel { width: 280px; }
+.dial { width: 700px; height: 54px; background-color: rgb(4, 8, 10); margin: 16px 20px 16px 0; }
+.needle { position: absolute; top: 6px; bottom: 6px; width: 8px; background-color: var(--amber); }
+.lamp { width: 180px; height: 54px; -unity-text-align: middle-center; background-color: rgb(30, 42, 40); font-size: 20px; }
+.lamp-on { background-color: var(--cyan); color: rgb(8, 20, 20); -unity-font-style: bold; }
+
+.journal-list { height: 520px; margin-bottom: 16px; }
+
+.title-screen { background-color: rgba(8, 13, 16, 0.72); align-items: flex-start; }
+.title-column { margin-left: 140px; width: 420px; align-items: stretch; }
+.game-title { font-size: 76px; -unity-font-style: bold; margin-bottom: 36px; width: 900px; }
+
+.slider, .toggle { margin-bottom: 18px; font-size: 22px; }
+.slider > Label, .toggle > Label { min-width: 240px; color: var(--ink); }
+
+.fade { background-color: black; }
+.fade-text { font-size: 30px; -unity-text-align: middle-center; max-width: 1100px; }

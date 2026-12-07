@@ -2,65 +2,123 @@ using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
 
 namespace FWF.RoadBack
 {
     /// <summary>
-    /// Lightweight, WebGL-safe runtime HUD and modal panels:
-    /// Objective, Fuse/Cable badges, crosshair + single E prompt, stamina bar,
-    /// directional captions, Lookout patrol sketch overlay, Note reader (with side-by-side reveal),
-    /// 3-channel Radio Tuning panel, Pause & Accessibility menu, Fade/Capture/Ending screens, and F3 Debug info.
+    /// All Road Back screens (UI Toolkit). Layout: UI/Resources/RoadBackUI.uxml, look: RoadBackUI.uss.
+    /// Gameplay scripts only call the public methods; the screens read the rest from RoadBackState.
     /// </summary>
     public class RoadBackHUD : MonoBehaviour
     {
+        /// <summary>Set after Play (so Restart goes straight to the game) and by tests.</summary>
+        public static bool SkipFrontEnd { get; set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => SkipFrontEnd = false;
+
         private RoadBackPlayerController player;
         private RainCycleController rain;
         private StalkerController stalker;
 
-        // Fade state
+        private VisualElement root;
+        private VisualElement hud, note, radio, journal, pause, safety, title, controls, settings, credits, fade, ending;
+        private VisualElement crosshair, stamina, staminaFill, sketch, sketchBar, sketchFill, captions, needle;
+        private Label objective, fuseBadge, cableBadge, rainBadge, toast, prompt, posture, sketchA, sketchText, debug,
+            noteTitle, noteLeft, noteRight, lamp, radioCaption, radioStatus, fadeText, endingTitle, endingBody;
+        private readonly Label[] captionLabels = new Label[4];
+        private readonly Button[] channelButtons = new Button[3];
+
         private float fadeAlpha;
         private string fadeMessage;
         private bool showEndingOverlay;
-        private bool showControlsInPause;
-
-        // Note modal
-        private bool noteOpen;
-        private string noteTitle;
-        private string noteLeftColumn;
-        private string noteRightColumn;
+        private bool noteOpen, radioOpen, journalOpen;
+        private int openedFrame = -1;
         private Action onNoteClosed;
-
-        // Radio modal
-        private bool radioOpen;
         private RadioDeskInteractable activeRadioDesk;
+        private VisualElement subScreen; // controls, settings or credits
 
-        // Patrol sketch HUD state
         private float sketchVisibleTimer;
         private float sketchFillProgress;
         private string sketchArrowLabel = "No leg observed yet";
         private bool sketchHasPauseDot;
         private bool sketchGreyedOut;
 
-        // Temporary toast banner
         private string toastText;
         private float toastTimer;
 
-        // Cached GUI styles
-        private Texture2D whiteTex;
-        private GUIStyle boxStyle;
-        private GUIStyle titleStyle;
-        private GUIStyle bodyStyle;
-        private GUIStyle promptStyle;
-        private GUIStyle captionStyle;
-        private GUIStyle smallStyle;
-        private GUIStyle buttonStyle;
-        private bool stylesBuilt;
+        public bool FrontEndOpen { get; private set; }
+        public VisualElement Root => root;
 
         private void Awake()
         {
-            whiteTex = new Texture2D(1, 1);
-            whiteTex.SetPixel(0, 0, Color.white);
-            whiteTex.Apply();
+            var document = gameObject.GetComponent<UIDocument>();
+            if (document == null) document = gameObject.AddComponent<UIDocument>();
+            document.panelSettings = Resources.Load<PanelSettings>("RoadBackPanel");
+            document.visualTreeAsset = Resources.Load<VisualTreeAsset>("RoadBackUI");
+            root = document.rootVisualElement;
+            root.style.flexGrow = 1f;
+            Bind();
+        }
+
+        private void Bind()
+        {
+            hud = root.Q("hud"); note = root.Q("note"); radio = root.Q("radio"); journal = root.Q("journal");
+            pause = root.Q("pause"); safety = root.Q("safety"); title = root.Q("title"); controls = root.Q("controls");
+            settings = root.Q("settings"); credits = root.Q("credits"); fade = root.Q("fade"); ending = root.Q("ending");
+            crosshair = root.Q("crosshair"); stamina = root.Q("stamina"); staminaFill = root.Q("stamina-fill");
+            sketch = root.Q("sketch"); sketchBar = root.Q("sketch-bar"); sketchFill = root.Q("sketch-fill");
+            captions = root.Q("captions"); needle = root.Q("needle");
+
+            objective = root.Q<Label>("objective-text"); fuseBadge = root.Q<Label>("fuse-badge");
+            cableBadge = root.Q<Label>("cable-badge"); rainBadge = root.Q<Label>("rain-badge");
+            toast = root.Q<Label>("toast"); prompt = root.Q<Label>("prompt"); posture = root.Q<Label>("posture");
+            sketchA = root.Q<Label>("sketch-a"); sketchText = root.Q<Label>("sketch-text"); debug = root.Q<Label>("debug");
+            noteTitle = root.Q<Label>("note-title"); noteLeft = root.Q<Label>("note-left");
+            noteRight = root.Q<Label>("note-right"); lamp = root.Q<Label>("lamp");
+            radioCaption = root.Q<Label>("radio-caption"); radioStatus = root.Q<Label>("radio-status");
+            fadeText = root.Q<Label>("fade-text"); endingTitle = root.Q<Label>("ending-title");
+            endingBody = root.Q<Label>("ending-body");
+
+            for (int i = 0; i < captionLabels.Length; i++)
+            {
+                captionLabels[i] = new Label();
+                captionLabels[i].AddToClassList("caption");
+                captions.Add(captionLabels[i]);
+            }
+
+            for (int i = 0; i < channelButtons.Length; i++)
+            {
+                int channel = i;
+                channelButtons[i] = root.Q<Button>("channel-" + i);
+                channelButtons[i].clicked += () => activeRadioDesk?.SelectChannel(channel);
+            }
+
+            Click("note-close", CloseNotePanel);
+            Click("radio-send", () => activeRadioDesk?.TransmitCurrentChannel());
+            Click("radio-close", CloseRadioPanel);
+            Click("journal-close", CloseJournal);
+            Click("resume", () => RoadBackState.Instance?.SetPaused(false));
+            Click("pause-controls", () => OpenSub(controls));
+            Click("pause-settings", () => OpenSub(settings));
+            Click("restart", () => RoadBackState.Instance?.RestartRun());
+            Click("to-title", BackToTitle);
+            Click("safety-ok", () => { Show(safety, false); Show(title, true); Focus("play"); });
+            Click("play", StartGame);
+            Click("title-controls", () => OpenSub(controls));
+            Click("title-settings", () => OpenSub(settings));
+            Click("title-credits", () => OpenSub(credits));
+            Click("quit", Application.Quit);
+            Click("controls-back", CloseSub);
+            Click("settings-back", CloseSub);
+            Click("credits-back", CloseSub);
+            Click("ending-again", () => RoadBackState.Instance?.RestartRun());
+            Show(root.Q("quit"), Application.platform != RuntimePlatform.WebGLPlayer);
+
+            foreach (var screen in new[] { note, radio, journal, pause, safety, title, controls, settings, credits, fade, ending, sketch, debug })
+                Show(screen, false);
         }
 
         private void Start()
@@ -69,59 +127,82 @@ namespace FWF.RoadBack
             rain = FindAnyObjectByType<RainCycleController>();
             stalker = FindAnyObjectByType<StalkerController>();
 
-            if (RoadBackState.Instance != null)
+            var state = RoadBackState.Instance;
+            if (state != null)
             {
-                RoadBackState.Instance.CaptureTriggered += HandleCapture;
-                RoadBackState.Instance.EndingTriggered += HandleEnding;
+                state.CaptureTriggered += HandleCapture;
+                state.EndingTriggered += HandleEnding;
             }
+            RoadBackSettings.Apply(state);
+            BindSettings(state);
+
+            if (!SkipFrontEnd)
+            {
+                FrontEndOpen = true;
+                Time.timeScale = 0f;
+                state?.SetModalPanelOpen(true);
+                Show(safety, true);
+                Focus("safety-ok");
+            }
+        }
+
+        private void BindSettings(RoadBackState state)
+        {
+            var volume = root.Q<Slider>("volume");
+            var sensitivity = root.Q<Slider>("sensitivity");
+            var captionsToggle = root.Q<Toggle>("captions-toggle");
+            var effects = root.Q<Toggle>("effects-toggle");
+            volume.SetValueWithoutNotify(RoadBackSettings.Volume);
+            sensitivity.SetValueWithoutNotify(RoadBackSettings.Sensitivity);
+            captionsToggle.SetValueWithoutNotify(RoadBackSettings.Captions);
+            effects.SetValueWithoutNotify(RoadBackSettings.ReduceEffects);
+            volume.RegisterValueChangedCallback(e => RoadBackSettings.Volume = e.newValue);
+            sensitivity.RegisterValueChangedCallback(e => { RoadBackSettings.Sensitivity = e.newValue; RoadBackSettings.Apply(state); });
+            captionsToggle.RegisterValueChangedCallback(e => { RoadBackSettings.Captions = e.newValue; RoadBackSettings.Apply(state); });
+            effects.RegisterValueChangedCallback(e => { RoadBackSettings.ReduceEffects = e.newValue; RoadBackSettings.Apply(state); });
         }
 
         private void OnDestroy()
         {
-            if (RoadBackState.Instance != null)
+            var state = RoadBackState.Instance;
+            if (state != null)
             {
-                RoadBackState.Instance.CaptureTriggered -= HandleCapture;
-                RoadBackState.Instance.EndingTriggered -= HandleEnding;
+                state.CaptureTriggered -= HandleCapture;
+                state.EndingTriggered -= HandleEnding;
             }
-            if (whiteTex != null) Destroy(whiteTex);
         }
 
-        private void Update()
+        public void StartGame()
         {
-            if (sketchVisibleTimer > 0f && (player == null || !player.IsHoldingObserve))
-            {
-                sketchVisibleTimer -= Time.deltaTime;
-            }
+            SkipFrontEnd = true;
+            FrontEndOpen = false;
+            Show(safety, false);
+            Show(title, false);
+            Time.timeScale = 1f;
+            RoadBackState.Instance?.SetModalPanelOpen(false);
+        }
 
-            if (toastTimer > 0f)
-            {
-                toastTimer -= Time.unscaledDeltaTime;
-            }
+        private void BackToTitle()
+        {
+            SkipFrontEnd = false;
+            Time.timeScale = 1f;
+            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        }
 
-            var kb = Keyboard.current;
-            if (kb == null) return;
+        private void OpenSub(VisualElement screen)
+        {
+            subScreen = screen;
+            Show(screen, true);
+            Focus(screen.name + "-back");
+        }
 
-            if (noteOpen && kb.eKey.wasPressedThisFrame)
-            {
-                CloseNotePanel();
-                return;
-            }
-
-            if (radioOpen && activeRadioDesk != null)
-            {
-                if (kb.leftArrowKey.wasPressedThisFrame || kb.aKey.wasPressedThisFrame)
-                {
-                    activeRadioDesk.StepChannel(-1);
-                }
-                else if (kb.rightArrowKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame)
-                {
-                    activeRadioDesk.StepChannel(1);
-                }
-                else if (kb.eKey.wasPressedThisFrame)
-                {
-                    activeRadioDesk.TransmitCurrentChannel();
-                }
-            }
+        private void CloseSub()
+        {
+            if (subScreen == null) return;
+            Show(subScreen, false);
+            subScreen = null;
+            PlayerPrefs.Save();
+            Focus(FrontEndOpen ? "play" : "resume");
         }
 
         public void ShowToast(string message, float duration = 3.2f)
@@ -133,51 +214,81 @@ namespace FWF.RoadBack
         public void OpenNotePanel(string title, string leftBody, string rightBody = null, Action onClosed = null)
         {
             noteOpen = true;
-            noteTitle = title;
-            noteLeftColumn = leftBody;
-            noteRightColumn = rightBody;
+            openedFrame = Time.frameCount;
+            noteTitle.text = title;
+            noteLeft.text = leftBody;
+            noteRight.text = rightBody;
+            Show(noteRight, !string.IsNullOrEmpty(rightBody));
             onNoteClosed = onClosed;
-            if (RoadBackState.Instance != null) RoadBackState.Instance.SetModalPanelOpen(true);
+            Show(note, true);
+            RoadBackState.Instance?.SetModalPanelOpen(true);
+            Focus("note-close");
         }
 
         public void CloseNotePanel()
         {
             if (!noteOpen) return;
             noteOpen = false;
-            if (RoadBackState.Instance != null) RoadBackState.Instance.SetModalPanelOpen(false);
-            var cb = onNoteClosed;
+            Show(note, false);
+            RoadBackState.Instance?.SetModalPanelOpen(false);
+            var callback = onNoteClosed;
             onNoteClosed = null;
-            cb?.Invoke();
+            callback?.Invoke();
         }
 
         public void OpenRadioPanel(RadioDeskInteractable desk)
         {
             activeRadioDesk = desk;
             radioOpen = true;
-            if (RoadBackState.Instance != null) RoadBackState.Instance.SetModalPanelOpen(true);
+            openedFrame = Time.frameCount;
+            Show(radio, true);
+            RoadBackState.Instance?.SetModalPanelOpen(true);
         }
 
         public void CloseRadioPanel()
         {
             if (!radioOpen) return;
             radioOpen = false;
+            Show(radio, false);
             if (activeRadioDesk != null) activeRadioDesk.OnPanelClosed();
             activeRadioDesk = null;
-            if (RoadBackState.Instance != null) RoadBackState.Instance.SetModalPanelOpen(false);
+            RoadBackState.Instance?.SetModalPanelOpen(false);
         }
 
+        private void OpenJournal()
+        {
+            var state = RoadBackState.Instance;
+            if (state == null) return;
+            var list = root.Q<ScrollView>("journal-list");
+            list.Clear();
+            if (state.DiscoveredClues.Count == 0) list.Add(Line("Nothing written down yet.", "body"));
+            foreach (var clue in state.DiscoveredClues)
+            {
+                list.Add(Line(clue.Title, "eyebrow"));
+                list.Add(Line(clue.Body, "body"));
+            }
+            journalOpen = true;
+            Show(journal, true);
+            state.SetModalPanelOpen(true);
+            Focus("journal-close");
+        }
+
+        private void CloseJournal()
+        {
+            if (!journalOpen) return;
+            journalOpen = false;
+            Show(journal, false);
+            RoadBackState.Instance?.SetModalPanelOpen(false);
+        }
+
+        /// <summary>Called on Esc. True means Esc was used up and must not toggle pause.</summary>
         public bool TryCloseOpenPanel()
         {
-            if (noteOpen)
-            {
-                CloseNotePanel();
-                return true;
-            }
-            if (radioOpen)
-            {
-                CloseRadioPanel();
-                return true;
-            }
+            if (subScreen != null) { CloseSub(); return true; }
+            if (FrontEndOpen) return true;
+            if (noteOpen) { CloseNotePanel(); return true; }
+            if (radioOpen) { CloseRadioPanel(); return true; }
+            if (journalOpen) { CloseJournal(); return true; }
             return false;
         }
 
@@ -190,52 +301,147 @@ namespace FWF.RoadBack
             if (keepVisible) sketchVisibleTimer = 5.0f;
         }
 
+        private void Update()
+        {
+            if (sketchVisibleTimer > 0f && (player == null || !player.IsHoldingObserve)) sketchVisibleTimer -= Time.deltaTime;
+            if (toastTimer > 0f) toastTimer -= Time.unscaledDeltaTime;
+            HandleKeys();
+            Refresh();
+        }
+
+        private void HandleKeys()
+        {
+            var kb = Keyboard.current;
+            var state = RoadBackState.Instance;
+            if (kb == null || state == null || FrontEndOpen || Time.frameCount == openedFrame) return;
+
+            if (noteOpen)
+            {
+                if (kb.eKey.wasPressedThisFrame) CloseNotePanel();
+            }
+            else if (radioOpen && activeRadioDesk != null)
+            {
+                if (kb.leftArrowKey.wasPressedThisFrame || kb.aKey.wasPressedThisFrame) activeRadioDesk.StepChannel(-1);
+                else if (kb.rightArrowKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame) activeRadioDesk.StepChannel(1);
+                else if (kb.eKey.wasPressedThisFrame) activeRadioDesk.TransmitCurrentChannel();
+            }
+            else if (kb.jKey.wasPressedThisFrame || kb.tabKey.wasPressedThisFrame)
+            {
+                if (journalOpen) CloseJournal();
+                else if (!state.IsPaused && !state.IsInModalPanel && !state.IsTransitioning && !state.EndingPlayed) OpenJournal();
+            }
+        }
+
+        private void Refresh()
+        {
+            var state = RoadBackState.Instance;
+            if (state == null) return;
+
+            bool paused = state.IsPaused;
+            Show(pause, paused && subScreen == null);
+            if (!paused && !FrontEndOpen && subScreen != null) CloseSub();
+
+            Show(fade, fadeAlpha > 0.005f);
+            fade.style.opacity = fadeAlpha;
+            fadeText.text = fadeAlpha > 0.35f ? fadeMessage : null;
+            Show(ending, showEndingOverlay);
+
+            bool showHud = !FrontEndOpen && !showEndingOverlay && fadeAlpha < 0.95f;
+            Show(hud, showHud);
+            if (radioOpen && activeRadioDesk != null) RefreshRadio();
+            if (!showHud) return;
+
+            objective.text = state.CurrentObjective;
+            Badge(fuseBadge, state.FuseCollected, state.FuseInstalled ? "FUSE: INSTALLED" : "FUSE: CARRIED");
+            Badge(cableBadge, state.CableCollected, state.CableInstalled ? "CABLE: INSTALLED" : "CABLE: CARRIED");
+
+            Show(rainBadge, rain != null);
+            if (rain != null)
+                rainBadge.text = state.PermanentHeavyRain || rain.IsHeavyRainActive ? "HEAVY RAIN: steps masked" : "LIGHT RAIN: steps heard";
+
+            bool free = !paused && !state.IsInModalPanel && !state.IsTransitioning;
+            Show(crosshair, free);
+
+            string promptValue = null;
+            if (free && player != null && player.CurrentInteractTarget != null) promptValue = "[E]  " + player.CurrentInteractTarget.Prompt;
+            else if (free && player != null && player.ActiveLookoutZone != null) promptValue = "[Hold Q]  Sketch the patrol";
+            Badge(prompt, promptValue != null, promptValue);
+
+            bool lowClearance = player != null && player.ShowLowClearanceHint;
+            Badge(toast, free && (lowClearance || toastTimer > 0f), lowClearance ? "Low clearance" : toastText);
+
+            Show(stamina, player != null && player.ShowStaminaBar);
+            if (player != null) staminaFill.style.width = Length.Percent(player.StaminaNormalized * 100f);
+            Badge(posture, player != null && (player.IsCrouched || player.IsInTube),
+                player != null && player.IsInTube ? "CRAWLING" : "CROUCHED");
+
+            for (int i = 0; i < captionLabels.Length; i++)
+            {
+                bool used = state.SubtitlesEnabled && i < state.Captions.Count;
+                Badge(captionLabels[i], used, used ? state.Captions[i].Text : null);
+            }
+
+            bool sketchOpen = (player != null && player.IsHoldingObserve) || sketchVisibleTimer > 0f;
+            Show(sketch, sketchOpen);
+            if (sketchOpen)
+            {
+                sketchA.text = sketchHasPauseDot ? "A: Beam (pauses)" : "A: Beam";
+                sketchText.text = sketchGreyedOut ? "Off patrol, sketch paused." : "Observed: " + sketchArrowLabel;
+                Show(sketchBar, player != null && player.IsHoldingObserve);
+                sketchFill.style.width = Length.Percent(Mathf.Clamp01(sketchFillProgress) * 100f);
+            }
+
+            Show(debug, state.ShowStalkerDebug);
+            if (state.ShowStalkerDebug)
+                debug.text = $"F3 debug, F2 heavy rain\nCheckpoint: {state.ActiveCheckpoint}\n" +
+                             (stalker != null ? stalker.GetDebugSummary() : "No stalker");
+        }
+
+        private void RefreshRadio()
+        {
+            for (int i = 0; i < channelButtons.Length; i++)
+                channelButtons[i].EnableInClassList("selected", activeRadioDesk.SelectedChannel == i);
+            needle.style.left = Length.Percent(activeRadioDesk.GetNeedleLevel() * 96f);
+            bool lit = activeRadioDesk.IsSignalLampLit();
+            lamp.EnableInClassList("lamp-on", lit);
+            lamp.text = lit ? "PULSE" : "quiet";
+            radioCaption.text = activeRadioDesk.GetChannelCaption();
+            radioStatus.text = activeRadioDesk.StatusMessage;
+        }
+
         public void RunFadeTeleport(string message, float holdSeconds, Action midFadeAction)
         {
             StartCoroutine(FadeTeleportRoutine(message, holdSeconds, midFadeAction));
         }
 
+        private IEnumerator Fade(float from, float to, float seconds)
+        {
+            for (float t = 0f; t < seconds; t += Time.unscaledDeltaTime)
+            {
+                fadeAlpha = Mathf.Lerp(from, to, t / seconds);
+                yield return null;
+            }
+            fadeAlpha = to;
+        }
+
         private IEnumerator FadeTeleportRoutine(string message, float holdSeconds, Action midFadeAction)
         {
             var state = RoadBackState.Instance;
-            if (state != null) state.SetTransitioning(true);
+            state?.SetTransitioning(true);
             fadeMessage = message;
-
-            float t = 0f;
-            while (t < 0.35f)
-            {
-                t += Time.unscaledDeltaTime;
-                fadeAlpha = Mathf.Clamp01(t / 0.35f);
-                yield return null;
-            }
-            fadeAlpha = 1f;
-
+            yield return Fade(0f, 1f, 0.35f);
             midFadeAction?.Invoke();
-
-            float wait = 0f;
-            while (wait < holdSeconds)
-            {
-                wait += Time.unscaledDeltaTime;
-                yield return null;
-            }
-
-            t = 0f;
-            while (t < 0.45f)
-            {
-                t += Time.unscaledDeltaTime;
-                fadeAlpha = 1f - Mathf.Clamp01(t / 0.45f);
-                yield return null;
-            }
-
-            fadeAlpha = 0f;
+            yield return new WaitForSecondsRealtime(holdSeconds);
+            yield return Fade(1f, 0f, 0.45f);
             fadeMessage = null;
-            if (state != null) state.SetTransitioning(false);
+            state?.SetTransitioning(false);
         }
 
         private void HandleCapture(string reason)
         {
             CloseNotePanel();
             CloseRadioPanel();
+            CloseJournal();
             StartCoroutine(CaptureResetRoutine(reason));
         }
 
@@ -245,49 +451,25 @@ namespace FWF.RoadBack
             if (state == null) yield break;
 
             state.SetTransitioning(true);
-            fadeMessage = string.IsNullOrEmpty(reason) ? "Caught. Returning to last checkpoint..." : reason;
-
-            float t = 0f;
-            while (t < 0.35f)
-            {
-                t += Time.unscaledDeltaTime;
-                fadeAlpha = Mathf.Clamp01(t / 0.35f);
-                yield return null;
-            }
-            fadeAlpha = 1f;
-
+            fadeMessage = string.IsNullOrEmpty(reason) ? "Caught. Back to the last checkpoint." : reason;
+            yield return Fade(0f, 1f, 0.35f);
             yield return new WaitForSecondsRealtime(1.35f);
 
-            // Reset player & stalker cleanly while preserving collected/installed parts & wedged gate
-            state.GetCheckpointSpawn(out Vector3 pos, out float yaw);
-            if (player != null)
-            {
-                player.TeleportTo(pos, yaw, true);
-            }
+            // Reset player and stalker, keeping collected and installed parts.
+            state.GetCheckpointSpawn(out Vector3 position, out float yaw);
+            if (player != null) player.TeleportTo(position, yaw, true);
 
             if (state.ActiveCheckpoint == RoadBackCheckpoint.Generator)
             {
                 state.ResetGeneratorForRetry();
-                var gen = FindAnyObjectByType<GeneratorPanelController>();
-                if (gen != null) gen.RearmAfterCapture();
+                var generator = FindAnyObjectByType<GeneratorPanelController>();
+                if (generator != null) generator.RearmAfterCapture();
             }
 
-            if (stalker != null)
-            {
-                stalker.ResetToSafeStart(state.ActiveCheckpoint == RoadBackCheckpoint.Generator);
-            }
+            if (stalker != null) stalker.ResetToSafeStart(state.ActiveCheckpoint == RoadBackCheckpoint.Generator);
 
             yield return new WaitForSecondsRealtime(0.45f);
-
-            t = 0f;
-            while (t < 0.5f)
-            {
-                t += Time.unscaledDeltaTime;
-                fadeAlpha = 1f - Mathf.Clamp01(t / 0.5f);
-                yield return null;
-            }
-
-            fadeAlpha = 0f;
+            yield return Fade(1f, 0f, 0.5f);
             fadeMessage = null;
             state.SetTransitioning(false);
         }
@@ -296,428 +478,44 @@ namespace FWF.RoadBack
         {
             CloseNotePanel();
             CloseRadioPanel();
+            CloseJournal();
             StartCoroutine(EndingFadeRoutine());
         }
 
         private IEnumerator EndingFadeRoutine()
         {
             fadeMessage = "Heading toward town...";
-            float t = 0f;
-            while (t < 1.8f)
-            {
-                t += Time.unscaledDeltaTime;
-                fadeAlpha = Mathf.Clamp01(t / 1.8f);
-                yield return null;
-            }
-            fadeAlpha = 1f;
-            showEndingOverlay = true;
-            if (RoadBackState.Instance != null) RoadBackState.Instance.UpdateCursorState();
-        }
-
-        private void EnsureStyles()
-        {
-            if (stylesBuilt) return;
-            stylesBuilt = true;
-
-            boxStyle = new GUIStyle(GUI.skin.box);
-            titleStyle = new GUIStyle(GUI.skin.label)
-            {
-                fontSize = 18,
-                fontStyle = FontStyle.Bold,
-                wordWrap = true
-            };
-            titleStyle.normal.textColor = new Color(0.95f, 0.96f, 0.92f);
-
-            bodyStyle = new GUIStyle(GUI.skin.label)
-            {
-                fontSize = 14,
-                wordWrap = true
-            };
-            bodyStyle.normal.textColor = new Color(0.90f, 0.92f, 0.88f);
-
-            promptStyle = new GUIStyle(GUI.skin.label)
-            {
-                fontSize = 16,
-                fontStyle = FontStyle.Bold,
-                alignment = TextAnchor.MiddleCenter
-            };
-            promptStyle.normal.textColor = Color.white;
-
-            captionStyle = new GUIStyle(GUI.skin.label)
-            {
-                fontSize = 14,
-                alignment = TextAnchor.MiddleCenter,
-                wordWrap = true
-            };
-            captionStyle.normal.textColor = new Color(1f, 0.96f, 0.82f);
-
-            smallStyle = new GUIStyle(GUI.skin.label)
-            {
-                fontSize = 12,
-                wordWrap = true
-            };
-            smallStyle.normal.textColor = new Color(0.84f, 0.9f, 0.86f);
-
-            buttonStyle = new GUIStyle(GUI.skin.button)
-            {
-                fontSize = 14,
-                fontStyle = FontStyle.Bold
-            };
-        }
-
-        private void DrawRect(Rect r, Color c)
-        {
-            Color prev = GUI.color;
-            GUI.color = c;
-            GUI.DrawTexture(r, whiteTex);
-            GUI.color = prev;
-        }
-
-        private void OnGUI()
-        {
-            EnsureStyles();
+            yield return Fade(0f, 1f, 1.8f);
             var state = RoadBackState.Instance;
-            if (state == null) return;
-
-            if (!showEndingOverlay && fadeAlpha < 0.95f)
-            {
-                DrawTopLeftHud(state);
-                DrawCenterPromptAndCrosshair(state);
-                DrawStaminaAndCaptions(state);
-                DrawPatrolSketch(state);
-                DrawDebugOverlay(state);
-            }
-
-            if (noteOpen) DrawNotePanel();
-            if (radioOpen) DrawRadioPanel();
-            if (state.IsPaused) DrawPauseMenu(state);
-            if (fadeAlpha > 0.005f) DrawFadeOverlay();
-            if (showEndingOverlay) DrawEndingOverlay(state);
+            endingTitle.text = "DISTRESS SIGNAL SENT";
+            endingBody.text = "The rescue truck pulls away toward the causeway.\n" +
+                              $"Clues discovered: {(state != null ? state.DiscoveredClues.Count : 0)}";
+            showEndingOverlay = true;
+            fadeAlpha = 0f;
+            state?.UpdateCursorState();
+            Focus("ending-again");
         }
 
-        private void DrawTopLeftHud(RoadBackState state)
+        private void Click(string name, Action action) => root.Q<Button>(name).clicked += action;
+
+        private void Focus(string name) => root.Q(name)?.schedule.Execute(() => root.Q(name).Focus());
+
+        private static Label Line(string text, string styleClass)
         {
-            Rect panel = new Rect(16, 16, 430, 86);
-            DrawRect(panel, new Color(0.06f, 0.11f, 0.10f, 0.78f));
-            GUI.Label(new Rect(28, 22, 408, 24), "OBJECTIVE", smallStyle);
-            GUI.Label(new Rect(28, 40, 408, 36), state.CurrentObjective, bodyStyle);
-
-            // Inventory badges (Fuse & Cable)
-            float bx = 28f;
-            float by = 78f;
-            if (state.FuseCollected)
-            {
-                string label = state.FuseInstalled ? "FUSE: INSTALLED" : "FUSE: CARRIED";
-                DrawBadge(new Rect(bx, by, 145, 20), label, state.FuseInstalled ? new Color(0.18f, 0.52f, 0.34f, 0.9f) : new Color(0.75f, 0.52f, 0.14f, 0.9f));
-                bx += 154f;
-            }
-            if (state.CableCollected)
-            {
-                string label = state.CableInstalled ? "CABLE: INSTALLED" : "CABLE: CARRIED";
-                DrawBadge(new Rect(bx, by, 155, 20), label, state.CableInstalled ? new Color(0.18f, 0.52f, 0.34f, 0.9f) : new Color(0.20f, 0.48f, 0.68f, 0.9f));
-            }
-
-            // Rain status badge (top-right)
-            if (rain != null)
-            {
-                string rainLabel = state.PermanentHeavyRain
-                    ? "RAIN: HEAVY (LOCKED)"
-                    : "RAIN: " + rain.CurrentPhase.ToString().ToUpperInvariant() + (rain.IsHeavyRainActive ? " (MASKED)" : "");
-                Color rc = rain.IsHeavyRainActive ? new Color(0.16f, 0.42f, 0.58f, 0.85f) : new Color(0.12f, 0.18f, 0.18f, 0.78f);
-                DrawBadge(new Rect(Screen.width - 246, 16, 230, 26), rainLabel, rc);
-            }
+            var label = new Label(text);
+            label.AddToClassList(styleClass);
+            return label;
         }
 
-        private void DrawBadge(Rect rect, string text, Color bg)
+        private static void Show(VisualElement element, bool visible)
         {
-            DrawRect(rect, bg);
-            GUI.Label(new Rect(rect.x + 8, rect.y + 2, rect.width - 16, rect.height), text, smallStyle);
+            element.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
-        private void DrawCenterPromptAndCrosshair(RoadBackState state)
+        private static void Badge(Label label, bool visible, string text)
         {
-            if (state.IsPaused || state.IsInModalPanel || state.IsTransitioning) return;
-
-            float cx = Screen.width * 0.5f;
-            float cy = Screen.height * 0.5f;
-            DrawRect(new Rect(cx - 2, cy - 2, 4, 4), new Color(1f, 1f, 1f, 0.85f));
-
-            if (player != null && player.CurrentInteractTarget != null)
-            {
-                string prompt = "[E] " + player.CurrentInteractTarget.Prompt;
-                Rect r = new Rect(cx - 210, cy + 24, 420, 32);
-                DrawRect(r, new Color(0.05f, 0.09f, 0.08f, 0.82f));
-                GUI.Label(r, prompt, promptStyle);
-            }
-            else if (player != null && player.ActiveLookoutZone != null)
-            {
-                Rect r = new Rect(cx - 210, cy + 24, 420, 30);
-                DrawRect(r, new Color(0.05f, 0.09f, 0.08f, 0.75f));
-                GUI.Label(r, "[Hold Q] Observe & sketch stalker patrol", promptStyle);
-            }
-
-            if (player != null && player.ShowLowClearanceHint)
-            {
-                Rect r = new Rect(cx - 120, cy - 64, 240, 28);
-                DrawRect(r, new Color(0.55f, 0.22f, 0.12f, 0.9f));
-                GUI.Label(r, "Low clearance", promptStyle);
-            }
-            else if (toastTimer > 0f && !string.IsNullOrEmpty(toastText))
-            {
-                Rect r = new Rect(cx - 260, cy - 92, 520, 34);
-                DrawRect(r, new Color(0.08f, 0.14f, 0.12f, 0.88f));
-                GUI.Label(r, toastText, captionStyle);
-            }
-        }
-
-        private void DrawStaminaAndCaptions(RoadBackState state)
-        {
-            // Stamina bar bottom-left (only when sprinting or recovering)
-            if (player != null && player.ShowStaminaBar)
-            {
-                Rect bg = new Rect(16, Screen.height - 46, 190, 14);
-                DrawRect(bg, new Color(0.08f, 0.1f, 0.1f, 0.8f));
-                DrawRect(new Rect(bg.x + 2, bg.y + 2, (bg.width - 4) * player.StaminaNormalized, bg.height - 4),
-                    new Color(0.84f, 0.72f, 0.28f, 0.95f));
-                GUI.Label(new Rect(16, Screen.height - 64, 190, 18), "STAMINA", smallStyle);
-            }
-
-            // Crouch / crawl badge
-            if (player != null && (player.IsCrouched || player.IsInTube))
-            {
-                string posture = player.IsInTube ? "CRAWLING (TUBE)" : "CROUCHED";
-                DrawBadge(new Rect(16, Screen.height - 92, 145, 22), posture, new Color(0.14f, 0.25f, 0.22f, 0.82f));
-            }
-
-            // Directional captions bottom-center
-            if (state.SubtitlesEnabled && state.Captions.Count > 0)
-            {
-                float w = 520f;
-                float x = (Screen.width - w) * 0.5f;
-                float y = Screen.height - 48f - (state.Captions.Count * 26f);
-                DrawRect(new Rect(x, y - 6, w, state.Captions.Count * 26f + 12f), new Color(0.04f, 0.07f, 0.07f, 0.76f));
-                for (int i = 0; i < state.Captions.Count; i++)
-                {
-                    GUI.Label(new Rect(x + 8, y + i * 26f, w - 16, 24), state.Captions[i].Text, captionStyle);
-                }
-            }
-        }
-
-        private void DrawPatrolSketch(RoadBackState state)
-        {
-            bool holding = player != null && player.IsHoldingObserve;
-            if (!holding && sketchVisibleTimer <= 0f) return;
-
-            Rect card = new Rect(Screen.width - 296, 56, 280, 142);
-            Color tint = sketchGreyedOut ? new Color(0.24f, 0.24f, 0.24f, 0.84f) : new Color(0.92f, 0.89f, 0.80f, 0.92f);
-            DrawRect(card, tint);
-
-            var darkTitle = new GUIStyle(smallStyle) { fontStyle = FontStyle.Bold, fontSize = 13 };
-            darkTitle.normal.textColor = sketchGreyedOut ? new Color(0.75f, 0.75f, 0.75f) : new Color(0.10f, 0.18f, 0.15f);
-
-            var darkBody = new GUIStyle(smallStyle) { fontSize = 12 };
-            darkBody.normal.textColor = sketchGreyedOut ? new Color(0.72f, 0.72f, 0.72f) : new Color(0.14f, 0.24f, 0.20f);
-
-            GUI.Label(new Rect(card.x + 10, card.y + 8, card.width - 20, 20), "PATROL SKETCH (LOOKOUT RAIL)", darkTitle);
-
-            // Three landmark boxes: A=Bridge Beam, B=Shed Corner, C=Fence Post
-            DrawLandmarkBox(new Rect(card.x + 12, card.y + 34, 78, 30), "A: Beam", sketchHasPauseDot);
-            DrawLandmarkBox(new Rect(card.x + 101, card.y + 34, 78, 30), "B: Shed", false);
-            DrawLandmarkBox(new Rect(card.x + 190, card.y + 34, 78, 30), "C: Fence", false);
-
-            GUI.Label(new Rect(card.x + 12, card.y + 72, card.width - 24, 34),
-                sketchGreyedOut ? "Stalker off patrol — sketch paused." : "Observed: " + sketchArrowLabel, darkBody);
-
-            if (holding)
-            {
-                DrawRect(new Rect(card.x + 12, card.y + 114, card.width - 24, 14), new Color(0.2f, 0.25f, 0.22f, 0.5f));
-                DrawRect(new Rect(card.x + 14, card.y + 116, (card.width - 28) * Mathf.Clamp01(sketchFillProgress), 10),
-                    new Color(0.14f, 0.45f, 0.34f, 0.95f));
-            }
-        }
-
-        private void DrawLandmarkBox(Rect r, string label, bool showPauseDot)
-        {
-            DrawRect(r, new Color(0.14f, 0.24f, 0.21f, 0.88f));
-            GUI.Label(new Rect(r.x + 6, r.y + 6, r.width - 12, 18), label, smallStyle);
-            if (showPauseDot)
-            {
-                DrawRect(new Rect(r.xMax - 12, r.y + 4, 8, 8), new Color(0.95f, 0.35f, 0.18f, 1f));
-            }
-        }
-
-        private void DrawNotePanel()
-        {
-            bool split = !string.IsNullOrEmpty(noteRightColumn);
-            float w = split ? 740f : 480f;
-            float h = 340f;
-            Rect r = new Rect((Screen.width - w) * 0.5f, (Screen.height - h) * 0.5f, w, h);
-
-            DrawRect(new Rect(0, 0, Screen.width, Screen.height), new Color(0f, 0f, 0f, 0.55f));
-            DrawRect(r, new Color(0.11f, 0.15f, 0.14f, 0.97f));
-            GUI.Label(new Rect(r.x + 20, r.y + 16, r.width - 40, 28), noteTitle, titleStyle);
-
-            if (split)
-            {
-                float colW = (r.width - 60f) * 0.5f;
-                DrawRect(new Rect(r.x + 20, r.y + 54, colW, r.height - 114), new Color(0.16f, 0.21f, 0.19f, 0.95f));
-                GUI.Label(new Rect(r.x + 30, r.y + 64, colW - 20, r.height - 134), noteLeftColumn, bodyStyle);
-
-                DrawRect(new Rect(r.x + 40 + colW, r.y + 54, colW, r.height - 114), new Color(0.16f, 0.21f, 0.19f, 0.95f));
-                GUI.Label(new Rect(r.x + 50 + colW, r.y + 64, colW - 20, r.height - 134), noteRightColumn, bodyStyle);
-            }
-            else
-            {
-                GUI.Label(new Rect(r.x + 22, r.y + 56, r.width - 44, r.height - 116), noteLeftColumn, bodyStyle);
-            }
-
-            if (GUI.Button(new Rect(r.x + r.width * 0.5f - 95, r.yMax - 46, 190, 32), "Close [E / Esc]", buttonStyle))
-            {
-                CloseNotePanel();
-            }
-        }
-
-        private void DrawRadioPanel()
-        {
-            if (activeRadioDesk == null) return;
-
-            float w = 540f;
-            float h = 360f;
-            Rect r = new Rect((Screen.width - w) * 0.5f, (Screen.height - h) * 0.5f, w, h);
-
-            DrawRect(new Rect(0, 0, Screen.width, Screen.height), new Color(0f, 0f, 0f, 0.58f));
-            DrawRect(r, new Color(0.09f, 0.13f, 0.12f, 0.97f));
-
-            GUI.Label(new Rect(r.x + 20, r.y + 16, r.width - 40, 28), "STATION THREE — EMERGENCY RADIO", titleStyle);
-            GUI.Label(new Rect(r.x + 20, r.y + 44, r.width - 40, 22), "Channel Card: Rescue crew responds on the steady two-note double pulse.", smallStyle);
-
-            // Channel selector buttons A / B / C
-            string[] names = { "Channel A", "Channel B", "Channel C" };
-            for (int i = 0; i < 3; i++)
-            {
-                bool selected = activeRadioDesk.SelectedChannel == i;
-                Rect btn = new Rect(r.x + 24 + i * 166, r.y + 78, 154, 40);
-                if (selected) DrawRect(new Rect(btn.x - 3, btn.y - 3, btn.width + 6, btn.height + 6), new Color(0.26f, 0.72f, 0.52f, 1f));
-                if (GUI.Button(btn, names[i], buttonStyle))
-                {
-                    activeRadioDesk.SelectChannel(i);
-                }
-            }
-
-            // Signal needle strip + double pulse indicator lamp
-            Rect strip = new Rect(r.x + 24, r.y + 136, r.width - 110, 36);
-            DrawRect(strip, new Color(0.04f, 0.06f, 0.06f, 1f));
-            float needleNorm = activeRadioDesk.GetNeedleLevel();
-            float needleX = strip.x + 6 + (strip.width - 18) * needleNorm;
-            DrawRect(new Rect(needleX, strip.y + 4, 6, strip.height - 8), new Color(0.95f, 0.35f, 0.20f, 1f));
-
-            bool lampLit = activeRadioDesk.IsSignalLampLit();
-            DrawRect(new Rect(r.xMax - 72, r.y + 136, 48, 36), lampLit ? new Color(0.24f, 0.92f, 0.45f, 1f) : new Color(0.16f, 0.22f, 0.18f, 1f));
-            GUI.Label(new Rect(r.xMax - 70, r.y + 174, 52, 18), "PULSE", smallStyle);
-
-            // Signal caption & status
-            DrawRect(new Rect(r.x + 24, r.y + 196, r.width - 48, 72), new Color(0.14f, 0.19f, 0.18f, 0.95f));
-            GUI.Label(new Rect(r.x + 34, r.y + 204, r.width - 68, 26), activeRadioDesk.GetChannelCaption(), bodyStyle);
-            GUI.Label(new Rect(r.x + 34, r.y + 234, r.width - 68, 28), activeRadioDesk.StatusMessage, smallStyle);
-
-            // Transmit & Close buttons
-            if (GUI.Button(new Rect(r.x + 24, r.yMax - 54, 230, 36), "Send SOS [E]", buttonStyle))
-            {
-                activeRadioDesk.TransmitCurrentChannel();
-            }
-            if (GUI.Button(new Rect(r.xMax - 174, r.yMax - 54, 150, 36), "Close [Esc]", buttonStyle))
-            {
-                CloseRadioPanel();
-            }
-        }
-
-        private void DrawPauseMenu(RoadBackState state)
-        {
-            float w = 440f;
-            float h = showControlsInPause ? 430f : 360f;
-            Rect r = new Rect((Screen.width - w) * 0.5f, (Screen.height - h) * 0.5f, w, h);
-
-            DrawRect(new Rect(0, 0, Screen.width, Screen.height), new Color(0f, 0f, 0f, 0.62f));
-            DrawRect(r, new Color(0.08f, 0.12f, 0.11f, 0.97f));
-            GUI.Label(new Rect(r.x + 20, r.y + 16, r.width - 40, 28), "PAUSED — THE ROAD BACK", titleStyle);
-
-            float y = r.y + 56f;
-            if (GUI.Button(new Rect(r.x + 24, y, r.width - 48, 34), "Resume", buttonStyle))
-            {
-                state.SetPaused(false);
-            }
-            y += 42f;
-
-            if (GUI.Button(new Rect(r.x + 24, y, r.width - 48, 34), showControlsInPause ? "Hide Controls" : "Controls", buttonStyle))
-            {
-                showControlsInPause = !showControlsInPause;
-            }
-            y += 42f;
-
-            if (showControlsInPause)
-            {
-                GUI.Label(new Rect(r.x + 26, y, r.width - 52, 108),
-                    "WASD: Move   |   Mouse: Look   |   Shift: Sprint\n" +
-                    "C / Ctrl: Toggle Crouch   |   Space: Hop low log\n" +
-                    "E: Interact / Read / Transmit   |   Q: Sketch at Lookout\n" +
-                    "Esc: Pause / Close panel   |   F2: Heavy Rain   |   F3: Debug", smallStyle);
-                y += 110f;
-            }
-
-            state.SubtitlesEnabled = GUI.Toggle(new Rect(r.x + 24, y, r.width - 48, 24), state.SubtitlesEnabled, " Captions & Subtitles");
-            y += 28f;
-            state.ReduceCameraMotion = GUI.Toggle(new Rect(r.x + 24, y, r.width - 48, 24), state.ReduceCameraMotion, " Reduce Camera Motion");
-            y += 30f;
-
-            GUI.Label(new Rect(r.x + 24, y, 220, 22), $"Mouse Sensitivity: {state.MouseSensitivity:0.00}", smallStyle);
-            state.MouseSensitivity = GUI.HorizontalSlider(new Rect(r.x + 24, y + 22, r.width - 48, 18), state.MouseSensitivity, 0.04f, 0.50f);
-            y += 50f;
-
-            if (GUI.Button(new Rect(r.x + 24, y, r.width - 48, 34), "Restart Run", buttonStyle))
-            {
-                state.RestartRun();
-            }
-        }
-
-        private void DrawDebugOverlay(RoadBackState state)
-        {
-            if (!state.ShowStalkerDebug) return;
-
-            Rect r = new Rect(16, 114, 340, 152);
-            DrawRect(r, new Color(0.05f, 0.05f, 0.08f, 0.84f));
-            string pPos = player != null ? player.transform.position.ToString("F1") : "n/a";
-            string sInfo = stalker != null ? stalker.GetDebugSummary() : "Stalker not found";
-            GUI.Label(new Rect(r.x + 10, r.y + 8, r.width - 20, r.height - 16),
-                $"DEBUG (F3 toggle, F2 heavy rain)\n" +
-                $"Player: {pPos} | Rain Mult: {state.GetCurrentNoiseMultiplier():0.00}x\n" +
-                $"Checkpoint: {state.ActiveCheckpoint}\n" +
-                sInfo, smallStyle);
-        }
-
-        private void DrawFadeOverlay()
-        {
-            DrawRect(new Rect(0, 0, Screen.width, Screen.height), new Color(0f, 0f, 0f, fadeAlpha));
-            if (!string.IsNullOrEmpty(fadeMessage) && fadeAlpha > 0.35f)
-            {
-                GUI.Label(new Rect(Screen.width * 0.5f - 260, Screen.height * 0.5f - 24, 520, 48), fadeMessage, promptStyle);
-            }
-        }
-
-        private void DrawEndingOverlay(RoadBackState state)
-        {
-            float w = 480f;
-            float h = 230f;
-            Rect r = new Rect((Screen.width - w) * 0.5f, (Screen.height - h) * 0.5f, w, h);
-            DrawRect(r, new Color(0.07f, 0.12f, 0.11f, 0.96f));
-            GUI.Label(new Rect(r.x + 24, r.y + 24, r.width - 48, 32), "LAST SIGNAL — RESCUED", titleStyle);
-            GUI.Label(new Rect(r.x + 24, r.y + 66, r.width - 48, 86),
-                "The rescue truck accelerates past Checkpoint 3 toward the causeway.\n" +
-                "On the cab radio, the earlier distress call echoes your own three-note tune.\n" +
-                $"Clues discovered: {state.DiscoveredClues.Count}", bodyStyle);
-            if (GUI.Button(new Rect(r.x + r.width * 0.5f - 100, r.yMax - 54, 200, 36), "Replay Run", buttonStyle))
-            {
-                state.RestartRun();
-            }
+            Show(label, visible);
+            if (visible) label.text = text;
         }
     }
 }
