@@ -239,6 +239,43 @@ def mouse(lit):
     return img.resize((128, 128), Image.LANCZOS)
 
 
+def item(kind):
+    """Flat item icons for the field kit slots."""
+    s = 4
+    img = Image.new("RGBA", (128 * s, 128 * s), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    ink, steel, amber = (236, 230, 214, 255), (128, 132, 128, 255), (*AMBER, 255)
+
+    def box(x0, y0, x1, y1, fill, r=4):
+        d.rounded_rectangle([x0 * s, y0 * s, x1 * s, y1 * s], radius=r * s, fill=fill, outline=(10, 10, 10, 255), width=2 * s)
+
+    def poly(points, fill):
+        d.polygon([(x * s, y * s) for x, y in points], fill=fill)
+
+    if kind == "torch":
+        box(18, 52, 78, 76, steel)
+        poly([(76, 50), (96, 40), (96, 88), (76, 78)], ink)
+        poly([(100, 46), (122, 34), (122, 94), (100, 82)], (*AMBER, 140))
+        box(36, 44, 54, 52, amber, 2)
+    elif kind == "handset":
+        box(70, 8, 80, 40, steel, 2)
+        box(38, 32, 90, 120, steel, 8)
+        box(46, 42, 82, 62, (40, 70, 66, 255))
+        for y in (72, 86, 100):
+            for x in (48, 62, 76):
+                box(x - 1, y, x + 7, y + 8, ink, 2)
+    elif kind == "fuse":
+        box(34, 46, 94, 82, ink, 6)
+        box(18, 40, 38, 88, steel)
+        box(90, 40, 110, 88, steel)
+        d.line([(40 * s, 64 * s), (56 * s, 54 * s), (72 * s, 74 * s), (88 * s, 64 * s)], fill=amber, width=4 * s)
+    else:  # cable
+        for r in (46, 34, 22):
+            d.ellipse([(64 - r) * s, (64 - r) * s, (64 + r) * s, (64 + r) * s], outline=steel, width=8 * s)
+        box(96, 78, 120, 100, amber)
+    return img.resize((128, 128), Image.LANCZOS)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     items = {
@@ -255,6 +292,7 @@ def main():
         "ui_key": keycap((64, 64), 20),
         "ui_mouse_left": mouse("left"),
         "ui_mouse_move": mouse("move"),
+        **{"ui_item_" + k: item(k) for k in ("torch", "handset", "fuse", "cable")},
     }
     for name, img in items.items():
         path = os.path.join(OUT, name + ".png")

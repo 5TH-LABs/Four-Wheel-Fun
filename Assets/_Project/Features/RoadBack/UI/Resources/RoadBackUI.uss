@@ -126,7 +126,6 @@ Label { white-space: normal; color: var(--ink); margin: 0; padding: 0; }
 .title-screen { background-image: url("Textures/ui_backdrop.png"); -unity-background-scale-mode: scale-and-crop; align-items: flex-start; }
 .title-column { margin-left: 140px; width: 440px; align-items: stretch; }
 .game-title { -unity-font: url("Fonts/BlackOpsOne-Regular.ttf"); font-size: 96px; color: var(--amber); margin-bottom: 36px; width: 1000px; text-shadow: 4px 4px 0 rgb(20, 10, 4); }
-.subtitle { margin: -28px 0 30px 0; letter-spacing: 2px; }
 
 .slider, .toggle { margin-bottom: 16px; font-size: 22px; }
 .slider > Label, .toggle > Label { min-width: 240px; color: var(--ink); }
@@ -186,3 +185,40 @@ Label { white-space: normal; color: var(--ink); margin: 0; padding: 0; }
 .mouse-move { background-image: url("Textures/ui_mouse_move.png"); }
 .mouse-left { background-image: url("Textures/ui_mouse_left.png"); }
 .spaced { margin-top: 16px; }
+
+/* Field kit: item slots on the left, details on the right */
+.kit-badge { position: absolute; right: 32px; bottom: 32px; margin: 0; }
+.kit-badge.calling { color: var(--amber); -unity-font-style: bold; }
+.kit-panel { width: 1180px; }
+.kit-body { flex-direction: row; height: 440px; margin: 12px 0; }
+.kit-list { width: 520px; margin-right: 20px; }
+.kit-list .unity-scroll-view__content-container { flex-direction: row; flex-wrap: wrap; }
+.kit-detail {
+    flex-grow: 1; flex-shrink: 1; padding: 20px 24px;
+    background-image: url("Textures/ui_well.png");
+    -unity-slice-left: 8; -unity-slice-right: 8; -unity-slice-top: 8; -unity-slice-bottom: 8;
+}
+.kit-detail-scroll { flex-grow: 1; }
+.slot {
+    width: 160px; height: 160px; margin: 0 10px 10px 0; padding: 8px; align-items: center; justify-content: flex-end;
+    background-color: rgba(0, 0, 0, 0); border-width: 3px; border-color: rgba(0, 0, 0, 0);
+    background-image: url("Textures/ui_card.png");
+    -unity-slice-left: 24; -unity-slice-right: 24; -unity-slice-top: 24; -unity-slice-bottom: 24;
+}
+.slot:hover, .slot:focus { border-color: var(--muted); }
+.slot.picked { border-color: var(--amber); }
+.slot.empty { opacity: 0.45; }
+.slot-icon { width: 96px; height: 96px; }
+.slot-name { font-size: 18px; -unity-text-align: middle-center; }
+.icon-torch { background-image: url("Textures/ui_item_torch.png"); }
+.icon-handset { background-image: url("Textures/ui_item_handset.png"); }
+.icon-fuse { background-image: url("Textures/ui_item_fuse.png"); }
+.icon-cable { background-image: url("Textures/ui_item_cable.png"); }
+.entry { width: 500px; height: 52px; font-size: 20px; -unity-text-align: middle-left; margin-right: 0; }
+
+/* Credits */
+.credits-panel { width: 1100px; }
+.credit-title { -unity-font: url("Fonts/BlackOpsOne-Regular.ttf"); font-size: 44px; color: var(--amber); -unity-text-align: middle-center; }
+.credit-sub { font-size: 20px; color: var(--muted); -unity-text-align: middle-center; margin-bottom: 24px; }
+.credit-name { -unity-font: url("Fonts/BlackOpsOne-Regular.ttf"); font-size: 30px; margin-bottom: 4px; }
+.credit-line { font-size: 20px; margin-bottom: 8px; }
