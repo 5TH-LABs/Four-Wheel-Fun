@@ -732,8 +732,93 @@ namespace FWF.RoadBack.EditorTools
             AssetDatabase.SaveAssets();
         }
 
+        static void MarkNavModifier(GameObject go, bool ignoreFromBuild, int area = 1)
+        {
+            var mod = go.GetComponent<NavMeshModifier>();
+            if (!mod) mod = go.AddComponent<NavMeshModifier>();
+            mod.applyToChildren = true;
+            mod.ignoreFromBuild = ignoreFromBuild;
+            mod.overrideArea = !ignoreFromBuild;
+            mod.area = area;
+            EditorUtility.SetDirty(mod);
+        }
+
+        static void ConfigureEnvironmentNavModifiers()
+        {
+            var env = GameObject.Find("Environment");
+            if (!env) return;
+            var walkRoot = env.transform.Find("NavWalkable");
+
+            foreach (var col in env.GetComponentsInChildren<Collider>(true))
+            {
+                if (!col || col.isTrigger || col is TerrainCollider) continue;
+                if (walkRoot && (col.transform == walkRoot || col.transform.IsChildOf(walkRoot))) continue;
+
+                string n = col.name;
+                bool isOverhead =
+                    n.IndexOf("Roof", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("Header", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n == "BridgeFarBankLowCover" ||
+                    n == "FallenTreeUpperTrunkCol" ||
+                    n == "Culvert roof anti-bypass" ||
+                    n.StartsWith("Landmark", StringComparison.OrdinalIgnoreCase) ||
+                    n == "CampClueBoard" ||
+                    n == "MaintenanceTagCard" ||
+                    n == "TubeExitScratchedArrow";
+
+                // Overhead geometry is ignored so roofs never bake cyan islands in the sky or block interiors;
+                // ground-level walls, invisible boundary banks, tanks, and water are marked Not Walkable (area = 1)
+                // so they carve holes in terrain/pads without creating walkable surfaces on top!
+                MarkNavModifier(col.gameObject, ignoreFromBuild: isOverhead, area: 1);
+            }
+
+            // Ensure Yard/Perimeter walls in Pack D group also cleanly carve without walkable tops
+            var packDRoot = GameObject.Find(Group);
+            if (packDRoot)
+            {
+                foreach (var mod in packDRoot.GetComponentsInChildren<NavMeshModifier>(true))
+                    Object.DestroyImmediate(mod);
+            }
+        }
+
+        [InitializeOnLoadMethod]
+        static void HideDefaultNavMeshOverlayOnEditorStart()
+        {
+            if (SessionState.GetBool("FWF_RoadBack_NavMeshHiddenOnce", false)) return;
+            SessionState.SetBool("FWF_RoadBack_NavMeshHiddenOnce", true);
+            EditorApplication.delayCall += DisableNavMeshSceneGizmoOverlay;
+        }
+
+        public static void DisableNavMeshSceneGizmoOverlay()
+        {
+            // Turn off Unity AI Navigation's bright cyan NavMesh Scene-view visualization by default
+            foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                var visType = asm.GetType("UnityEditor.AI.NavMeshVisualizationSettings");
+                var showProp = visType?.GetProperty("showNavMesh",
+                    System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
+                if (showProp != null)
+                {
+                    showProp.SetValue(null, false);
+                    break;
+                }
+            }
+
+            var au = typeof(Editor).Assembly.GetType("UnityEditor.AnnotationUtility");
+            var setGizmo = au?.GetMethod("SetGizmoEnabled",
+                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
+            if (setGizmo != null)
+            {
+                // classID 114 (MonoBehaviour): keep Scene view clean of cyan NavMesh slabs & modifier cone clutter
+                setGizmo.Invoke(null, new object[] { 114, "NavMeshSurface", 0, false });
+                setGizmo.Invoke(null, new object[] { 114, "NavMeshModifier", 0, false });
+            }
+            SceneView.RepaintAll();
+        }
+
         static void RebuildNavMeshes()
         {
+            ConfigureEnvironmentNavModifiers();
             Physics.SyncTransforms();
             const string navDir = "Assets/_Project/Scenes/RoadBack_Graybox";
             if (!AssetDatabase.IsValidFolder(navDir))
@@ -769,6 +854,8 @@ namespace FWF.RoadBack.EditorTools
                     EditorUtility.SetDirty(agent);
                 }
             }
+
+            DisableNavMeshSceneGizmoOverlay();
             Debug.Log($"[Road Back Pack D] Rebuilt and persisted {surfaces.Length} NavMeshSurface asset(s).");
         }
 
