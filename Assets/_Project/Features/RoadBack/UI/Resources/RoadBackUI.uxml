@@ -230,7 +230,10 @@
                         <ui:Toggle name="gfx-lamp-shadows" label="Lamp shadows" class="toggle" />
                         <ui:Toggle name="gfx-grass" label="Grass" class="toggle" />
                         <ui:Toggle name="gfx-rain" label="Rain effects" class="toggle" />
-                        <ui:Toggle name="gfx-low-res" label="Lower resolution" class="toggle" />
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Upscaling" class="setting-label" />
+                            <ui:Button name="upscaling" text="Off" class="button small upscaling" />
+                        </ui:VisualElement>
                         <ui:Toggle name="gfx-near-plants" label="Short plant range" class="toggle" />
                     </ui:VisualElement>
                 </ui:VisualElement>
