@@ -33,6 +33,7 @@ namespace FWF.RoadBack
                 RoadBackAudio.Instance.PlayAtPoint(RoadBackAudio.Instance.FootstepPlankClip, player.transform.position, 0.8f, 16f, 0.65f);
             }
 
+            if (RoadBackState.Instance != null && !RoadBackState.Instance.TakeDamage()) return;
             var hud = FindAnyObjectByType<RoadBackHUD>();
             if (hud != null)
             {

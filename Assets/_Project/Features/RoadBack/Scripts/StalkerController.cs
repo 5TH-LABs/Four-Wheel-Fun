@@ -24,6 +24,8 @@ namespace FWF.RoadBack
     public class StalkerController : MonoBehaviour
     {
         [Header("Speeds & Detection")]
+        [Tooltip("Extra stalkers: walk their own loop and ignore the station chase.")]
+        [SerializeField] private bool patrolOnly;
         [SerializeField] private float patrolSpeed = 1.9f;
         [SerializeField] private float investigateSpeed = 3.0f;
         [SerializeField] private float pursueSpeed = 4.9f;
@@ -112,6 +114,16 @@ namespace FWF.RoadBack
         private float repathCooldown;
         private Vector3 lastKnownPosition;
         private string lastDetectionReason = "Caught by the stalker.";
+
+        public bool PatrolOnly => patrolOnly;
+
+        /// <summary>The story stalker (bridge and station), never one of the extras.</summary>
+        public static StalkerController FindMain()
+        {
+            foreach (var stalker in FindObjectsByType<StalkerController>())
+                if (!stalker.patrolOnly) return stalker;
+            return null;
+        }
 
         public StalkerState CurrentState => state;
         public int CurrentPatrolIndex => patrolIndex;
@@ -265,7 +277,7 @@ namespace FWF.RoadBack
             if (player == null || state == StalkerState.DoorSlam || state == StalkerState.Withdrawn) return;
 
             // Teaching stretch (west of runoff) keeps damage/sight disabled
-            if (!inYardMode && player.transform.position.x < 66f)
+            if (!patrolOnly && !inYardMode && player.transform.position.x < 66f)
             {
                 sightExposureTimer = 0f;
                 return;
@@ -285,7 +297,7 @@ namespace FWF.RoadBack
                 sightExposureTimer += Time.deltaTime;
                 if (sightExposureTimer >= sightCommitSeconds && state != StalkerState.Pursue)
                 {
-                    lastDetectionReason = inYardMode ? "Caught in the station yard." : "Spotted near the ravine.";
+                    lastDetectionReason = inYardMode ? "Caught in the station yard." : patrolOnly ? "Spotted." : "Spotted near the ravine.";
                     EnterPursue();
                 }
 
@@ -332,6 +344,7 @@ namespace FWF.RoadBack
 
             if (pulse.IsGeneratorEvent)
             {
+                if (patrolOnly) return;
                 BeginStationChaseApproach();
                 return;
             }
@@ -339,7 +352,7 @@ namespace FWF.RoadBack
             if (waitingForGeneratorRestart) return;
 
             // Do not react to noises on the early teaching stretch west of the lookout
-            if (!inYardMode && pulse.Position.x < 68f) return;
+            if (!patrolOnly && !inYardMode && pulse.Position.x < 68f) return;
 
             float dist = Vector3.Distance(transform.position, pulse.Position);
             if (dist > pulse.EffectiveRadius) return;
@@ -620,7 +633,7 @@ namespace FWF.RoadBack
                 animator.SetBool(IsChasingHash, false);
             }
 
-            if (yardGeneratorCheckpoint)
+            if (yardGeneratorCheckpoint && !patrolOnly)
             {
                 inYardMode = true;
                 waitingForGeneratorRestart = true;

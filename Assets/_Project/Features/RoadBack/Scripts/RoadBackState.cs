@@ -87,6 +87,17 @@ namespace FWF.RoadBack
         public bool WarningCopied { get; private set; }
         public bool EndingPlayed { get; private set; }
 
+        // Story layer
+        public const int MaxHealth = 3;
+        public bool HasWalkie { get; private set; }
+        public bool BeaconActivated { get; private set; }
+        public int Health { get; private set; } = MaxHealth;
+        /// <summary>How many times the player has woken at the car. Survives scene reloads.</summary>
+        public static int LoopCount { get; set; }
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => LoopCount = 0;
+        public event Action Died;
+
         // Checkpoint & UI state
         public RoadBackCheckpoint ActiveCheckpoint { get; private set; } = RoadBackCheckpoint.Wreck;
         public string CurrentObjective { get; private set; } = "Find a starter battery. Follow the road from the wreck.";
@@ -430,7 +441,7 @@ namespace FWF.RoadBack
             if (!RadioRoomLatched || SosAcknowledged) return false;
             SosAcknowledged = true;
             ChaseActive = false;
-            SetObjective("Follow the lit road east through Checkpoint 3 to the rescue truck.");
+            SetObjective("Climb the signal tower and light the beacon.");
             StateChanged?.Invoke(nameof(SosAcknowledged));
             return true;
         }
@@ -442,11 +453,39 @@ namespace FWF.RoadBack
             StateChanged?.Invoke(nameof(WarningCopied));
         }
 
+        public void CollectWalkie()
+        {
+            if (HasWalkie) return;
+            HasWalkie = true;
+            if (!FuseCollected) CurrentObjective = "Find the fuse in the camp crates.";
+            StateChanged?.Invoke(nameof(HasWalkie));
+        }
+
+        public bool ActivateBeacon()
+        {
+            if (!SosAcknowledged || BeaconActivated) return false;
+            BeaconActivated = true;
+            SetObjective("Climb down and leave by the lit road through Checkpoint 3.");
+            StateChanged?.Invoke(nameof(BeaconActivated));
+            return true;
+        }
+
+        /// <summary>Takes one hit. False means that was the last one and the loop restarts.</summary>
+        public bool TakeDamage()
+        {
+            if (Health <= 0) return false;
+            if (EndingPlayed) return true;
+            Health--;
+            if (Health > 0) return true;
+            Died?.Invoke();
+            return false;
+        }
+
         public bool TriggerEnding()
         {
-            if (!SosAcknowledged || EndingPlayed) return false;
+            if (!BeaconActivated || EndingPlayed) return false;
             EndingPlayed = true;
-            CurrentObjective = "Rescued.";
+            SetObjective("Rescued.");
             StateChanged?.Invoke(nameof(EndingPlayed));
             EndingTriggered?.Invoke();
             return true;
@@ -455,6 +494,7 @@ namespace FWF.RoadBack
         public void NotifyCaptured(string reason)
         {
             if (IsTransitioning || EndingPlayed) return;
+            if (!TakeDamage()) return;
             CaptureTriggered?.Invoke(reason);
         }
 

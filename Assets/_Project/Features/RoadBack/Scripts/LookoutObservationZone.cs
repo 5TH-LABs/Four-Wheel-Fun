@@ -21,7 +21,7 @@ namespace FWF.RoadBack
 
         private void Start()
         {
-            stalker = FindAnyObjectByType<StalkerController>();
+            stalker = StalkerController.FindMain();
             hud = FindAnyObjectByType<RoadBackHUD>();
         }
 
@@ -42,7 +42,7 @@ namespace FWF.RoadBack
 
         public void UpdateObservation(RoadBackPlayerController player, bool holdingQ, float dt)
         {
-            if (stalker == null) stalker = FindAnyObjectByType<StalkerController>();
+            if (stalker == null) stalker = StalkerController.FindMain();
             if (hud == null) hud = FindAnyObjectByType<RoadBackHUD>();
             if (stalker == null || hud == null || player == null) return;
 

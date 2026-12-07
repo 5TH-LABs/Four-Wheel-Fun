@@ -3,6 +3,7 @@ using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.AI;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
@@ -37,6 +38,12 @@ namespace FWF.RoadBack.EditorTools
             ShapeCoast();
             BuildSea(root);
             PlaceOfficialAssets(root);
+            Physics.SyncTransforms();
+            BuildCampEntrance(root);
+            PlaceWalkie(root);
+            BuildTowerClimb(root);
+            PlaceExtraStalkers(root);
+            root.gameObject.AddComponent<WalkieTalkie>();
 
             EditorSceneManager.MarkSceneDirty(scene);
             if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Scene save failed.");
@@ -124,6 +131,144 @@ namespace FWF.RoadBack.EditorTools
             Place(root, "RadioKit/Prefabs/OC_Radio", OnGround(desk + new Vector3(0f, 0f, -1.2f), 1.2f), 180f);
             // Downstream of the walkable bridge, so it is seen from the lookout.
             Place(root, "Bridge/Prefabs/OC_Bridge", new Vector3(87.5f, 1.2f, 50f), 90f);
+        }
+
+        static GameObject Block(Transform parent, string name, Vector3 centre, Vector3 size, Material material)
+        {
+            var block = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            block.name = name;
+            block.transform.SetParent(parent);
+            block.transform.position = centre;
+            block.transform.localScale = size;
+            if (material == null) UnityEngine.Object.DestroyImmediate(block.GetComponent<MeshRenderer>());
+            else block.GetComponent<MeshRenderer>().sharedMaterial = material;
+            return block;
+        }
+
+        static T Hotspot<T>(Transform parent, string name, Vector3 centre, Vector3 size) where T : Component
+        {
+            var spot = new GameObject(name);
+            spot.transform.SetParent(parent);
+            spot.transform.position = centre;
+            var box = spot.AddComponent<BoxCollider>();
+            box.size = size;
+            box.isTrigger = true;
+            return spot.AddComponent<T>();
+        }
+
+        static Material Mat(string name) =>
+            AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Features/RoadBack/Materials/PBR/" + name + ".mat")
+            ?? GameObject.Find("CampWallNorth").GetComponentInChildren<MeshRenderer>(true).sharedMaterial;
+
+        static void Ladder(Transform parent, Vector3 foot, float height, Material material)
+        {
+            foreach (var side in new[] { -0.3f, 0.3f })
+                UnityEngine.Object.DestroyImmediate(Block(parent, "LadderRail", foot + new Vector3(side, height / 2f, 0f),
+                    new Vector3(0.08f, height, 0.08f), material).GetComponent<Collider>());
+            for (float y = 0.3f; y < height; y += 0.35f)
+                UnityEngine.Object.DestroyImmediate(Block(parent, "LadderRung", foot + new Vector3(0f, y, 0f),
+                    new Vector3(0.62f, 0.06f, 0.06f), material).GetComponent<Collider>());
+        }
+
+        // Locked gate with a warning sign; the only way in is the ladder.
+        static void BuildCampEntrance(Transform root)
+        {
+            var metal = Mat("M_RB_RustyMetal");
+            var wood = Mat("M_RB_WetPlanks");
+            float ground = OnGround(new Vector3(44f, 3f, 53.8f)).y;
+            Block(root, "CampGate", new Vector3(44.1f, ground + 1.5f, 54.6f), new Vector3(7.4f, 3.2f, 0.3f), metal);
+
+            var sign = Hotspot<RoadBackNoteInteractable>(root, "WarningSign", new Vector3(42.4f, ground + 1.6f, 54.3f), new Vector3(1.2f, 0.8f, 0.3f));
+            sign.Configure("warning_sign", "Read the sign", "NO ENTRY",
+                "PRIVATE COMPOUND. KEEP OUT.\nThe gate is chained from the inside. Maybe there's another way over.");
+            var text = new GameObject("SignText").AddComponent<TextMesh>();
+            text.transform.SetParent(sign.transform);
+            text.transform.position = new Vector3(42.4f, ground + 1.6f, 54.38f);
+            text.text = "NO ENTRY\nKEEP OUT";
+            text.anchor = TextAnchor.MiddleCenter;
+            text.alignment = TextAlignment.Center;
+            text.characterSize = 0.07f;
+            text.fontSize = 48;
+            text.color = new Color(1f, 0.62f, 0.11f);
+
+            Ladder(root, new Vector3(45.8f, ground, 54.35f), 3.4f, wood);
+            var inside = OnGround(new Vector3(45.8f, ground, 56.4f));
+            Hotspot<ClimbInteractable>(root, "CampLadderClimb", new Vector3(45.8f, ground + 1.2f, 54.2f), new Vector3(0.9f, 2.4f, 0.5f))
+                .Configure("Climb the ladder over the wall", inside, 0f, false);
+        }
+
+        static void PlaceWalkie(Transform root)
+        {
+            var crate = UnityEngine.Object.FindObjectsByType<CampCrateInteractable>()
+                .OrderByDescending(c => c.transform.position.x).First().transform.position;
+            var stand = OnGround(crate + new Vector3(1.3f, 0f, -0.6f));
+            Block(root, "WalkieStool", stand + Vector3.up * 0.35f, new Vector3(0.5f, 0.7f, 0.5f), Mat("M_RB_WetPlanks"));
+            var radio = Place(root, "RadioKit/Prefabs/OC_HandRadio", stand + Vector3.up * 0.75f, 30f);
+            var box = radio.AddComponent<BoxCollider>();
+            box.isTrigger = true;
+            box.size = new Vector3(0.6f, 0.6f, 0.6f) / Mathf.Max(0.01f, radio.transform.lossyScale.x);
+            radio.AddComponent<WalkiePickupInteractable>();
+            var glow = new GameObject("WalkieGlow").AddComponent<Light>();
+            glow.transform.SetParent(radio.transform);
+            glow.transform.position = stand + Vector3.up * 1.2f;
+            glow.color = new Color(0.44f, 0.83f, 0.84f);
+            glow.range = 2.5f;
+            glow.intensity = 1.2f;
+        }
+
+        static void BuildTowerClimb(Transform root)
+        {
+            var tower = GameObject.Find("VisualDressing").GetComponentsInChildren<Transform>(true).First(t => t.name == "Relay tower");
+            var beacon = tower.Find("Tower_Aviation_Beacon");
+            var metal = Mat("M_RB_RustyMetal");
+            var foot = OnGround(new Vector3(tower.position.x, tower.position.y, tower.position.z - 2.2f));
+            float top = beacon != null ? beacon.GetComponentInChildren<Renderer>().bounds.center.y - 1.6f : foot.y + 10f;
+            var deck = new Vector3(foot.x, top, foot.z);
+
+            Block(root, "TowerDeck", deck, new Vector3(3f, 0.2f, 2.6f), metal);
+            foreach (var (offset, size) in new[]
+                     {
+                         (new Vector3(-1.5f, 0.6f, 0f), new Vector3(0.1f, 1.1f, 2.6f)),
+                         (new Vector3(1.5f, 0.6f, 0f), new Vector3(0.1f, 1.1f, 2.6f)),
+                         (new Vector3(0f, 0.6f, -1.3f), new Vector3(3f, 1.1f, 0.1f)),
+                         (new Vector3(0f, 0.6f, 1.3f), new Vector3(3f, 1.1f, 0.1f))
+                     })
+                Block(root, "TowerRail", deck + offset, size, metal);
+
+            Ladder(root, foot + new Vector3(0f, 0f, -0.4f), top - foot.y, metal);
+            Hotspot<ClimbInteractable>(root, "TowerClimbUp", foot + new Vector3(0f, 1.1f, -0.6f), new Vector3(1f, 2.2f, 0.6f))
+                .Configure("Climb the signal tower", deck + new Vector3(0f, 0.15f, -0.5f), 0f, true);
+            Hotspot<ClimbInteractable>(root, "TowerClimbDown", deck + new Vector3(-1.1f, 0.7f, -0.6f), new Vector3(0.5f, 1.2f, 0.8f))
+                .Configure("Climb down", foot + new Vector3(0f, 0.05f, -1.4f), 180f, false);
+            var button = Block(root, "BeaconSwitch", deck + new Vector3(0f, 0.7f, 0.9f), new Vector3(0.5f, 1.1f, 0.4f), metal);
+            button.AddComponent<BeaconInteractable>();
+        }
+
+        static void PlaceExtraStalkers(Transform root)
+        {
+            var main = StalkerController.FindMain();
+            AddPatrol(root, main, "Stalker_Camp", new Vector3(59f, 3f, 66f), new Vector3(64f, 3.5f, 71f), new Vector3(67f, 4f, 68f));
+            AddPatrol(root, main, "Stalker_CableShed", new Vector3(112f, 4.8f, 62f), new Vector3(117f, 5.5f, 68f), new Vector3(110f, 4.5f, 72f));
+        }
+
+        static void AddPatrol(Transform root, StalkerController template, string name, params Vector3[] points)
+        {
+            for (int i = 0; i < points.Length; i++)
+            {
+                if (!NavMesh.SamplePosition(points[i], out var hit, 6f, NavMesh.AllAreas))
+                    throw new InvalidOperationException($"{name}: no NavMesh near {points[i]}");
+                points[i] = hit.position;
+            }
+            var extra = UnityEngine.Object.Instantiate(template.gameObject, points[0], Quaternion.identity, root);
+            extra.name = name;
+            var data = new SerializedObject(extra.GetComponent<StalkerController>());
+            data.FindProperty("patrolOnly").boolValue = true;
+            data.FindProperty("maxSightDistance").floatValue = 9f;
+            data.FindProperty("pursueSpeed").floatValue = 4.4f;
+            var patrol = data.FindProperty("bridgePatrolPoints");
+            patrol.arraySize = points.Length;
+            for (int i = 0; i < points.Length; i++) patrol.GetArrayElementAtIndex(i).vector3Value = points[i];
+            data.ApplyModifiedPropertiesWithoutUndo();
         }
 
         static Vector3 OnGround(Vector3 near, float fallbackLift = 0f)

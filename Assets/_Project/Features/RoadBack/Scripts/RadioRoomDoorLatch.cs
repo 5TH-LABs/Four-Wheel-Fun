@@ -91,7 +91,7 @@ namespace FWF.RoadBack
 
             state.AddCaption("[West door latched shut]");
 
-            var stalker = FindAnyObjectByType<StalkerController>();
+            var stalker = StalkerController.FindMain();
             if (stalker != null)
             {
                 stalker.OnRadioRoomLatched(transform.position, player);

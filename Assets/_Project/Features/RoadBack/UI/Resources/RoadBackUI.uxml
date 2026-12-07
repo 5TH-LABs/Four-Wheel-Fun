@@ -7,6 +7,7 @@
             <ui:VisualElement class="card objective">
                 <ui:Label text="OBJECTIVE" class="eyebrow" />
                 <ui:Label name="objective-text" class="body" />
+                <ui:Label name="health" class="eyebrow" />
                 <ui:VisualElement class="row">
                     <ui:Label name="fuse-badge" class="badge" />
                     <ui:Label name="cable-badge" class="badge" />
@@ -40,6 +41,12 @@
                 </ui:VisualElement>
                 <ui:Label name="sketch-text" class="body" />
                 <ui:VisualElement name="sketch-bar" class="bar"><ui:VisualElement name="sketch-fill" class="bar-fill" /></ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="center-band voice-band" picking-mode="Ignore">
+                <ui:VisualElement name="voice" class="voice">
+                    <ui:Label name="voice-speaker" class="eyebrow voice-speaker" />
+                    <ui:Label name="voice-text" class="body" />
+                </ui:VisualElement>
             </ui:VisualElement>
             <ui:Label name="debug" class="card debug" />
         </ui:VisualElement>
@@ -104,7 +111,7 @@
         <ui:VisualElement name="safety" class="screen solid">
             <ui:VisualElement class="panel wide">
                 <ui:Label text="BEFORE YOU PLAY" class="heading" />
-                <ui:Label text="This game has darkness, sudden sounds and a moment where the view shakes and blurs. You can turn camera shake and blur off in Settings with Reduce effects. Captions are on by default." class="body" />
+                <ui:Label text="This game has darkness, sudden sounds and a moment where the view shakes and goes dark. You can turn camera shake off in Settings with Reduce effects. Captions are on by default." class="body" />
                 <ui:Button name="safety-ok" text="Continue" class="button primary" />
             </ui:VisualElement>
         </ui:VisualElement>
@@ -119,6 +126,18 @@
                 <ui:Button name="title-settings" text="Settings" class="button" />
                 <ui:Button name="title-credits" text="Credits" class="button" />
                 <ui:Button name="quit" text="Quit" class="button" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Comic intro -->
+        <ui:VisualElement name="comic" class="screen solid">
+            <ui:VisualElement name="comic-image" class="comic-image">
+                <ui:Label name="comic-text" class="comic-text" />
+            </ui:VisualElement>
+            <ui:VisualElement class="row">
+                <ui:Label name="comic-number" class="hint comic-number" />
+                <ui:Button name="comic-next" text="Next" class="button primary" />
+                <ui:Button name="comic-skip" text="Skip" class="button" />
             </ui:VisualElement>
         </ui:VisualElement>
 
