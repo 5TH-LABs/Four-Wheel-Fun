@@ -42,6 +42,10 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.IsNotNull(player);
             Assert.IsNotNull(rain);
             Assert.IsNotNull(stalker);
+            var stalkerAgent = stalker.GetComponent<UnityEngine.AI.NavMeshAgent>();
+            Assert.IsNotNull(stalkerAgent);
+            Assert.IsTrue(stalkerAgent.enabled && stalkerAgent.isOnNavMesh,
+                "Stalker NavMeshAgent must be enabled and bound onto the persisted NavMesh at startup.");
 
             // 1. Rain multiplier check: Drizzle = 1.0x, Heavy = 0.45x
             rain.SetPhaseForTest(RainPhase.Drizzle);
