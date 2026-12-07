@@ -84,6 +84,10 @@ namespace FWF.RoadBack
         private bool waitingForGeneratorRestart;
         private bool doorSlamApproaching;
         private bool alertSoundPlayed;
+        private bool playerSearched;
+        private bool hasActiveDestination;
+        private Vector3 lastRequestedDestination;
+        private float repathCooldown;
         private Vector3 lastKnownPosition;
         private string lastDetectionReason = "Caught by the stalker.";
 
@@ -117,6 +121,7 @@ namespace FWF.RoadBack
         private void Start()
         {
             player = FindAnyObjectByType<RoadBackPlayerController>();
+            playerSearched = true;
             radioDoorLatch = FindAnyObjectByType<RadioRoomDoorLatch>();
 
             // Enable NavMeshAgent in Start() strictly AFTER NavMeshSurface.OnEnable() has registered NavMeshData!
@@ -165,7 +170,12 @@ namespace FWF.RoadBack
                 StopMovement();
                 return;
             }
-            if (player == null) player = FindAnyObjectByType<RoadBackPlayerController>();
+            if (player == null && !playerSearched)
+            {
+                player = FindAnyObjectByType<RoadBackPlayerController>();
+                playerSearched = true;
+            }
+            if (repathCooldown > 0f) repathCooldown -= Time.deltaTime;
 
             UpdateSightCheck();
             UpdateStateMachine();
@@ -654,6 +664,8 @@ namespace FWF.RoadBack
 
         private void WarpTo(Vector3 pos)
         {
+            hasActiveDestination = false;
+            repathCooldown = 0f;
             if (agent != null && agent.isOnNavMesh)
             {
                 agent.Warp(pos);
@@ -672,9 +684,17 @@ namespace FWF.RoadBack
         {
             if (agent != null && agent.isOnNavMesh)
             {
+                bool wasStopped = agent.isStopped;
                 agent.isStopped = false;
                 agent.speed = speed;
-                agent.SetDestination(destination);
+                bool targetMoved = !hasActiveDestination || (destination - lastRequestedDestination).sqrMagnitude > 0.16f;
+                if (wasStopped || targetMoved || repathCooldown <= 0f || (!agent.pathPending && !agent.hasPath))
+                {
+                    agent.SetDestination(destination);
+                    lastRequestedDestination = destination;
+                    hasActiveDestination = true;
+                    repathCooldown = 0.25f;
+                }
                 return;
             }
 
@@ -719,6 +739,7 @@ namespace FWF.RoadBack
 
         private void StopMovement()
         {
+            hasActiveDestination = false;
             if (agent != null && agent.isOnNavMesh)
             {
                 agent.isStopped = true;

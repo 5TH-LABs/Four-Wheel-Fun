@@ -11,6 +11,7 @@ namespace FWF.RoadBack
         public static RoadBackAudio Instance { get; private set; }
 
         private const int SampleRate = 22050;
+        private const int OneShotPoolSize = 14;
 
         public AudioClip CabTuneClip { get; private set; }
         public AudioClip HazardClickClip { get; private set; }
@@ -39,6 +40,8 @@ namespace FWF.RoadBack
         public AudioClip InteractChimeClip { get; private set; }
 
         private AudioSource uiSource;
+        private AudioSource[] oneShotPool;
+        private int nextPoolIndex;
 
         private void Awake()
         {
@@ -53,7 +56,24 @@ namespace FWF.RoadBack
             uiSource.spatialBlend = 0f;
             uiSource.playOnAwake = false;
 
+            InitOneShotPool();
             GenerateAllClips();
+        }
+
+        private void InitOneShotPool()
+        {
+            oneShotPool = new AudioSource[OneShotPoolSize];
+            for (int i = 0; i < OneShotPoolSize; i++)
+            {
+                var child = new GameObject($"PooledAudio3D_{i}");
+                child.transform.SetParent(transform, false);
+                var src = child.AddComponent<AudioSource>();
+                src.playOnAwake = false;
+                src.spatialBlend = 1f;
+                src.rolloffMode = AudioRolloffMode.Linear;
+                src.minDistance = 2f;
+                oneShotPool[i] = src;
+            }
         }
 
         private void OnDestroy()
@@ -70,19 +90,34 @@ namespace FWF.RoadBack
 
         public void PlayAtPoint(AudioClip clip, Vector3 position, float volume = 0.8f, float maxDistance = 28f, float pitch = 1f)
         {
-            if (clip == null) return;
-            var go = new GameObject("OneShotAudio");
-            go.transform.position = position;
-            var src = go.AddComponent<AudioSource>();
-            src.clip = clip;
-            src.volume = volume;
-            src.pitch = pitch;
-            src.spatialBlend = 1f;
-            src.rolloffMode = AudioRolloffMode.Linear;
-            src.minDistance = 2f;
-            src.maxDistance = maxDistance;
-            src.Play();
-            Destroy(go, clip.length / Mathf.Max(0.25f, pitch) + 0.1f);
+            if (clip == null || oneShotPool == null || oneShotPool.Length == 0) return;
+
+            AudioSource chosen = null;
+            for (int i = 0; i < oneShotPool.Length; i++)
+            {
+                int idx = (nextPoolIndex + i) % oneShotPool.Length;
+                var candidate = oneShotPool[idx];
+                if (candidate != null && !candidate.isPlaying)
+                {
+                    chosen = candidate;
+                    nextPoolIndex = (idx + 1) % oneShotPool.Length;
+                    break;
+                }
+            }
+
+            if (chosen == null)
+            {
+                chosen = oneShotPool[nextPoolIndex];
+                nextPoolIndex = (nextPoolIndex + 1) % oneShotPool.Length;
+            }
+            if (chosen == null) return;
+
+            chosen.transform.position = position;
+            chosen.clip = clip;
+            chosen.volume = volume;
+            chosen.pitch = pitch;
+            chosen.maxDistance = maxDistance;
+            chosen.Play();
         }
 
         private void GenerateAllClips()
