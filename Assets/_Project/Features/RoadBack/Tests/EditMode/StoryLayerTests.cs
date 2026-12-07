@@ -20,7 +20,7 @@ namespace FWF.RoadBack.Tests.EditMode
             var used = root.GetComponentsInChildren<Transform>(true)
                 .Select(t => PrefabUtility.GetCorrespondingObjectFromSource(t.gameObject))
                 .Where(p => p != null).Select(p => p.transform.root.name).Distinct().ToArray();
-            foreach (var name in new[] { "OC_Crate", "OC_PowerCable", "OC_Radio", "OC_Bridge" })
+            foreach (var name in new[] { "OC_HandRadio", "OC_Crate", "OC_PowerCable", "OC_Radio", "OC_Bridge" })
                 CollectionAssert.Contains(used, name, "Official asset missing from the game: " + name);
         }
     }

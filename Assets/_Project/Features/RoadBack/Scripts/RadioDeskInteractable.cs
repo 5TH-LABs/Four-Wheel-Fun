@@ -114,6 +114,7 @@ namespace FWF.RoadBack
                 {
                     RoadBackAudio.Instance.PlayUi(RoadBackAudio.Instance.RadioClickClip, 0.7f, 0.75f);
                 }
+                RoadBackState.Instance?.TakeDamage(); // a wrong channel shocks you
                 StatusMessage = "No response. Check the channel card for the two-note double pulse.";
                 return;
             }
@@ -145,7 +146,7 @@ namespace FWF.RoadBack
                 doorLatch.UnlockEastExitAndCheckpoint();
             }
 
-            var stalker = FindAnyObjectByType<StalkerController>();
+            var stalker = StalkerController.FindMain();
             if (stalker != null)
             {
                 stalker.SuppressForRescue();

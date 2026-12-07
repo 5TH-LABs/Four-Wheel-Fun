@@ -51,6 +51,12 @@ namespace FWF.RoadBack.Tests.PlayMode
 
             Press(hud, "play");
             yield return null;
+            Assert.IsTrue(Visible(hud, "comic"), "First play shows the comic intro.");
+            for (int i = 0; i < 4; i++)
+            {
+                Press(hud, "comic-next");
+                yield return null;
+            }
             yield return null;
             Assert.IsFalse(Visible(hud, "title"));
             Assert.AreEqual(1f, Time.timeScale);

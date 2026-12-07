@@ -15,7 +15,7 @@ namespace FWF.RoadBack
         public void Configure(AudioSource idleAudio)
         {
             idleAudioSource = idleAudio;
-            SetPrompt("Board Rescue Truck");
+            SetPrompt("Step outside");
         }
 
         private void Update()
@@ -36,7 +36,7 @@ namespace FWF.RoadBack
             {
                 if (!base.CanInteract) return false;
                 var state = RoadBackState.Instance;
-                return state != null && state.SosAcknowledged && !state.EndingPlayed;
+                return state != null && state.BeaconActivated && !state.EndingPlayed;
             }
         }
 
