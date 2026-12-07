@@ -147,9 +147,34 @@
 
         <!-- Controls / Settings / Credits, opened from title or pause -->
         <ui:VisualElement name="controls" class="screen dim">
-            <ui:VisualElement class="panel">
+            <ui:VisualElement class="panel wide controls-panel">
                 <ui:Label text="CONTROLS" class="heading" />
-                <ui:Label text="WASD  Move&#10;Mouse  Look&#10;Shift  Sprint&#10;C / Ctrl  Crouch&#10;Space  Hop a low log&#10;E  Use / read / transmit&#10;Q (hold)  Sketch at the lookout&#10;Tab  Field kit (torch, handset)&#10;Click  Use the held tool&#10;J  Journal&#10;Esc  Pause / close" class="body" />
+                <ui:VisualElement class="row top">
+                    <ui:VisualElement class="column">
+                        <ui:Label text="KEYBOARD" class="eyebrow" />
+                        <ui:VisualElement class="wasd">
+                            <ui:VisualElement class="keys-block">
+                                <ui:VisualElement class="keys"><ui:Label text="W" class="key" /></ui:VisualElement>
+                                <ui:VisualElement class="keys"><ui:Label text="A" class="key" /><ui:Label text="S" class="key" /><ui:Label text="D" class="key" /></ui:VisualElement>
+                            </ui:VisualElement>
+                            <ui:Label text="Move (arrow keys too)" class="action" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="bind"><ui:VisualElement class="keys"><ui:Label text="Shift" class="key key-wide" /></ui:VisualElement><ui:Label text="Sprint" class="action" /></ui:VisualElement>
+                        <ui:VisualElement class="bind"><ui:VisualElement class="keys"><ui:Label text="C" class="key" /><ui:Label text="Ctrl" class="key key-wide" /></ui:VisualElement><ui:Label text="Crouch" class="action" /></ui:VisualElement>
+                        <ui:VisualElement class="bind"><ui:VisualElement class="keys"><ui:Label text="Space" class="key key-wide" /></ui:VisualElement><ui:Label text="Hop a low log" class="action" /></ui:VisualElement>
+                        <ui:VisualElement class="bind"><ui:VisualElement class="keys"><ui:Label text="E" class="key" /></ui:VisualElement><ui:Label text="Use / read / transmit" class="action" /></ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="column">
+                        <ui:Label text="MORE KEYS" class="eyebrow" />
+                        <ui:VisualElement class="bind"><ui:VisualElement class="keys"><ui:Label text="Q" class="key" /></ui:VisualElement><ui:Label text="Hold: sketch the patrol at the lookout" class="action" /></ui:VisualElement>
+                        <ui:VisualElement class="bind"><ui:VisualElement class="keys"><ui:Label text="Tab" class="key key-wide" /></ui:VisualElement><ui:Label text="Field kit (torch, handset)" class="action" /></ui:VisualElement>
+                        <ui:VisualElement class="bind"><ui:VisualElement class="keys"><ui:Label text="J" class="key" /></ui:VisualElement><ui:Label text="Journal" class="action" /></ui:VisualElement>
+                        <ui:VisualElement class="bind"><ui:VisualElement class="keys"><ui:Label text="Esc" class="key" /></ui:VisualElement><ui:Label text="Pause / close" class="action" /></ui:VisualElement>
+                        <ui:Label text="MOUSE" class="eyebrow spaced" />
+                        <ui:VisualElement class="bind"><ui:VisualElement class="keys"><ui:VisualElement class="mouse mouse-move" /></ui:VisualElement><ui:Label text="Look around" class="action" /></ui:VisualElement>
+                        <ui:VisualElement class="bind"><ui:VisualElement class="keys"><ui:VisualElement class="mouse mouse-left" /></ui:VisualElement><ui:Label text="Use the held tool" class="action" /></ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
                 <ui:Button name="controls-back" text="Back" class="button" />
             </ui:VisualElement>
         </ui:VisualElement>
