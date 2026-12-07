@@ -600,5 +600,46 @@ namespace FWF.RoadBack.Tests.PlayMode
             yield break;
 #endif
         }
+
+        [UnityTest]
+        public IEnumerator StalkerButcher_AnimatorConfiguredAndTransitionsAcrossStates()
+        {
+#if UNITY_EDITOR
+            yield return LoadGrayboxScene(skipStartFlow: true);
+
+            var state = RoadBackState.Instance;
+            var stalker = Object.FindAnyObjectByType<StalkerController>();
+            Assert.IsNotNull(stalker);
+
+            var anim = stalker.CharacterAnimator;
+            Assert.IsNotNull(anim, "Stalker must have an Animator for The Butcher.");
+            Assert.IsNotNull(anim.runtimeAnimatorController, "Stalker Animator must have AC_StalkerButcher assigned.");
+            Assert.IsFalse(anim.applyRootMotion, "NavMeshAgent drives Stalker movement; root motion must be off.");
+
+            // Let patrol accelerate for ~0.4s and confirm Animator receives Speed > 0.15
+            for (int i = 0; i < 20; i++) yield return null;
+            Assert.Greater(anim.GetFloat("Speed"), 0.15f, "Patrolling Stalker should drive Animator Speed > 0.15.");
+
+            // Pause freezes Animator cleanly and unpause restores speed = 1
+            state.SetPaused(true);
+            yield return null;
+            Assert.AreEqual(0f, anim.speed, 0.01f, "Animator must freeze while paused.");
+            state.SetPaused(false);
+            yield return null;
+            Assert.AreEqual(1f, anim.speed, 0.01f, "Animator must resume when unpaused.");
+
+            // Verify DistantStalkerGlimpse was also swapped to The Butcher with AC_StalkerButcher
+            var glimpse = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include)
+                .FirstOrDefault(t => t.name == "DistantStalkerGlimpse");
+            Assert.IsNotNull(glimpse, "DistantStalkerGlimpse must exist.");
+            var glimpseAnim = glimpse.GetComponentInChildren<Animator>(true);
+            Assert.IsNotNull(glimpseAnim, "DistantStalkerGlimpse must have The Butcher Animator.");
+            Assert.IsNotNull(glimpseAnim.runtimeAnimatorController, "DistantStalkerGlimpse Animator must have controller assigned.");
+
+            LogAssert.NoUnexpectedReceived();
+#else
+            yield break;
+#endif
+        }
     }
 }
