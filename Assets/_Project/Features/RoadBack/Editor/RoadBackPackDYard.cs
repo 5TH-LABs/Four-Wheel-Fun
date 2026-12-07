@@ -735,13 +735,41 @@ namespace FWF.RoadBack.EditorTools
         static void RebuildNavMeshes()
         {
             Physics.SyncTransforms();
+            const string navDir = "Assets/_Project/Scenes/RoadBack_Graybox";
+            if (!AssetDatabase.IsValidFolder(navDir))
+                AssetDatabase.CreateFolder("Assets/_Project/Scenes", "RoadBack_Graybox");
+
             var surfaces = Object.FindObjectsByType<NavMeshSurface>(FindObjectsInactive.Exclude);
             foreach (var s in surfaces)
             {
+                s.RemoveData();
+                s.navMeshData = null;
                 s.BuildNavMesh();
+                var built = s.navMeshData;
+                if (built != null)
+                {
+                    string assetPath = navDir + "/NavMesh-" + s.name + ".asset";
+                    if (AssetDatabase.LoadAssetAtPath<NavMeshData>(assetPath) != null)
+                        AssetDatabase.DeleteAsset(assetPath);
+                    AssetDatabase.CreateAsset(built, assetPath);
+                    AssetDatabase.SaveAssets();
+                    s.navMeshData = AssetDatabase.LoadAssetAtPath<NavMeshData>(assetPath);
+                    s.AddData();
+                }
                 EditorUtility.SetDirty(s);
             }
-            Debug.Log($"[Road Back Pack D] Rebuilt {surfaces.Length} NavMeshSurface(s).");
+
+            // Defer Stalker NavMeshAgent activation until StalkerController.Start() (after NavMeshSurface.OnEnable registers NavMeshData).
+            foreach (var stalker in Object.FindObjectsByType<StalkerController>(FindObjectsInactive.Include))
+            {
+                var agent = stalker.GetComponent<NavMeshAgent>();
+                if (agent && agent.enabled)
+                {
+                    agent.enabled = false;
+                    EditorUtility.SetDirty(agent);
+                }
+            }
+            Debug.Log($"[Road Back Pack D] Rebuilt and persisted {surfaces.Length} NavMeshSurface asset(s).");
         }
 
         internal static void Assemble()

@@ -119,6 +119,14 @@ namespace FWF.RoadBack
             player = FindAnyObjectByType<RoadBackPlayerController>();
             radioDoorLatch = FindAnyObjectByType<RadioRoomDoorLatch>();
 
+            // Enable NavMeshAgent in Start() strictly AFTER NavMeshSurface.OnEnable() has registered NavMeshData!
+            if (agent != null)
+            {
+                if (!agent.enabled) agent.enabled = true;
+                if (!agent.isOnNavMesh && NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 4f, NavMesh.AllAreas))
+                    agent.Warp(hit.position);
+            }
+
             if (RoadBackState.Instance != null)
             {
                 RoadBackState.Instance.NoiseEmitted += OnNoiseHeard;
