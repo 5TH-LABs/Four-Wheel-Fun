@@ -29,14 +29,11 @@ namespace FWF.RoadBack.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Walkie_TowerAndExtraStalkers_ArePlayable()
+        public IEnumerator TowerAndExtraStalkers_ArePlayable()
         {
             yield return Load();
             var state = RoadBackState.Instance;
             var player = Object.FindAnyObjectByType<RoadBackPlayerController>();
-
-            Object.FindAnyObjectByType<WalkiePickupInteractable>().Interact(player);
-            Assert.IsTrue(state.HasWalkie);
 
             Assert.IsFalse(state.ActivateBeacon(), "Beacon needs the station first.");
             var climbs = Object.FindObjectsByType<ClimbInteractable>();

@@ -37,10 +37,8 @@ namespace FWF.RoadBack.EditorTools
             EnsurePanelSettings();
             ShapeCoast();
             BuildSea(root);
-            PlaceOfficialAssets(root);
+            // Official assets, the yard gate and ladder, and the handset are placed by Bavindu's yard pass already.
             Physics.SyncTransforms();
-            BuildCampEntrance(root);
-            PlaceWalkie(root);
             BuildTowerClimb(root);
             PlaceExtraStalkers(root);
             root.gameObject.AddComponent<WalkieTalkie>();
@@ -117,21 +115,6 @@ namespace FWF.RoadBack.EditorTools
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
-        static void PlaceOfficialAssets(Transform root)
-        {
-            var crate = UnityEngine.Object.FindObjectsByType<CampCrateInteractable>()
-                .OrderBy(c => c.transform.position.x).First().transform.position;
-            var cable = UnityEngine.Object.FindObjectsByType<PickupItemInteractable>(FindObjectsInactive.Include)
-                .First(p => p.PartType == RepairPartType.Cable).transform.position;
-            var desk = UnityEngine.Object.FindAnyObjectByType<RadioDeskInteractable>().transform.position;
-
-            Place(root, "Crate/Prefabs/OC_Crate", OnGround(crate + new Vector3(-1.4f, 0f, 0f)), 20f);
-            Place(root, "Crate/Prefabs/OC_Crate", OnGround(cable + new Vector3(1.5f, 0f, 0.4f)), -35f);
-            Place(root, "PowerCable/Prefabs/OC_PowerCable", OnGround(cable + new Vector3(-0.9f, 0f, 0.6f)), 0f);
-            Place(root, "RadioKit/Prefabs/OC_Radio", OnGround(desk + new Vector3(0f, 0f, -1.2f), 1.2f), 180f);
-            // Downstream of the walkable bridge, so it is seen from the lookout.
-            Place(root, "Bridge/Prefabs/OC_Bridge", new Vector3(87.5f, 1.2f, 50f), 90f);
-        }
 
         static GameObject Block(Transform parent, string name, Vector3 centre, Vector3 size, Material material)
         {
@@ -170,51 +153,7 @@ namespace FWF.RoadBack.EditorTools
                     new Vector3(0.62f, 0.06f, 0.06f), material).GetComponent<Collider>());
         }
 
-        // Locked gate with a warning sign; the only way in is the ladder.
-        static void BuildCampEntrance(Transform root)
-        {
-            var metal = Mat("M_RB_RustyMetal");
-            var wood = Mat("M_RB_WetPlanks");
-            float ground = OnGround(new Vector3(44f, 3f, 53.8f)).y;
-            Block(root, "CampGate", new Vector3(44.1f, ground + 1.5f, 54.6f), new Vector3(7.4f, 3.2f, 0.3f), metal);
 
-            var sign = Hotspot<RoadBackNoteInteractable>(root, "WarningSign", new Vector3(42.4f, ground + 1.6f, 54.3f), new Vector3(1.2f, 0.8f, 0.3f));
-            sign.Configure("warning_sign", "Read the sign", "NO ENTRY",
-                "PRIVATE COMPOUND. KEEP OUT.\nThe gate is chained from the inside. Maybe there's another way over.");
-            var text = new GameObject("SignText").AddComponent<TextMesh>();
-            text.transform.SetParent(sign.transform);
-            text.transform.position = new Vector3(42.4f, ground + 1.6f, 54.38f);
-            text.text = "NO ENTRY\nKEEP OUT";
-            text.anchor = TextAnchor.MiddleCenter;
-            text.alignment = TextAlignment.Center;
-            text.characterSize = 0.07f;
-            text.fontSize = 48;
-            text.color = new Color(1f, 0.62f, 0.11f);
-
-            Ladder(root, new Vector3(45.8f, ground, 54.35f), 3.4f, wood);
-            var inside = OnGround(new Vector3(45.8f, ground, 56.4f));
-            Hotspot<ClimbInteractable>(root, "CampLadderClimb", new Vector3(45.8f, ground + 1.2f, 54.2f), new Vector3(0.9f, 2.4f, 0.5f))
-                .Configure("Climb the ladder over the wall", inside, 0f, false);
-        }
-
-        static void PlaceWalkie(Transform root)
-        {
-            var crate = UnityEngine.Object.FindObjectsByType<CampCrateInteractable>()
-                .OrderByDescending(c => c.transform.position.x).First().transform.position;
-            var stand = OnGround(crate + new Vector3(1.3f, 0f, -0.6f));
-            Block(root, "WalkieStool", stand + Vector3.up * 0.35f, new Vector3(0.5f, 0.7f, 0.5f), Mat("M_RB_WetPlanks"));
-            var radio = Place(root, "RadioKit/Prefabs/OC_HandRadio", stand + Vector3.up * 0.75f, 30f);
-            var box = radio.AddComponent<BoxCollider>();
-            box.isTrigger = true;
-            box.size = new Vector3(0.6f, 0.6f, 0.6f) / Mathf.Max(0.01f, radio.transform.lossyScale.x);
-            radio.AddComponent<WalkiePickupInteractable>();
-            var glow = new GameObject("WalkieGlow").AddComponent<Light>();
-            glow.transform.SetParent(radio.transform);
-            glow.transform.position = stand + Vector3.up * 1.2f;
-            glow.color = new Color(0.44f, 0.83f, 0.84f);
-            glow.range = 2.5f;
-            glow.intensity = 1.2f;
-        }
 
         static void BuildTowerClimb(Transform root)
         {

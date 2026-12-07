@@ -89,7 +89,6 @@ namespace FWF.RoadBack
 
         // Story layer
         public const int MaxHealth = 3;
-        public bool HasWalkie { get; private set; }
         public bool BeaconActivated { get; private set; }
         public int Health { get; private set; } = MaxHealth;
         /// <summary>How many times the player has woken at the car. Survives scene reloads.</summary>
@@ -451,14 +450,6 @@ namespace FWF.RoadBack
             if (WarningCopied) return;
             WarningCopied = true;
             StateChanged?.Invoke(nameof(WarningCopied));
-        }
-
-        public void CollectWalkie()
-        {
-            if (HasWalkie) return;
-            HasWalkie = true;
-            if (!FuseCollected) CurrentObjective = "Find the fuse in the camp crates.";
-            StateChanged?.Invoke(nameof(HasWalkie));
         }
 
         public bool ActivateBeacon()

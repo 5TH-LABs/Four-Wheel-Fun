@@ -29,20 +29,33 @@ namespace FWF.RoadBack.Tests.PlayMode
             element.SendEvent(submit);
         }
 
+        private bool hadSafety;
+        private int safetyValue;
+
+        [SetUp]
+        public void Remember()
+        {
+            hadSafety = PlayerPrefs.HasKey(RoadBackState.SafetyNoticeAcceptedKey);
+            safetyValue = PlayerPrefs.GetInt(RoadBackState.SafetyNoticeAcceptedKey);
+        }
+
         [TearDown]
         public void Restore()
         {
             RoadBackHUD.SkipFrontEnd = false;
             Time.timeScale = 1f;
+            if (hadSafety) PlayerPrefs.SetInt(RoadBackState.SafetyNoticeAcceptedKey, safetyValue);
+            else PlayerPrefs.DeleteKey(RoadBackState.SafetyNoticeAcceptedKey);
         }
 
         [UnityTest]
         public IEnumerator FrontEnd_SafetyThenTitleThenPlay()
         {
+            PlayerPrefs.DeleteKey(RoadBackState.SafetyNoticeAcceptedKey);
             yield return Load(false);
             var hud = Object.FindAnyObjectByType<RoadBackHUD>();
             Assert.IsTrue(Visible(hud, "safety"));
-            Assert.AreEqual(0f, Time.timeScale, "Game must wait behind the menus.");
+            Assert.IsTrue(RoadBackState.Instance.IsInStartFlow, "Game must wait behind the menus.");
             Assert.IsTrue(hud.TryCloseOpenPanel(), "Esc must not open pause over the menus.");
 
             Press(hud, "safety-ok");
@@ -59,6 +72,7 @@ namespace FWF.RoadBack.Tests.PlayMode
             }
             yield return null;
             Assert.IsFalse(Visible(hud, "title"));
+            Assert.IsFalse(RoadBackState.Instance.IsInStartFlow);
             Assert.AreEqual(1f, Time.timeScale);
             Assert.IsTrue(Visible(hud, "hud"));
         }
@@ -83,6 +97,36 @@ namespace FWF.RoadBack.Tests.PlayMode
             Press(hud, "resume");
             yield return null;
             Assert.IsFalse(RoadBackState.Instance.IsPaused);
+        }
+
+        [UnityTest]
+        public IEnumerator Settings_GraphicsPresetAndRainToggleReachGraphicsSettings()
+        {
+            yield return Load(true);
+            var hud = Object.FindAnyObjectByType<RoadBackHUD>();
+            var options = hud.GraphicsOptions;
+            // Graphics choices are saved in PlayerPrefs; put them back afterwards.
+            string[] keys = { RoadBackGraphicsSettings.PreferenceKey, RoadBackGraphicsSettings.PresetPreferenceKey };
+            var saved = new (bool has, int value)[keys.Length];
+            for (int i = 0; i < keys.Length; i++) saved[i] = (PlayerPrefs.HasKey(keys[i]), PlayerPrefs.GetInt(keys[i]));
+            try
+            {
+                Press(hud, "preset-low");
+                yield return null;
+                Assert.AreEqual(RoadBackGraphicsSettings.Preset.Low, options.CurrentPreset);
+                var rain = hud.Root.Q<Toggle>("gfx-rain");
+                rain.value = !rain.value;
+                yield return null;
+                Assert.AreEqual(rain.value, options.IsEnabled(RoadBackGraphicsSettings.Option.Rain));
+            }
+            finally
+            {
+                for (int i = 0; i < keys.Length; i++)
+                {
+                    if (saved[i].has) PlayerPrefs.SetInt(keys[i], saved[i].value);
+                    else PlayerPrefs.DeleteKey(keys[i]);
+                }
+            }
         }
     }
 }

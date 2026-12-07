@@ -29,7 +29,7 @@ namespace FWF.RoadBack
             "Take the service gate. The pump yard has the generator.|Get power back to dispatch.",
             "My log is on the desk. Match the double pulse, then send.|If someone else answers, listen to them."
         };
-        const string RescueDirectionsText = "Station Three, we hear you. Meet us at Checkpoint 3.";
+        const string RescueDirectionsText = "Station Three, we hear you. Climb the relay tower past Checkpoint 3 and light the beacon.";
 
         struct CheckpointSnapshot
         {
