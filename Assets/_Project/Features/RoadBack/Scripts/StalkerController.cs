@@ -24,9 +24,9 @@ namespace FWF.RoadBack
     public class StalkerController : MonoBehaviour
     {
         [Header("Speeds & Detection")]
-        [SerializeField] private float patrolSpeed = 2.4f;
-        [SerializeField] private float investigateSpeed = 3.1f;
-        [SerializeField] private float pursueSpeed = 5.0f;
+        [SerializeField] private float patrolSpeed = 1.9f;
+        [SerializeField] private float investigateSpeed = 3.0f;
+        [SerializeField] private float pursueSpeed = 4.9f;
         [SerializeField] private float viewConeHalfAngle = 45f; // 90 deg total
         [SerializeField] private float maxSightDistance = 12f;
         [SerializeField] private float sightCommitSeconds = 0.7f;
@@ -70,14 +70,27 @@ namespace FWF.RoadBack
 
         private static readonly int SpeedHash = Animator.StringToHash("Speed");
         private static readonly int IsChasingHash = Animator.StringToHash("IsChasing");
+        private static readonly int MoveAnimSpeedHash = Animator.StringToHash("MoveAnimSpeed");
         private static readonly int AlertHash = Animator.StringToHash("Alert");
         private static readonly int AttackHash = Animator.StringToHash("Attack");
+
+        // Authored floor speeds from Butcher rig (build_butcher.py) for zero foot-sliding
+        private const float WalkClipFloorSpeed = 1.13f;
+        private const float RunClipFloorSpeed = 2.94f;
+        private const float WalkClipCycleSeconds = 1.23f;
+        private const float RunClipCycleSeconds = 0.83f;
+        private const float RunStateSpeedThreshold = 2.45f;
 
         private NavMeshAgent agent;
         private RoadBackPlayerController player;
         private RadioRoomDoorLatch radioDoorLatch;
         private Coroutine captureRoutine;
         private bool captureSequenceRunning;
+        private Transform visualRoot;
+        private readonly RaycastHit[] groundHits = new RaycastHit[8];
+        private float currentGroundLocalY;
+        private float currentMoveAnimRate = 1f;
+        private bool currentUsingRunClip;
 
         private StalkerState state = StalkerState.Patrol;
         private int patrolIndex;
@@ -134,6 +147,11 @@ namespace FWF.RoadBack
             if (animator != null)
             {
                 animator.applyRootMotion = false;
+                visualRoot = animator.transform;
+            }
+            else
+            {
+                visualRoot = transform.Find("StalkerCharacterModel");
             }
         }
 
@@ -157,6 +175,12 @@ namespace FWF.RoadBack
             }
 
             MoveToTarget(bridgePatrolPoints[0], patrolSpeed);
+            SnapVisualToGround(immediate: true);
+        }
+
+        private void LateUpdate()
+        {
+            SnapVisualToGround(immediate: false);
         }
 
         private void OnDestroy()
@@ -623,7 +647,6 @@ namespace FWF.RoadBack
             {
                 alertSoundPlayed = true;
                 PlayBootScrape();
-                TriggerAnimator(AlertHash);
             }
             MoveToTarget(lastKnownPosition, pursueSpeed);
             if (RoadBackState.Instance != null)
@@ -694,15 +717,58 @@ namespace FWF.RoadBack
         private void UpdateAnimatorLocomotion()
         {
             float speed = agent != null && agent.isOnNavMesh ? new Vector3(agent.velocity.x, 0f, agent.velocity.z).magnitude : 0f;
-            bool isChasing = state == StalkerState.Pursue || (state == StalkerState.DoorSlam && doorSlamApproaching);
-            UpdateAnimatorLocomotion(speed, isChasing);
+            bool isRunning = state == StalkerState.Pursue
+                || state == StalkerState.Investigate
+                || (state == StalkerState.ChaseApproach && turnBeatTimer <= 0f)
+                || (state == StalkerState.DoorSlam && doorSlamApproaching);
+            UpdateAnimatorLocomotion(speed, isRunning);
         }
 
-        private void UpdateAnimatorLocomotion(float speed, bool isChasing)
+        private void UpdateAnimatorLocomotion(float speed, bool isRunning)
         {
             if (animator == null || !animator.isActiveAndEnabled || animator.runtimeAnimatorController == null) return;
-            animator.SetFloat(SpeedHash, speed, 0.1f, Time.deltaTime);
-            animator.SetBool(IsChasingHash, isChasing);
+            bool useRun = speed > 0.15f && (isRunning || speed >= RunStateSpeedThreshold);
+            float rate = speed <= 0.12f
+                ? 1f
+                : (useRun
+                    ? Mathf.Clamp(speed / RunClipFloorSpeed, 0.85f, 1.75f)
+                    : Mathf.Clamp(speed / WalkClipFloorSpeed, 0.65f, 1.75f));
+
+            currentUsingRunClip = useRun;
+            currentMoveAnimRate = rate;
+
+            animator.SetFloat(SpeedHash, speed, 0.08f, Time.deltaTime);
+            animator.SetBool(IsChasingHash, useRun);
+            animator.SetFloat(MoveAnimSpeedHash, rate, 0.08f, Time.deltaTime);
+        }
+
+        private void SnapVisualToGround(bool immediate)
+        {
+            if (visualRoot == null || visualRoot == transform) return;
+            Vector3 origin = transform.position + Vector3.up * 1.15f;
+            int count = Physics.RaycastNonAlloc(origin, Vector3.down, groundHits, 2.5f, visionBlockerMask, QueryTriggerInteraction.Ignore);
+            float bestGroundY = float.NegativeInfinity;
+            for (int i = 0; i < count; i++)
+            {
+                var col = groundHits[i].collider;
+                if (col == null || col.transform == transform || col.transform.IsChildOf(transform)) continue;
+                if (groundHits[i].point.y > bestGroundY)
+                {
+                    bestGroundY = groundHits[i].point.y;
+                }
+            }
+
+            float targetLocalY = bestGroundY > float.NegativeInfinity
+                ? Mathf.Clamp(bestGroundY - transform.position.y, -0.35f, 0.10f)
+                : 0f;
+
+            currentGroundLocalY = immediate
+                ? targetLocalY
+                : Mathf.Lerp(currentGroundLocalY, targetLocalY, Mathf.Clamp01(Time.deltaTime * 18f));
+
+            Vector3 lp = visualRoot.localPosition;
+            lp.y = currentGroundLocalY;
+            visualRoot.localPosition = lp;
         }
 
         private void TriggerAnimator(int triggerHash)
@@ -727,7 +793,8 @@ namespace FWF.RoadBack
             stepTimer -= Time.deltaTime;
             if (stepTimer <= 0f)
             {
-                stepTimer = state == StalkerState.Pursue ? 0.34f : 0.56f;
+                float cycle = currentUsingRunClip ? RunClipCycleSeconds : WalkClipCycleSeconds;
+                stepTimer = Mathf.Clamp((cycle * 0.5f) / Mathf.Max(0.5f, currentMoveAnimRate), 0.22f, 0.75f);
                 if (stepAudioSource != null && RoadBackAudio.Instance != null)
                 {
                     // Muffle steps behind solid walls (pump room / tank)
@@ -804,6 +871,7 @@ namespace FWF.RoadBack
             {
                 transform.position = pos;
             }
+            SnapVisualToGround(immediate: true);
         }
 
         private void MoveToTarget(Vector3 destination, float speed)
