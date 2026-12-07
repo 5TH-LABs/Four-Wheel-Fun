@@ -20,7 +20,22 @@ namespace FWF.RoadBack
         [SerializeField] private Mesh nearMesh, farMesh;
         [SerializeField] private Material surface;
         [SerializeField] private Patch[] patches;
+
         private readonly Plane[] planes = new Plane[6];
+        private float maxDrawDistance = 48f;
+        private float nearLodDistance = 16f;
+        private float densityRatio = 1f;
+
+        public float MaxDrawDistance => maxDrawDistance;
+        public float NearLodDistance => nearLodDistance;
+        public float DensityRatio => densityRatio;
+
+        public void SetQuality(float maxDist, float nearDist, float density)
+        {
+            maxDrawDistance = Mathf.Clamp(maxDist, 12f, 80f);
+            nearLodDistance = Mathf.Clamp(nearDist, 4f, maxDrawDistance);
+            densityRatio = Mathf.Clamp(density, 0.1f, 1f);
+        }
 
         public void Configure(Mesh near, Mesh far, Material material, Patch[] planting)
         {
@@ -34,22 +49,37 @@ namespace FWF.RoadBack
         private void Prepare()
         {
             if (patches == null) return;
-            foreach (var patch in patches)
+            for (int pIdx = 0; pIdx < patches.Length; pIdx++)
             {
+                var patch = patches[pIdx];
+                if (patch.plants == null) continue;
                 if (patch.matrices != null && patch.matrices.Length == patch.plants.Length) continue;
-                patch.matrices = new Matrix4x4[patch.plants.Length];
-                for (int i = 0; i < patch.plants.Length; i++)
+
+                int len = patch.plants.Length;
+                var mats = new Matrix4x4[len];
+                for (int i = 0; i < len; i++)
                 {
                     var p = patch.plants[i];
-                    float yaw = Mathf.Repeat(p.x * 71.37f + p.z * 117.11f, 360);
-                    patch.matrices[i] = Matrix4x4.TRS(new Vector3(p.x,p.y,p.z),
-                        Quaternion.Euler(0,yaw,0), new Vector3(p.w,p.w,p.w));
+                    float yaw = Mathf.Repeat(p.x * 71.37f + p.z * 117.11f, 360f);
+                    mats[i] = Matrix4x4.TRS(new Vector3(p.x, p.y, p.z),
+                        Quaternion.Euler(0f, yaw, 0f), new Vector3(p.w, p.w, p.w));
                 }
+
+                // Deterministic shuffle so density scaling via instanceCount thins tufts uniformly across each patch.
+                uint state = (uint)(pIdx * 747796405 + 2891336453);
+                for (int i = len - 1; i > 0; i--)
+                {
+                    state = state * 1664525u + 1013904223u;
+                    int j = (int)(state % (uint)(i + 1));
+                    (mats[i], mats[j]) = (mats[j], mats[i]);
+                }
+
+                patch.matrices = mats;
             }
         }
 
 #if UNITY_EDITOR
-        public void RefitGround(System.Func<Vector4,bool> keep, System.Func<Vector4,float> height)
+        public void RefitGround(Func<Vector4, bool> keep, Func<Vector4, float> height)
         {
             foreach (var patch in patches)
             {
@@ -80,16 +110,35 @@ namespace FWF.RoadBack
         {
             if (!surface || !nearMesh || !farMesh || patches == null || !SystemInfo.supportsInstancing) return;
             if (cam.cameraType != CameraType.Game && cam.cameraType != CameraType.SceneView) return;
+
             GeometryUtility.CalculateFrustumPlanes(cam, planes);
-            var position = cam.transform.position;
-            var draw = new RenderParams(surface) { camera=cam, layer=gameObject.layer, receiveShadows=true,
-                shadowCastingMode=ShadowCastingMode.Off, lightProbeUsage=LightProbeUsage.BlendProbes };
-            foreach (var patch in patches)
+            Vector3 position = cam.transform.position;
+            float maxDistSq = maxDrawDistance * maxDrawDistance;
+            float nearDistSq = nearLodDistance * nearLodDistance;
+
+            var draw = new RenderParams(surface)
             {
-                float distance = patch.bounds.SqrDistance(position);
-                if (distance > 72*72 || !GeometryUtility.TestPlanesAABB(planes,patch.bounds)) continue;
-                draw.worldBounds=patch.bounds;
-                Graphics.RenderMeshInstanced(draw, distance < 21*21 ? nearMesh : farMesh, 0, patch.matrices);
+                camera = cam,
+                layer = gameObject.layer,
+                receiveShadows = densityRatio >= 0.5f,
+                shadowCastingMode = ShadowCastingMode.Off,
+                lightProbeUsage = densityRatio >= 0.5f ? LightProbeUsage.BlendProbes : LightProbeUsage.Off
+            };
+
+            for (int i = 0; i < patches.Length; i++)
+            {
+                var patch = patches[i];
+                if (patch.matrices == null || patch.matrices.Length == 0) continue;
+
+                float distanceSq = patch.bounds.SqrDistance(position);
+                if (distanceSq > maxDistSq || !GeometryUtility.TestPlanesAABB(planes, patch.bounds)) continue;
+
+                int count = densityRatio >= 0.999f
+                    ? patch.matrices.Length
+                    : Mathf.Clamp(Mathf.CeilToInt(patch.matrices.Length * densityRatio), 1, patch.matrices.Length);
+
+                draw.worldBounds = patch.bounds;
+                Graphics.RenderMeshInstanced(draw, distanceSq < nearDistSq ? nearMesh : farMesh, 0, patch.matrices, count);
             }
         }
     }

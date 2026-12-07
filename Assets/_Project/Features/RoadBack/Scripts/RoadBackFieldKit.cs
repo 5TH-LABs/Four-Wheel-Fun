@@ -86,7 +86,11 @@ namespace FWF.RoadBack
             get
             {
                 if (State != null && State.ChaseActive) return true;
-                if (stalker == null) stalker = FindAnyObjectByType<StalkerController>();
+                if (stalker == null && !stalkerSearched)
+                {
+                    stalker = FindAnyObjectByType<StalkerController>();
+                    stalkerSearched = true;
+                }
                 if (stalker == null) return false;
                 return stalker.CurrentState == StalkerState.Pursue ||
                        stalker.CurrentState == StalkerState.ChaseApproach;
@@ -111,6 +115,7 @@ namespace FWF.RoadBack
         CharacterController motor;
         RoadBackPlayerController driver;
         StalkerController stalker;
+        bool stalkerSearched;
         AudioSource handsetAudio;
         Coroutine activeCallRoutine;
         GameObject shelfHandsetObject;
@@ -143,6 +148,7 @@ namespace FWF.RoadBack
             motor = GetComponent<CharacterController>();
             driver = GetComponent<RoadBackPlayerController>();
             stalker = FindAnyObjectByType<StalkerController>();
+            stalkerSearched = true;
 
             var shelfInteraction = FindObjectsByType<RoadBackYardInteraction>(FindObjectsInactive.Include);
             foreach (var yi in shelfInteraction)

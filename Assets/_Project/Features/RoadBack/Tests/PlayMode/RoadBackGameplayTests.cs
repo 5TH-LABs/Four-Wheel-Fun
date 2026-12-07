@@ -401,5 +401,77 @@ namespace FWF.RoadBack.Tests.PlayMode
             yield break;
 #endif
         }
+
+        [UnityTest]
+        public IEnumerator GraphicsPresetsAndRuntimePools_ScaleCleanlyWithoutSpawningAudioObjects()
+        {
+#if UNITY_EDITOR
+            string prefKey = RoadBackGraphicsSettings.PreferenceKey;
+            string presetKey = RoadBackGraphicsSettings.PresetPreferenceKey;
+            string volKey = RoadBackGraphicsSettings.VolumePreferenceKey;
+            bool hadPref = PlayerPrefs.HasKey(prefKey);
+            int prevPref = PlayerPrefs.GetInt(prefKey);
+            bool hadPreset = PlayerPrefs.HasKey(presetKey);
+            int prevPreset = PlayerPrefs.GetInt(presetKey);
+            bool hadVol = PlayerPrefs.HasKey(volKey);
+            float prevVol = PlayerPrefs.GetFloat(volKey, 1f);
+
+            try
+            {
+                PlayerPrefs.DeleteKey(prefKey);
+                PlayerPrefs.DeleteKey(presetKey);
+                yield return LoadGrayboxScene();
+
+                var options = Object.FindAnyObjectByType<RoadBackHUD>().GraphicsOptions;
+                var grass = Object.FindAnyObjectByType<RoadBackGrassField>();
+                var audio = RoadBackAudio.Instance;
+                Assert.IsNotNull(options);
+                Assert.IsNotNull(grass);
+                Assert.IsNotNull(audio);
+
+                // Low (WebGL) preset reduces grass range & density and disables directional + local shadows
+                options.ApplyPreset(RoadBackGraphicsSettings.Preset.Low);
+                Assert.AreEqual(RoadBackGraphicsSettings.Preset.Low, options.CurrentPreset);
+                Assert.Less(grass.MaxDrawDistance, 30f);
+                Assert.Less(grass.DensityRatio, 0.5f);
+                Assert.IsFalse(options.IsEnabled(RoadBackGraphicsSettings.Option.LocalShadows));
+
+                // Medium preset balances grass and restores local shadows
+                options.ApplyPreset(RoadBackGraphicsSettings.Preset.Medium);
+                Assert.AreEqual(RoadBackGraphicsSettings.Preset.Medium, options.CurrentPreset);
+                Assert.Greater(grass.MaxDrawDistance, 30f);
+                Assert.IsTrue(options.IsEnabled(RoadBackGraphicsSettings.Option.LocalShadows));
+
+                // High (PC) preset restores full quality
+                options.ApplyPreset(RoadBackGraphicsSettings.Preset.High);
+                Assert.AreEqual(RoadBackGraphicsSettings.Preset.High, options.CurrentPreset);
+                Assert.AreEqual(1f, grass.DensityRatio, 0.001f);
+
+                // Master volume persists and updates AudioListener
+                options.SetMasterVolume(0.45f);
+                Assert.AreEqual(0.45f, AudioListener.volume, 0.001f);
+                options.SetMasterVolume(1f);
+
+                // Pooled 3D one-shot audio must NOT spawn temporary root "OneShotAudio" GameObjects
+                int childCountBefore = audio.transform.childCount;
+                audio.PlayAtPoint(audio.FootstepRockClip, Vector3.zero, 0.3f);
+                audio.PlayAtPoint(audio.BootScrapeClip, Vector3.one, 0.3f);
+                Assert.IsNull(GameObject.Find("OneShotAudio"), "PlayAtPoint should reuse pooled AudioSources instead of spawning GameObjects.");
+                Assert.AreEqual(childCountBefore, audio.transform.childCount);
+
+                LogAssert.NoUnexpectedReceived();
+            }
+            finally
+            {
+                if (hadPref) PlayerPrefs.SetInt(prefKey, prevPref); else PlayerPrefs.DeleteKey(prefKey);
+                if (hadPreset) PlayerPrefs.SetInt(presetKey, prevPreset); else PlayerPrefs.DeleteKey(presetKey);
+                if (hadVol) PlayerPrefs.SetFloat(volKey, prevVol); else PlayerPrefs.DeleteKey(volKey);
+                AudioListener.volume = prevVol;
+                PlayerPrefs.Save();
+            }
+#else
+            yield break;
+#endif
+        }
     }
 }

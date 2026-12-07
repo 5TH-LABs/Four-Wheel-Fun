@@ -71,9 +71,11 @@ namespace FWF.RoadBack
         private float currentEyeY;
 
         readonly RaycastHit[] interactionHits = new RaycastHit[24];
+        readonly Collider[] clearanceHits = new Collider[16];
         private RoadBackInteractable currentTarget;
         private LookoutObservationZone activeLookoutZone;
         private RoadBackHUD hud;
+        private bool hudSearched;
         private RoadBackFieldKit fieldKit;
 
         public bool IsCrouched => isCrouched;
@@ -119,10 +121,16 @@ namespace FWF.RoadBack
             currentEyeY = standingEyeHeight;
             stamina = maxStaminaSeconds;
             hud = FindAnyObjectByType<RoadBackHUD>();
+            hudSearched = hud != null;
         }
 
         private void Start()
         {
+            if (hud == null)
+            {
+                hud = FindAnyObjectByType<RoadBackHUD>();
+                hudSearched = true;
+            }
             fieldKit = GetComponent<RoadBackFieldKit>();
             if (RoadBackState.Instance != null)
             {
@@ -133,7 +141,11 @@ namespace FWF.RoadBack
         private void Update()
         {
             var state = RoadBackState.Instance;
-            if (hud == null) hud = FindAnyObjectByType<RoadBackHUD>();
+            if (hud == null && !hudSearched)
+            {
+                hud = FindAnyObjectByType<RoadBackHUD>();
+                hudSearched = true;
+            }
 
             if (fieldKit && fieldKit.ProcessInput()) return;
             HandleGlobalHotkeys(state);
@@ -258,10 +270,11 @@ namespace FWF.RoadBack
             Vector3 p0 = transform.position + Vector3.up * (capsuleRadius + 0.05f);
             Vector3 p1 = transform.position + Vector3.up * (standingHeight - capsuleRadius);
             float checkRadius = capsuleRadius * 0.88f;
-            var hits = Physics.OverlapCapsule(p0, p1, checkRadius, clearanceMask, QueryTriggerInteraction.Ignore);
-            for (int i = 0; i < hits.Length; i++)
+            int hitCount = Physics.OverlapCapsuleNonAlloc(p0, p1, checkRadius, clearanceHits, clearanceMask, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < hitCount; i++)
             {
-                if (hits[i].transform != transform && !hits[i].transform.IsChildOf(transform))
+                var col = clearanceHits[i];
+                if (col != null && col.transform != transform && !col.transform.IsChildOf(transform))
                 {
                     return false;
                 }
