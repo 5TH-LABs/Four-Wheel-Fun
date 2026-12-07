@@ -56,13 +56,13 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.IsTrue(state.RoadReturned, "RoadReturnTrigger should mark RoadReturned.");
 
             // 3. Camp crate puzzle: middle crate reveals Fuse & Warning; no duplicate pickup
-            var crates = Object.FindObjectsByType<CampCrateInteractable>(FindObjectsSortMode.None);
+            var crates = Object.FindObjectsByType<CampCrateInteractable>();
             Assert.AreEqual(3, crates.Length, "Expected 3 camp crates.");
             var correctCrate = crates.First(c => c.IsCorrectCrate);
             correctCrate.Interact(player);
             yield return null;
 
-            var pickups = Object.FindObjectsByType<PickupItemInteractable>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            var pickups = Object.FindObjectsByType<PickupItemInteractable>(FindObjectsInactive.Include);
             var fuse = pickups.First(p => p.PartType == RepairPartType.Fuse);
             var cable = pickups.First(p => p.PartType == RepairPartType.Cable);
             Assert.IsTrue(fuse.gameObject.activeSelf, "Correct crate should reveal Fuse.");
