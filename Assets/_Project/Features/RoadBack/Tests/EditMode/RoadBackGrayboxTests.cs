@@ -53,6 +53,8 @@ namespace FWF.RoadBack.Tests.EditMode
             var navSurface = Object.FindAnyObjectByType<NavMeshSurface>();
             Assert.IsNotNull(navSurface, "Missing NavMeshSurface.");
             Assert.IsNotNull(navSurface.navMeshData, "NavMeshData should be baked into RoadBack_Graybox.unity.");
+            Assert.IsFalse(string.IsNullOrEmpty(AssetDatabase.GetAssetPath(navSurface.navMeshData)),
+                "NavMeshData must be persisted as an asset on disk so standalone builds load a valid NavMesh.");
 
             Assert.IsNotNull(Object.FindAnyObjectByType<Terrain>(), "Missing sculpted IslandTerrain.");
             Assert.IsNotNull(GameObject.Find("OC_Bridge_Hero"), "Missing mandatory official OC_Bridge.");

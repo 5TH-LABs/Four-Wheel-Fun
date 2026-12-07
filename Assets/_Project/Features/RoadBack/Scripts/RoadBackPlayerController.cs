@@ -103,6 +103,7 @@ namespace FWF.RoadBack
             controller.stepOffset = 0.25f;
             controller.slopeLimit = 48f;
             controller.skinWidth = 0.04f;
+            controller.minMoveDistance = 0f;
 
             if (cameraRoot == null)
             {
