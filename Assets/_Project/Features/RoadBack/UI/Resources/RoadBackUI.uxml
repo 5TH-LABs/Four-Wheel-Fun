@@ -193,6 +193,7 @@
                         <ui:VisualElement class="bind"><ui:VisualElement class="keys"><ui:Label text="Q" class="key" /></ui:VisualElement><ui:Label text="Hold: sketch the patrol at the lookout" class="action" /></ui:VisualElement>
                         <ui:VisualElement class="bind"><ui:VisualElement class="keys"><ui:Label text="Tab" class="key key-wide" /></ui:VisualElement><ui:Label text="Field kit (torch, handset)" class="action" /></ui:VisualElement>
                         <ui:VisualElement class="bind"><ui:VisualElement class="keys"><ui:Label text="J" class="key" /></ui:VisualElement><ui:Label text="Journal" class="action" /></ui:VisualElement>
+                        <ui:VisualElement class="bind"><ui:VisualElement class="keys"><ui:Label text="M" class="key" /></ui:VisualElement><ui:Label text="Phone map" class="action" /></ui:VisualElement>
                         <ui:VisualElement class="bind"><ui:VisualElement class="keys"><ui:Label text="Esc" class="key" /></ui:VisualElement><ui:Label text="Pause / close" class="action" /></ui:VisualElement>
                         <ui:Label text="MOUSE" class="eyebrow spaced" />
                         <ui:VisualElement class="bind"><ui:VisualElement class="keys"><ui:VisualElement class="mouse mouse-move" /></ui:VisualElement><ui:Label text="Look around" class="action" /></ui:VisualElement>
