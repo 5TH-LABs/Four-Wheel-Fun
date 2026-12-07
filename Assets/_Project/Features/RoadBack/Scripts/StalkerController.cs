@@ -64,11 +64,20 @@ namespace FWF.RoadBack
         [Header("Visual & Audio")]
         [SerializeField] private Light facingLight;
         [SerializeField] private AudioSource stepAudioSource;
+        [SerializeField] private Animator animator;
+        [SerializeField] private float captureAttackLeadSeconds = 0.45f;
         [SerializeField] private LayerMask visionBlockerMask = ~0;
+
+        private static readonly int SpeedHash = Animator.StringToHash("Speed");
+        private static readonly int IsChasingHash = Animator.StringToHash("IsChasing");
+        private static readonly int AlertHash = Animator.StringToHash("Alert");
+        private static readonly int AttackHash = Animator.StringToHash("Attack");
 
         private NavMeshAgent agent;
         private RoadBackPlayerController player;
         private RadioRoomDoorLatch radioDoorLatch;
+        private Coroutine captureRoutine;
+        private bool captureSequenceRunning;
 
         private StalkerState state = StalkerState.Patrol;
         private int patrolIndex;
@@ -98,6 +107,7 @@ namespace FWF.RoadBack
         public bool IsWaitingForGeneratorRestart => waitingForGeneratorRestart;
         public Vector3 LastKnownPosition => lastKnownPosition;
         public bool IsInYardMode => inYardMode;
+        public Animator CharacterAnimator => animator;
 
         public void Configure(Light lightComp, AudioSource stepSrc)
         {
@@ -115,6 +125,15 @@ namespace FWF.RoadBack
                 agent.acceleration = 14f;
                 agent.stoppingDistance = 0.25f;
                 agent.autoBraking = true;
+            }
+
+            if (animator == null)
+            {
+                animator = GetComponentInChildren<Animator>(true);
+            }
+            if (animator != null)
+            {
+                animator.applyRootMotion = false;
             }
         }
 
@@ -154,6 +173,36 @@ namespace FWF.RoadBack
             if (game != null && (game.IsPaused || game.IsTransitioning || game.EndingPlayed || game.IsInStartFlow))
             {
                 StopMovement();
+                if (animator != null)
+                {
+                    if (game.IsPaused)
+                    {
+                        animator.speed = 0f;
+                    }
+                    else
+                    {
+                        animator.speed = 1f;
+                        UpdateAnimatorLocomotion(0f, false);
+                    }
+                }
+                return;
+            }
+
+            if (animator != null) animator.speed = 1f;
+
+            if (captureSequenceRunning)
+            {
+                StopMovement();
+                if (player != null)
+                {
+                    Vector3 look = player.transform.position - transform.position;
+                    look.y = 0f;
+                    if (look.sqrMagnitude > 0.01f)
+                    {
+                        transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(look), Time.deltaTime * 10f);
+                    }
+                }
+                UpdateAnimatorLocomotion(0f, false);
                 return;
             }
 
@@ -162,12 +211,15 @@ namespace FWF.RoadBack
                 // Restore movement cleanly if game was paused mid-approach during DoorSlam
                 if (doorSlamApproaching && agent != null && agent.isOnNavMesh && agent.isStopped)
                     agent.isStopped = false;
+                float slamSpeed = doorSlamApproaching && agent != null && agent.isOnNavMesh ? agent.velocity.magnitude : 0f;
+                UpdateAnimatorLocomotion(slamSpeed, doorSlamApproaching);
                 return;
             }
             if (state == StalkerState.Withdrawn) return;
             if (waitingForGeneratorRestart)
             {
                 StopMovement();
+                UpdateAnimatorLocomotion(0f, false);
                 return;
             }
             if (player == null && !playerSearched)
@@ -181,6 +233,7 @@ namespace FWF.RoadBack
             UpdateStateMachine();
             UpdateFootstepAudio();
             UpdateFacingLightColor();
+            UpdateAnimatorLocomotion();
         }
 
         private void UpdateSightCheck()
@@ -438,6 +491,7 @@ namespace FWF.RoadBack
                         StopMovement();
                         turnBeatTimer = 1.0f;
                         PlayBootScrape();
+                        TriggerAnimator(AlertHash);
                         if (RoadBackState.Instance != null)
                         {
                             RoadBackState.Instance.AddCaption("[Boot scrape — stalker locks onto you in the yard!]");
@@ -490,6 +544,7 @@ namespace FWF.RoadBack
 
             doorSlamApproaching = false;
             StopMovement();
+            TriggerAnimator(AttackHash);
 
             if (RoadBackAudio.Instance != null)
             {
@@ -518,6 +573,12 @@ namespace FWF.RoadBack
 
         public void ResetToSafeStart(bool yardGeneratorCheckpoint)
         {
+            if (captureRoutine != null)
+            {
+                StopCoroutine(captureRoutine);
+                captureRoutine = null;
+            }
+            captureSequenceRunning = false;
             gameObject.SetActive(true);
             sightExposureTimer = 0f;
             timeSinceSeen = 0f;
@@ -525,6 +586,15 @@ namespace FWF.RoadBack
             pauseTimer = 0f;
             turnBeatTimer = 0f;
             alertSoundPlayed = false;
+
+            if (animator != null && animator.isActiveAndEnabled && animator.runtimeAnimatorController != null)
+            {
+                animator.speed = 1f;
+                animator.ResetTrigger(AlertHash);
+                animator.ResetTrigger(AttackHash);
+                animator.SetFloat(SpeedHash, 0f);
+                animator.SetBool(IsChasingHash, false);
+            }
 
             if (yardGeneratorCheckpoint)
             {
@@ -553,6 +623,7 @@ namespace FWF.RoadBack
             {
                 alertSoundPlayed = true;
                 PlayBootScrape();
+                TriggerAnimator(AlertHash);
             }
             MoveToTarget(lastKnownPosition, pursueSpeed);
             if (RoadBackState.Instance != null)
@@ -578,11 +649,66 @@ namespace FWF.RoadBack
 
         private void TriggerCapture()
         {
+            if (captureSequenceRunning) return;
             StopMovement();
+            if (captureAttackLeadSeconds > 0.01f && isActiveAndEnabled)
+            {
+                captureSequenceRunning = true;
+                captureRoutine = StartCoroutine(CaptureAttackBeatRoutine());
+                return;
+            }
             if (RoadBackState.Instance != null)
             {
                 RoadBackState.Instance.NotifyCaptured(lastDetectionReason);
             }
+        }
+
+        private IEnumerator CaptureAttackBeatRoutine()
+        {
+            TriggerAnimator(AttackHash);
+            PlayBootScrape();
+            float elapsed = 0f;
+            while (elapsed < captureAttackLeadSeconds)
+            {
+                var game = RoadBackState.Instance;
+                if (game != null && (game.IsTransitioning || game.EndingPlayed))
+                {
+                    captureSequenceRunning = false;
+                    captureRoutine = null;
+                    yield break;
+                }
+                if (game == null || !game.IsPaused)
+                {
+                    elapsed += Time.deltaTime;
+                }
+                yield return null;
+            }
+            captureSequenceRunning = false;
+            captureRoutine = null;
+            if (RoadBackState.Instance != null)
+            {
+                RoadBackState.Instance.NotifyCaptured(lastDetectionReason);
+            }
+        }
+
+        private void UpdateAnimatorLocomotion()
+        {
+            float speed = agent != null && agent.isOnNavMesh ? new Vector3(agent.velocity.x, 0f, agent.velocity.z).magnitude : 0f;
+            bool isChasing = state == StalkerState.Pursue || (state == StalkerState.DoorSlam && doorSlamApproaching);
+            UpdateAnimatorLocomotion(speed, isChasing);
+        }
+
+        private void UpdateAnimatorLocomotion(float speed, bool isChasing)
+        {
+            if (animator == null || !animator.isActiveAndEnabled || animator.runtimeAnimatorController == null) return;
+            animator.SetFloat(SpeedHash, speed, 0.1f, Time.deltaTime);
+            animator.SetBool(IsChasingHash, isChasing);
+        }
+
+        private void TriggerAnimator(int triggerHash)
+        {
+            if (animator == null || !animator.isActiveAndEnabled || animator.runtimeAnimatorController == null) return;
+            animator.SetTrigger(triggerHash);
         }
 
         private void PlayBootScrape()
