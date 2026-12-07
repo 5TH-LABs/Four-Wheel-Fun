@@ -66,3 +66,11 @@ All downloaded from [Poly Haven](https://polyhaven.com/) under the **CC0 1.0 Pub
 ## Road Back forestry yard and handhelds (Pack D)
 
 Kits 21–25 are the team's custom Blender inspection torch, forestry handset, empty battery workbench, chained gate with fixed ladder, and modular masonry. The source handoff identifies Poly Haven CC0 scans and materials. The Unity meshes, texture bindings and PBR textures live in Assets/_Project/Art/RoadBackPackD. Their URP Lit materials live in the RoadBack feature's Materials/Blender folders 21–25.
+
+## Other art used by The Road Back (added 2026-12-07 from the repository contents)
+
+| Folder (`Assets/_Project/Art/`) | What | Source / licence |
+|---|---|---|
+| `RoadWorks` | Crashed car, shed, shack, office container | mint.gg, CC0 (links in its `SOURCES.md`) |
+| `OpenVehicles` | Hatchback, pickup, SUV (Gazebo model folders; config names Nate Koenig, OSRF) | **Licence to confirm** |
+| `RoadBackModels` | Numbered scene kits (shelter, tower, bridge, ...) with Poly Haven textures | **Author and tool to confirm** with whoever added them |
