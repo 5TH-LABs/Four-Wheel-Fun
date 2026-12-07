@@ -459,6 +459,17 @@ namespace FWF.RoadBack.Tests.PlayMode
                 Assert.IsNull(GameObject.Find("OneShotAudio"), "PlayAtPoint should reuse pooled AudioSources instead of spawning GameObjects.");
                 Assert.AreEqual(childCountBefore, audio.transform.childCount);
 
+                // Horror lights must be present and steady out cleanly under ReduceCameraMotion (GDD §9.1)
+                var horrorLights = Object.FindObjectsByType<RoadBackHorrorLightFX>(FindObjectsInactive.Exclude);
+                Assert.GreaterOrEqual(horrorLights.Length, 5, "Expected RoadBackHorrorLightFX components wired onto scene horror lights.");
+                RoadBackState.Instance.ReduceCameraMotion = true;
+                yield return null;
+                float steadyIntensity = horrorLights[0].TargetLight.intensity;
+                yield return new WaitForSeconds(0.15f);
+                Assert.AreEqual(steadyIntensity, horrorLights[0].TargetLight.intensity, 0.001f,
+                    "ReduceCameraMotion must freeze pulsing/flickering horror lights to steady glow.");
+                RoadBackState.Instance.ReduceCameraMotion = false;
+
                 LogAssert.NoUnexpectedReceived();
             }
             finally
