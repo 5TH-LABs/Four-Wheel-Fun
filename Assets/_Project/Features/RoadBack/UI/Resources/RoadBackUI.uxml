@@ -204,20 +204,23 @@
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="settings" class="screen dim">
-            <ui:VisualElement class="panel wide">
+            <ui:VisualElement class="panel settings-panel">
                 <ui:Label text="SETTINGS" class="heading" />
                 <ui:VisualElement class="row top">
-                    <ui:VisualElement class="column">
+                    <ui:VisualElement class="column settings-left">
                         <ui:Label text="GAME" class="eyebrow" />
                         <ui:Slider name="volume" label="Volume" low-value="0" high-value="1" class="slider" />
                         <ui:Slider name="sensitivity" label="Mouse sensitivity" low-value="0.04" high-value="0.5" class="slider" />
-                        <ui:Slider name="fov" label="Field of view" low-value="60" high-value="90" show-input-field="true" class="slider" />
+                        <ui:Slider name="fov" label="Field of view" low-value="60" high-value="90" class="slider" />
+                        <ui:Label text="ACCESSIBILITY" class="eyebrow settings-section" />
                         <ui:Toggle name="captions-toggle" label="Captions" class="toggle" />
                         <ui:Toggle name="effects-toggle" label="Reduce effects" class="toggle" />
+                        <ui:Toggle name="fps-toggle" label="Show FPS" class="toggle" />
                     </ui:VisualElement>
                     <ui:VisualElement class="column">
-                        <ui:Label name="preset-label" text="PRESET" class="eyebrow" />
-                        <ui:VisualElement class="row">
+                        <ui:Label text="GRAPHICS" class="eyebrow" />
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label name="preset-label" text="Preset" class="setting-label" />
                             <ui:Button name="preset-low" text="Low" class="button small" />
                             <ui:Button name="preset-medium" text="Medium" class="button small" />
                             <ui:Button name="preset-high" text="High" class="button small" />
@@ -227,8 +230,7 @@
                         <ui:Toggle name="gfx-grass" label="Grass" class="toggle" />
                         <ui:Toggle name="gfx-rain" label="Rain effects" class="toggle" />
                         <ui:Toggle name="gfx-low-res" label="Lower resolution" class="toggle" />
-                        <ui:Toggle name="gfx-near-plants" label="Shorter plant distance" class="toggle" />
-                        <ui:Toggle name="fps-toggle" label="Show FPS" class="toggle" />
+                        <ui:Toggle name="gfx-near-plants" label="Short plant range" class="toggle" />
                     </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:Label text="Low suits browsers and older laptops. Rain effects only change the look; heavy rain still hides your footsteps." class="hint" />
