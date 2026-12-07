@@ -322,7 +322,7 @@ namespace FWF.RoadBack.Tests.PlayMode
             var player = Object.FindAnyObjectByType<RoadBackPlayerController>();
             var kit = player.GetComponent<RoadBackFieldKit>();
             var hud = Object.FindAnyObjectByType<RoadBackHUD>();
-            var stalker = Object.FindAnyObjectByType<StalkerController>();
+            var stalker = StalkerController.FindMain();
 
             // 1. Optional empty ring & voice audio clip slots present and safe when empty
             Assert.IsNull(kit.RingClip, "Optional ring clip slot should default empty.");
@@ -640,7 +640,7 @@ namespace FWF.RoadBack.Tests.PlayMode
             yield return LoadGrayboxScene(skipStartFlow: true);
 
             var state = RoadBackState.Instance;
-            var stalker = Object.FindAnyObjectByType<StalkerController>();
+            var stalker = StalkerController.FindMain();
             Assert.IsNotNull(stalker);
 
             var anim = stalker.CharacterAnimator;

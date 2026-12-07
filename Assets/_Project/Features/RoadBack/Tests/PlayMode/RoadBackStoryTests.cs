@@ -41,8 +41,8 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.IsFalse(up.CanInteract, "Tower is dead until the radio is tuned.");
 
             var stalkers = Object.FindObjectsByType<StalkerController>();
-            Assert.AreEqual(3, stalkers.Length);
-            Assert.AreEqual(2, stalkers.Count(s => s.PatrolOnly));
+            Assert.AreEqual(2, stalkers.Length);
+            Assert.AreEqual(1, stalkers.Count(s => s.PatrolOnly));
             foreach (var stalker in stalkers)
                 Assert.IsTrue(stalker.GetComponent<NavMeshAgent>().isOnNavMesh, stalker.name + " is off the NavMesh.");
 

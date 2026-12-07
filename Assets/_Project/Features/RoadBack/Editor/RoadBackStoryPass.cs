@@ -186,7 +186,7 @@ namespace FWF.RoadBack.EditorTools
         static void PlaceExtraStalkers(Transform root)
         {
             var main = StalkerController.FindMain();
-            AddPatrol(root, main, "Stalker_Camp", new Vector3(59f, 3f, 66f), new Vector3(64f, 3.5f, 71f), new Vector3(67f, 4f, 68f));
+            // No camp patrol: Bavindu's yard exit, tube and stalker glimpse use that ground.
             AddPatrol(root, main, "Stalker_CableShed", new Vector3(112f, 4.8f, 62f), new Vector3(117f, 5.5f, 68f), new Vector3(110f, 4.5f, 72f));
         }
 
