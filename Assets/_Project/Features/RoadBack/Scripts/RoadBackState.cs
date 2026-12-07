@@ -54,10 +54,21 @@ namespace FWF.RoadBack
         [SerializeField] private Vector3 generatorSpawn = new Vector3(131.5f, 8f, 60.5f);
         [SerializeField] private float generatorYaw = 45f;
 
+        public const string SafetyNoticeAcceptedKey = "FWF.RoadBack.SafetyAccepted";
+        public const string ReduceMotionPreferenceKey = "FWF.RoadBack.ReduceMotion";
+        public const string FieldOfViewPreferenceKey = "FWF.RoadBack.FieldOfView";
+
+        /// <summary>
+        /// Set before scene load by RestartRun() or automated gameplay tests to jump straight into gameplay.
+        /// Reset automatically on Awake.
+        /// </summary>
+        internal static bool SkipStartFlowOnNextLoad;
+
         [Header("Settings")]
         [SerializeField] private bool subtitlesEnabled = true;
         [SerializeField] private bool reduceCameraMotion = false;
         [SerializeField] private float mouseSensitivity = 0.16f;
+        [SerializeField] private float fieldOfView = 70f;
 
         // Progression gates (each finishes once)
         public bool WashoutReached { get; private set; }
@@ -82,6 +93,9 @@ namespace FWF.RoadBack
         public bool IsPaused { get; private set; }
         public bool IsInModalPanel { get; private set; }
         public bool IsTransitioning { get; private set; }
+        public bool IsShowingSafetyNotice { get; private set; }
+        public bool IsOnTitleScreen { get; private set; }
+        public bool IsInStartFlow => IsShowingSafetyNotice || IsOnTitleScreen;
         public bool PermanentHeavyRain { get; set; }
         public bool ShowStalkerDebug { get; set; }
 
@@ -94,13 +108,32 @@ namespace FWF.RoadBack
         public bool ReduceCameraMotion
         {
             get => reduceCameraMotion;
-            set => reduceCameraMotion = value;
+            set
+            {
+                if (reduceCameraMotion == value) return;
+                reduceCameraMotion = value;
+                PlayerPrefs.SetInt(ReduceMotionPreferenceKey, value ? 1 : 0);
+                PlayerPrefs.Save();
+            }
         }
 
         public float MouseSensitivity
         {
             get => mouseSensitivity;
             set => mouseSensitivity = Mathf.Clamp(value, 0.04f, 0.6f);
+        }
+
+        public float FieldOfView
+        {
+            get => fieldOfView;
+            set
+            {
+                float clamped = Mathf.Clamp(value, 60f, 90f);
+                if (Mathf.Approximately(fieldOfView, clamped)) return;
+                fieldOfView = clamped;
+                PlayerPrefs.SetFloat(FieldOfViewPreferenceKey, clamped);
+                PlayerPrefs.Save();
+            }
         }
 
         public IReadOnlyList<CaptionEntry> Captions => captions;
@@ -132,7 +165,21 @@ namespace FWF.RoadBack
             Instance = this;
             rainController = FindAnyObjectByType<RainCycleController>();
             Time.timeScale = 1f;
+
+            reduceCameraMotion = PlayerPrefs.GetInt(ReduceMotionPreferenceKey, reduceCameraMotion ? 1 : 0) != 0;
+            fieldOfView = Mathf.Clamp(PlayerPrefs.GetFloat(FieldOfViewPreferenceKey, fieldOfView), 60f, 90f);
+
+            bool skipStart = SkipStartFlowOnNextLoad;
+            SkipStartFlowOnNextLoad = false;
+            if (!skipStart)
+            {
+                bool safetyAccepted = PlayerPrefs.GetInt(SafetyNoticeAcceptedKey, 0) != 0;
+                IsShowingSafetyNotice = !safetyAccepted;
+                IsOnTitleScreen = true;
+            }
+
             RecordObjectiveHistory(CurrentObjective);
+            UpdateCursorState();
         }
 
         private void OnDestroy()
@@ -411,9 +458,39 @@ namespace FWF.RoadBack
             CaptureTriggered?.Invoke(reason);
         }
 
+        public void AcceptSafetyNotice(bool enableReduceEffects)
+        {
+            ReduceCameraMotion = enableReduceEffects;
+            PlayerPrefs.SetInt(SafetyNoticeAcceptedKey, 1);
+            PlayerPrefs.Save();
+            IsShowingSafetyNotice = false;
+            IsOnTitleScreen = true;
+            UpdateCursorState();
+        }
+
+        public void BeginPlayFromTitle()
+        {
+            IsShowingSafetyNotice = false;
+            IsOnTitleScreen = false;
+            IsPaused = false;
+            Time.timeScale = 1f;
+            UpdateCursorState();
+        }
+
+        public void ReturnToTitle()
+        {
+            SkipStartFlowOnNextLoad = false;
+            Time.timeScale = 1f;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex >= 0
+                ? SceneManager.GetActiveScene().name
+                : "RoadBack_Graybox");
+        }
+
         public void SetPaused(bool paused)
         {
-            if (EndingPlayed) return;
+            if (EndingPlayed || IsInStartFlow) return;
             IsPaused = paused;
             Time.timeScale = paused ? 0f : 1f;
             UpdateCursorState();
@@ -432,7 +509,7 @@ namespace FWF.RoadBack
 
         public void UpdateCursorState()
         {
-            bool unlock = IsPaused || IsInModalPanel || EndingPlayed;
+            bool unlock = IsPaused || IsInModalPanel || EndingPlayed || IsInStartFlow;
             Cursor.lockState = unlock ? CursorLockMode.None : CursorLockMode.Locked;
             Cursor.visible = unlock;
         }
@@ -462,6 +539,7 @@ namespace FWF.RoadBack
 
         public void RestartRun()
         {
+            SkipStartFlowOnNextLoad = true;
             Time.timeScale = 1f;
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;

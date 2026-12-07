@@ -151,7 +151,7 @@ namespace FWF.RoadBack
         private void Update()
         {
             var game = RoadBackState.Instance;
-            if (game != null && (game.IsPaused || game.IsTransitioning || game.EndingPlayed))
+            if (game != null && (game.IsPaused || game.IsTransitioning || game.EndingPlayed || game.IsInStartFlow))
             {
                 StopMovement();
                 return;

@@ -25,6 +25,10 @@ namespace FWF.RoadBack
         private bool showEndingOverlay;
         private bool showControlsInPause;
         private bool showGraphicsInPause;
+        private bool safetyReduceEffectsChoice;
+        private bool showTitleControls;
+        private bool showTitleCredits;
+        private bool showGraphicsFromTitle;
         private RoadBackGraphicsSettings graphicsSettings;
         private Coroutine activeFadeRoutine;
         private bool captureOrEndingActive;
@@ -69,6 +73,8 @@ namespace FWF.RoadBack
         private GUIStyle mapTitleStyle;
         private GUIStyle mapBodyStyle;
         private GUIStyle mapNodeStyle;
+        private GUIStyle heroTitleStyle;
+        private GUIStyle subtitleStyle;
         private bool stylesBuilt;
         private string cachedObjectiveText;
         private float cachedObjectiveHeight = 24f;
@@ -106,6 +112,7 @@ namespace FWF.RoadBack
 
             if (RoadBackState.Instance != null)
             {
+                safetyReduceEffectsChoice = RoadBackState.Instance.ReduceCameraMotion;
                 RoadBackState.Instance.CaptureTriggered += HandleCapture;
                 RoadBackState.Instance.EndingTriggered += HandleEnding;
             }
@@ -175,6 +182,18 @@ namespace FWF.RoadBack
 
             var kb = Keyboard.current;
             if (kb == null) return;
+
+            var startState = RoadBackState.Instance;
+            if (startState != null && startState.IsOnTitleScreen && !startState.IsShowingSafetyNotice)
+            {
+                if (kb.escapeKey.wasPressedThisFrame)
+                {
+                    if (showGraphicsFromTitle) showGraphicsFromTitle = false;
+                    else if (showTitleControls) showTitleControls = false;
+                    else if (showTitleCredits) showTitleCredits = false;
+                }
+                return;
+            }
 
             if (noteOpen && kb.eKey.wasPressedThisFrame)
             {
@@ -486,6 +505,22 @@ namespace FWF.RoadBack
             mapTitleStyle = new GUIStyle(smallStyle) { fontStyle = FontStyle.Bold, fontSize = 12 };
             mapBodyStyle = new GUIStyle(smallStyle) { fontSize = 11 };
             mapNodeStyle = new GUIStyle(smallStyle) { fontSize = 10, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+
+            heroTitleStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 32,
+                fontStyle = FontStyle.Bold,
+                wordWrap = true
+            };
+            heroTitleStyle.normal.textColor = new Color(0.95f, 0.97f, 0.93f);
+
+            subtitleStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 13,
+                fontStyle = FontStyle.Italic,
+                wordWrap = true
+            };
+            subtitleStyle.normal.textColor = new Color(0.72f, 0.84f, 0.78f);
         }
 
         private void DrawRect(Rect r, Color c)
@@ -514,6 +549,26 @@ namespace FWF.RoadBack
             var state = RoadBackState.Instance;
             if (state == null) return;
 
+            if (state.IsShowingSafetyNotice)
+            {
+                DrawSafetyNotice(state);
+                return;
+            }
+
+            if (state.IsOnTitleScreen)
+            {
+                if (showGraphicsFromTitle && graphicsSettings != null)
+                {
+                    DrawGraphicsMenu(state, fromTitle: true);
+                }
+                else
+                {
+                    DrawTitleScreen(state);
+                }
+                DrawFpsBadge(state);
+                return;
+            }
+
             if (!showEndingOverlay && !state.IsInModalPanel && fadeAlpha < 0.95f)
             {
                 DrawTopLeftHud(state);
@@ -531,7 +586,7 @@ namespace FWF.RoadBack
             if (radioOpen) DrawRadioPanel();
             if (state.IsPaused)
             {
-                if (showGraphicsInPause && graphicsSettings != null) DrawGraphicsMenu();
+                if (showGraphicsInPause && graphicsSettings != null) DrawGraphicsMenu(state, fromTitle: false);
                 else DrawPauseMenu(state);
             }
             else
@@ -870,10 +925,154 @@ namespace FWF.RoadBack
             }
         }
 
+        private static string GetControlsSummaryText()
+        {
+#if UNITY_WEBGL
+            const string crouchLine = "C: Toggle Crouch   |   Space: Hop low log\n";
+#else
+            const string crouchLine = "C / Ctrl: Toggle Crouch   |   Space: Hop low log\n";
+#endif
+            return "WASD: Move   |   Mouse: Look   |   Shift: Sprint\n" +
+                   crouchLine +
+                   "E: Interact / Read / Transmit   |   Q: Sketch at Lookout\n" +
+                   "Tab: Field kit   |   Click: Use tool   |   Esc: Pause / Close";
+        }
+
+        private void DrawSafetyNotice(RoadBackState state)
+        {
+            DrawRect(new Rect(0, 0, Screen.width, Screen.height), new Color(0.02f, 0.04f, 0.04f, 0.84f));
+
+            float w = Mathf.Min(560f, Screen.width - 32f);
+            float h = 320f;
+            Rect r = new Rect((Screen.width - w) * 0.5f, (Screen.height - h) * 0.5f, w, h);
+
+            DrawRect(r, new Color(0.07f, 0.11f, 0.10f, 0.98f));
+            DrawRect(new Rect(r.x, r.y, r.width, 4f), new Color(0.76f, 0.32f, 0.18f, 1f));
+
+            GUI.Label(new Rect(r.x + 24, r.y + 20, r.width - 48, 30), "PHOTOSENSITIVITY & COMFORT NOTICE", titleStyle);
+            GUI.Label(new Rect(r.x + 24, r.y + 60, r.width - 48, 128),
+                "The Road Back contains dark storm environments, suspenseful encounters, first-person camera motion, " +
+                "and subtle emergency lamp flicker (strictly capped below 3 Hz with no full-screen strobes).\n\n" +
+                "Enable Reduce Effects & Camera Motion below to disable all light flicker, pulse animations, head-bob, " +
+                "and screen shake. You can change this anytime in the Pause menu.",
+                bodyStyle);
+
+            safetyReduceEffectsChoice = GUI.Toggle(
+                new Rect(r.x + 24, r.y + 202, r.width - 48, 26),
+                safetyReduceEffectsChoice,
+                " Enable Reduce Effects & Camera Motion (recommended if motion- or light-sensitive)");
+
+            if (GUI.Button(new Rect(r.x + r.width * 0.5f - 110, r.yMax - 56, 220, 38), "Continue", buttonStyle))
+            {
+                state.AcceptSafetyNotice(safetyReduceEffectsChoice);
+            }
+        }
+
+        private void DrawTitleScreen(RoadBackState state)
+        {
+            DrawRect(new Rect(0, 0, Screen.width, Screen.height), new Color(0.02f, 0.04f, 0.04f, 0.52f));
+
+            bool hasDetailPanel = showTitleControls || showTitleCredits;
+            float leftW = 360f;
+            float detailW = hasDetailPanel ? 380f : 0f;
+            float gap = hasDetailPanel ? 18f : 0f;
+            float totalW = leftW + gap + detailW;
+            float startX = Mathf.Max(24f, (Screen.width - totalW) * 0.5f);
+
+#if UNITY_WEBGL
+            float panelH = 342f;
+#else
+            float panelH = 386f;
+#endif
+            float startY = Mathf.Max(24f, (Screen.height - panelH) * 0.5f);
+
+            Rect card = new Rect(startX, startY, leftW, panelH);
+            DrawRect(card, new Color(0.06f, 0.10f, 0.09f, 0.94f));
+            DrawRect(new Rect(card.x, card.y, card.width, 4f), new Color(0.24f, 0.66f, 0.48f, 1f));
+
+            GUI.Label(new Rect(card.x + 24, card.y + 22, card.width - 48, 42), "THE ROAD BACK", heroTitleStyle);
+            GUI.Label(new Rect(card.x + 24, card.y + 66, card.width - 48, 22), "5TH-LABs  ·  Survival Horror Short", subtitleStyle);
+
+            float y = card.y + 108f;
+            float btnW = card.width - 48f;
+
+            if (GUI.Button(new Rect(card.x + 24, y, btnW, 40), "Play", buttonStyle))
+            {
+                showTitleControls = false;
+                showTitleCredits = false;
+                showGraphicsFromTitle = false;
+                state.BeginPlayFromTitle();
+            }
+            y += 50f;
+
+            if (GUI.Button(new Rect(card.x + 24, y, btnW, 36), showTitleControls ? "Hide Controls" : "Controls", buttonStyle))
+            {
+                showTitleControls = !showTitleControls;
+                if (showTitleControls) showTitleCredits = false;
+            }
+            y += 44f;
+
+            if (graphicsSettings != null)
+            {
+                if (GUI.Button(new Rect(card.x + 24, y, btnW, 36), "Graphics & Audio", buttonStyle))
+                {
+                    showGraphicsFromTitle = true;
+                }
+                y += 44f;
+            }
+
+            if (GUI.Button(new Rect(card.x + 24, y, btnW, 36), showTitleCredits ? "Hide Credits" : "Credits", buttonStyle))
+            {
+                showTitleCredits = !showTitleCredits;
+                if (showTitleCredits) showTitleControls = false;
+            }
+            y += 44f;
+
+#if !UNITY_WEBGL
+            if (GUI.Button(new Rect(card.x + 24, y, btnW, 36), "Quit", buttonStyle))
+            {
+#if UNITY_EDITOR
+                UnityEditor.EditorApplication.isPlaying = false;
+#else
+                Application.Quit();
+#endif
+            }
+#endif
+
+            if (hasDetailPanel)
+            {
+                Rect detail = new Rect(card.xMax + gap, startY, detailW, panelH);
+                DrawRect(detail, new Color(0.06f, 0.10f, 0.09f, 0.94f));
+                DrawRect(new Rect(detail.x, detail.y, detail.width, 4f), new Color(0.24f, 0.66f, 0.48f, 1f));
+
+                if (showTitleControls)
+                {
+                    GUI.Label(new Rect(detail.x + 22, detail.y + 22, detail.width - 44, 28), "CONTROLS", titleStyle);
+                    GUI.Label(new Rect(detail.x + 22, detail.y + 60, detail.width - 44, 150), GetControlsSummaryText(), bodyStyle);
+                    GUI.Label(new Rect(detail.x + 22, detail.y + 216, detail.width - 44, 100),
+                        "Tip: Heavy rain masks your footsteps. Watch the ravine patrol from the Lookout before crossing the bridge.",
+                        smallStyle);
+                }
+                else if (showTitleCredits)
+                {
+                    GUI.Label(new Rect(detail.x + 22, detail.y + 22, detail.width - 44, 28), "CREDITS", titleStyle);
+                    GUI.Label(new Rect(detail.x + 22, detail.y + 60, detail.width - 44, 250),
+                        "THE ROAD BACK\n" +
+                        "Created by 5TH-LABs for GAMORA Game Buildathon\n\n" +
+                        "Built with Unity 6 URP\n\n" +
+                        "Accessibility & Safety:\n" +
+                        "• Subtitles & directional captions\n" +
+                        "• Adjustable FOV & Mouse Sensitivity\n" +
+                        "• Reduce Effects & Camera Motion mode",
+                        bodyStyle);
+                }
+            }
+        }
+
         private void DrawPauseMenu(RoadBackState state)
         {
             float w = 440f;
-            float h = showControlsInPause ? 472f : 402f;
+            float h = showControlsInPause ? 526f : 446f;
             Rect r = new Rect((Screen.width - w) * 0.5f, (Screen.height - h) * 0.5f, w, h);
 
             DrawRect(new Rect(0, 0, Screen.width, Screen.height), new Color(0f, 0f, 0f, 0.62f));
@@ -895,33 +1094,38 @@ namespace FWF.RoadBack
 
             if (graphicsSettings != null)
             {
-                if (GUI.Button(new Rect(r.x + 24, y, r.width - 48, 34), "Graphics", buttonStyle))
+                if (GUI.Button(new Rect(r.x + 24, y, r.width - 48, 34), "Graphics & Audio", buttonStyle))
                     showGraphicsInPause = true;
                 y += 42f;
             }
 
             if (showControlsInPause)
             {
-                GUI.Label(new Rect(r.x + 26, y, r.width - 52, 108),
-                    "WASD: Move   |   Mouse: Look   |   Shift: Sprint\n" +
-                    "C / Ctrl: Toggle Crouch   |   Space: Hop low log\n" +
-                    "E: Interact / Read / Transmit   |   Q: Sketch at Lookout   |   Tab: Field kit   |   Click: Use tool\n" +
-                    "Esc: Pause / Close panel   |   F2: Heavy Rain   |   F3: Debug", smallStyle);
-                y += 110f;
+                GUI.Label(new Rect(r.x + 26, y, r.width - 52, 86), GetControlsSummaryText(), smallStyle);
+                y += 90f;
             }
 
             state.SubtitlesEnabled = GUI.Toggle(new Rect(r.x + 24, y, r.width - 48, 24), state.SubtitlesEnabled, " Captions & Subtitles");
             y += 28f;
-            state.ReduceCameraMotion = GUI.Toggle(new Rect(r.x + 24, y, r.width - 48, 24), state.ReduceCameraMotion, " Reduce Camera Motion");
+            state.ReduceCameraMotion = GUI.Toggle(new Rect(r.x + 24, y, r.width - 48, 24), state.ReduceCameraMotion, " Reduce Effects & Camera Motion");
             y += 30f;
 
             GUI.Label(new Rect(r.x + 24, y, 220, 22), $"Mouse Sensitivity: {state.MouseSensitivity:0.00}", smallStyle);
             state.MouseSensitivity = GUI.HorizontalSlider(new Rect(r.x + 24, y + 22, r.width - 48, 18), state.MouseSensitivity, 0.04f, 0.50f);
+            y += 46f;
+
+            GUI.Label(new Rect(r.x + 24, y, 220, 22), $"Field of View: {Mathf.RoundToInt(state.FieldOfView)}°", smallStyle);
+            state.FieldOfView = GUI.HorizontalSlider(new Rect(r.x + 24, y + 22, r.width - 48, 18), state.FieldOfView, 60f, 90f);
             y += 50f;
 
-            if (GUI.Button(new Rect(r.x + 24, y, r.width - 48, 34), "Restart Run", buttonStyle))
+            float halfBtnW = (r.width - 56f) * 0.5f;
+            if (GUI.Button(new Rect(r.x + 24, y, halfBtnW, 34), "Restart Run", buttonStyle))
             {
                 state.RestartRun();
+            }
+            if (GUI.Button(new Rect(r.x + 32 + halfBtnW, y, halfBtnW, 34), "Return to Title", buttonStyle))
+            {
+                state.ReturnToTitle();
             }
         }
 
@@ -943,10 +1147,10 @@ namespace FWF.RoadBack
             DrawBadge(new Rect(Screen.width - 246f, y, 230f, 22f), cachedFpsLabel, bg);
         }
 
-        private void DrawGraphicsMenu()
+        private void DrawGraphicsMenu(RoadBackState state, bool fromTitle)
         {
             float width = Mathf.Min(460f, Screen.width - 24f);
-            float height = Mathf.Min(422f, Screen.height - 24f);
+            float height = Mathf.Min(468f, Screen.height - 24f);
             var panel = new Rect((Screen.width - width) * 0.5f, (Screen.height - height) * 0.5f, width, height);
 
             DrawRect(new Rect(0, 0, Screen.width, Screen.height), new Color(0f, 0f, 0f, 0.62f));
@@ -975,15 +1179,22 @@ namespace FWF.RoadBack
             if (nextShowFps != graphicsSettings.ShowFpsCounter)
                 graphicsSettings.SetShowFpsCounter(nextShowFps);
 
-            y += 190;
+            y += 188;
             int volPct = Mathf.RoundToInt(graphicsSettings.MasterVolume * 100f);
             GUI.Label(new Rect(x, y, contentWidth, 20), $"Master Volume: {volPct}%", smallStyle);
             float nextVol = GUI.HorizontalSlider(new Rect(x, y + 22, contentWidth, 18), graphicsSettings.MasterVolume, 0f, 1f);
             if (!Mathf.Approximately(nextVol, graphicsSettings.MasterVolume))
                 graphicsSettings.SetMasterVolume(nextVol);
 
+            y += 46;
+            GUI.Label(new Rect(x, y, contentWidth, 20), $"Field of View: {Mathf.RoundToInt(state.FieldOfView)}°", smallStyle);
+            state.FieldOfView = GUI.HorizontalSlider(new Rect(x, y + 22, contentWidth, 18), state.FieldOfView, 60f, 90f);
+
             if (GUI.Button(new Rect(x, panel.yMax - 46, contentWidth, 32), "Back", buttonStyle))
-                showGraphicsInPause = false;
+            {
+                if (fromTitle) showGraphicsFromTitle = false;
+                else showGraphicsInPause = false;
+            }
         }
 
         private void DrawPresetButton(Rect rect, RoadBackGraphicsSettings.Preset preset, string label)
@@ -1036,9 +1247,14 @@ namespace FWF.RoadBack
                 "The rescue truck accelerates past Checkpoint 3 toward the causeway.\n" +
                 "On the cab radio, the earlier distress call echoes your own three-note tune.\n" +
                 $"Clues discovered: {state.DiscoveredClues.Count}", bodyStyle);
-            if (GUI.Button(new Rect(r.x + r.width * 0.5f - 100, r.yMax - 54, 200, 36), "Replay Run", buttonStyle))
+            float btnW = (r.width - 60f) * 0.5f;
+            if (GUI.Button(new Rect(r.x + 24, r.yMax - 54, btnW, 36), "Replay Run", buttonStyle))
             {
                 state.RestartRun();
+            }
+            if (GUI.Button(new Rect(r.x + 36 + btnW, r.yMax - 54, btnW, 36), "Return to Title", buttonStyle))
+            {
+                state.ReturnToTitle();
             }
         }
     }
