@@ -571,7 +571,26 @@ namespace FWF.RoadBack.EditorTools
 
             float GroundY(float x, float z) => terrain.SampleHeight(new Vector3(x, 0f, z)) + tOrig.y;
 
-            // 1. First U-turn: remove giant road-clipping / overlapping FallenTreeFlankBoulder_5 (TreeFunnelWestExt keeps flank sealed)
+            // 1. First U-turn: keep TreeFunnelWestExt strictly east of the U-turn asphalt (X >= 39.8) so it never
+            //    creates an invisible wall across HairpinRoad_Seg_3 (X 29.8..39.2), while reinforcing the bank seam.
+            var westExt = GameObject.Find("TreeFunnelWestExt");
+            if (westExt != null)
+            {
+                westExt.transform.position = new Vector3(41.3f, 3.4f, 43.0f);
+                westExt.transform.rotation = Quaternion.identity;
+                westExt.transform.localScale = Vector3.one;
+                var bc = westExt.GetComponent<BoxCollider>();
+                if (bc != null)
+                {
+                    bc.center = Vector3.zero;
+                    bc.size = new Vector3(3.0f, 3.8f, 2.4f);
+                    EditorUtility.SetDirty(bc);
+                }
+                EditorUtility.SetDirty(westExt.transform);
+                count++;
+            }
+
+            //    Remove giant road-clipping / overlapping FallenTreeFlankBoulder_5 (TreeFunnelWestExt + BendBankOuterEast keep flank sealed)
             //    and neatly scale/bury FallenTreeFlankBoulder_4 + ground HeroRock_rock_moss_set_02_34 cleanly off asphalt.
             var flank5 = GameObject.Find("FallenTreeFlankBoulder_5");
             if (flank5 != null && flank5.activeSelf)

@@ -484,5 +484,53 @@ namespace FWF.RoadBack.Tests.PlayMode
             yield break;
 #endif
         }
+
+        [UnityTest]
+        public IEnumerator HairpinRoad_ToWashout_HasNoInvisibleWallAndSealsFlank()
+        {
+#if UNITY_EDITOR
+            yield return LoadGrayboxScene();
+
+            // Verify U-turn roadway from curve entry -> apex -> washout has zero blocking invisible walls
+            var segments = new (Vector3 a, Vector3 b)[]
+            {
+                (new Vector3(35.0f, 2.0f, 29.5f), new Vector3(35.0f, 2.0f, 43.0f)),
+                (new Vector3(35.0f, 2.0f, 43.0f), new Vector3(32.0f, 2.0f, 46.0f)),
+                (new Vector3(32.0f, 2.0f, 46.0f), new Vector3(20.0f, 2.0f, 46.0f))
+            };
+
+            foreach (var (a, b) in segments)
+            {
+                Vector3 dir = b - a;
+                var hits = Physics.CapsuleCastAll(
+                    a + Vector3.up * 0.45f,
+                    a + Vector3.up * 1.55f,
+                    0.30f,
+                    dir.normalized,
+                    dir.magnitude,
+                    ~0,
+                    QueryTriggerInteraction.Ignore);
+
+                var blockers = hits
+                    .Where(h => h.collider != null && !(h.collider is TerrainCollider)
+                        && h.collider.GetComponentInParent<RoadBackPlayerController>() == null)
+                    .Select(h => h.collider.name)
+                    .Distinct()
+                    .ToArray();
+
+                Assert.AreEqual(0, blockers.Length,
+                    $"U-turn segment {a}->{b} must be unobstructed, but hit: {string.Join(", ", blockers)}");
+            }
+
+            // Confirm the fallen tree west flank between U-turn and Forestry Spur remains sealed
+            var flankHits = Physics.OverlapSphere(new Vector3(41.3f, 3.0f, 43.0f), 0.5f, ~0, QueryTriggerInteraction.Ignore);
+            Assert.IsTrue(flankHits.Any(c => !(c is TerrainCollider)),
+                "Fallen tree west flank must remain sealed against bypass.");
+
+            LogAssert.NoUnexpectedReceived();
+#else
+            yield break;
+#endif
+        }
     }
 }
