@@ -12,6 +12,14 @@ namespace FWF.RoadBack
 {
     internal sealed class RoadBackGraphicsSettings : IDisposable
     {
+        internal enum Preset
+        {
+            Low,
+            Medium,
+            High,
+            Custom
+        }
+
         [Flags]
         internal enum Option
         {
@@ -24,23 +32,50 @@ namespace FWF.RoadBack
         }
 
         internal const string PreferenceKey = "FWF.RoadBack.DisabledGraphics";
+        internal const string PresetPreferenceKey = "FWF.RoadBack.GraphicsPreset";
+        internal const string VolumePreferenceKey = "FWF.RoadBack.MasterVolume";
+        internal const string ShowFpsPreferenceKey = "FWF.RoadBack.ShowFps";
+
         private const Option PerformanceOptions = Option.DirectionalShadows | Option.FullRenderScale |
             Option.FullVegetationDistance;
-        private readonly (Light light, LightShadows original)[] lights;
+        private const Option LowPresetDisabled = Option.DirectionalShadows | Option.LocalShadows |
+            Option.FullRenderScale | Option.FullVegetationDistance;
+
+        private const float ShadowBudgetInterval = 0.25f;
+        private const float MaxShadowLightDistance = 26f;
+
+        private readonly (Light light, LightShadows original, bool isPriority)[] lights;
         private readonly RoadBackGrassField[] grass;
         private readonly (Renderer renderer, bool originallyHidden)[] rain;
-        private readonly (Terrain terrain, float trees, float billboards, float details)[] terrainDistances;
+        private readonly (GameObject group, bool originallyActive)[] extraFoliageGroups;
+        private readonly (Terrain terrain, float trees, float billboards, float details, int maxFullLod)[] terrainDistances;
+        private readonly Camera mainCamera;
+        private readonly UniversalAdditionalCameraData mainCameraData;
+        private readonly float originalFarClip;
+        private readonly bool originalPostProcessing;
         private readonly float originalLodBias;
+        private readonly int originalMaxLodLevel;
+        private readonly int originalMipmapLimit;
         private readonly RenderPipelineAsset originalQualityPipeline;
         private readonly UniversalRenderPipelineAsset originalUrp;
         private UniversalRenderPipelineAsset reducedUrp;
         private Option disabled;
+        private Preset activePreset;
+        private float shadowBudgetTimer;
+        private float masterVolume = 1f;
+        private bool showFpsCounter = true;
+
+        private static readonly int RainDensityPropId = Shader.PropertyToID("_RoadRainDensityScale");
+
+        internal Preset CurrentPreset => activePreset;
+        internal float MasterVolume => masterVolume;
+        internal bool ShowFpsCounter => showFpsCounter;
 
         internal RoadBackGraphicsSettings(Scene scene)
         {
             lights = UnityEngine.Object.FindObjectsByType<Light>(FindObjectsInactive.Include)
                 .Where(light => light.gameObject.scene == scene && light.shadows != LightShadows.None)
-                .Select(light => (light, light.shadows))
+                .Select(light => (light, light.shadows, IsPriorityShadowLight(light)))
                 .ToArray();
             grass = UnityEngine.Object.FindObjectsByType<RoadBackGrassField>(FindObjectsInactive.Include)
                 .Where(field => field.gameObject.scene == scene && field.enabled)
@@ -48,22 +83,78 @@ namespace FWF.RoadBack
 
             // Hide the renderers only. Rain timing, audio and footstep masking continue to run.
             var sceneObjects = scene.GetRootGameObjects()
-                .SelectMany(root => root.GetComponentsInChildren<Transform>(true));
+                .SelectMany(root => root.GetComponentsInChildren<Transform>(true))
+                .ToArray();
             rain = sceneObjects.Where(node => node.name == "Map-wide rainfall" || node.name == "RainParticles")
                 .SelectMany(node => node.GetComponentsInChildren<Renderer>(true))
                 .Distinct()
                 .Select(renderer => (renderer, renderer.forceRenderingOff))
                 .ToArray();
 
+            // Redundant dense fern/undergrowth groups that overlap RoadBackGrassField & Terrain details;
+            // disabled on Low (WebGL) to keep FPS locked >= 60 near dense areas like Forestry Camp.
+            extraFoliageGroups = sceneObjects
+                .Where(node => node.name == "DenseVegetation"
+                            || node.name == "Fern and sedge banks"
+                            || node.name == "UndergrowthBushes"
+                            || node.name == "FernsAndGrass")
+                .Select(node => (node.gameObject, node.gameObject.activeSelf))
+                .ToArray();
+
             terrainDistances = UnityEngine.Object.FindObjectsByType<Terrain>(FindObjectsInactive.Include)
                 .Where(terrain => terrain.gameObject.scene == scene)
-                .Select(terrain => (terrain, terrain.treeDistance, terrain.treeBillboardDistance, terrain.detailObjectDistance))
+                .Select(terrain => (terrain, terrain.treeDistance, terrain.treeBillboardDistance,
+                    terrain.detailObjectDistance, terrain.treeMaximumFullLODCount))
                 .ToArray();
+
+            mainCamera = Camera.main;
+            if (mainCamera != null)
+            {
+                originalFarClip = mainCamera.farClipPlane;
+                mainCameraData = mainCamera.GetUniversalAdditionalCameraData();
+                if (mainCameraData != null) originalPostProcessing = mainCameraData.renderPostProcessing;
+            }
+
             originalLodBias = QualitySettings.lodBias;
+            originalMaxLodLevel = QualitySettings.maximumLODLevel;
+            originalMipmapLimit = QualitySettings.globalTextureMipmapLimit;
             originalQualityPipeline = QualitySettings.renderPipeline;
             originalUrp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
-            disabled = (Option)PlayerPrefs.GetInt(PreferenceKey, 0);
+
+            if (PlayerPrefs.HasKey(PreferenceKey))
+            {
+                disabled = (Option)PlayerPrefs.GetInt(PreferenceKey, 0);
+                activePreset = InferPreset(disabled);
+            }
+            else
+            {
+#if UNITY_WEBGL && !UNITY_EDITOR
+                disabled = LowPresetDisabled;
+                activePreset = Preset.Low;
+#else
+                disabled = 0;
+                activePreset = Preset.High;
+#endif
+            }
+
+            masterVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(VolumePreferenceKey, 1f));
+            showFpsCounter = PlayerPrefs.GetInt(ShowFpsPreferenceKey, 1) != 0;
+            AudioListener.volume = masterVolume;
             Apply();
+        }
+
+        private static bool IsPriorityShadowLight(Light light)
+        {
+            if (light == null) return false;
+            return light.name == "PlayerFlashlight" || light.type == LightType.Spot;
+        }
+
+        private static Preset InferPreset(Option disabledFlags)
+        {
+            if (disabledFlags == 0) return Preset.High;
+            if (disabledFlags == PerformanceOptions) return Preset.Medium;
+            if (disabledFlags == LowPresetDisabled) return Preset.Low;
+            return Preset.Custom;
         }
 
         internal bool IsEnabled(Option option) => (disabled & option) == 0;
@@ -73,64 +164,224 @@ namespace FWF.RoadBack
             SetDisabled(enabled ? disabled & ~option : disabled | option);
         }
 
+        internal void SetMasterVolume(float volume)
+        {
+            float clamped = Mathf.Clamp01(volume);
+            if (Mathf.Approximately(masterVolume, clamped)) return;
+            masterVolume = clamped;
+            AudioListener.volume = masterVolume;
+            PlayerPrefs.SetFloat(VolumePreferenceKey, masterVolume);
+            PlayerPrefs.Save();
+        }
+
+        internal void SetShowFpsCounter(bool show)
+        {
+            if (showFpsCounter == show) return;
+            showFpsCounter = show;
+            PlayerPrefs.SetInt(ShowFpsPreferenceKey, show ? 1 : 0);
+            PlayerPrefs.Save();
+        }
+
+        internal void ApplyPreset(Preset preset)
+        {
+            switch (preset)
+            {
+                case Preset.Low:
+                    activePreset = Preset.Low;
+                    SetDisabled(LowPresetDisabled, Preset.Low);
+                    break;
+                case Preset.Medium:
+                    activePreset = Preset.Medium;
+                    SetDisabled(PerformanceOptions, Preset.Medium);
+                    break;
+                case Preset.High:
+                    activePreset = Preset.High;
+                    SetDisabled(0, Preset.High);
+                    break;
+            }
+        }
+
         internal void ApplyPerformance() => SetDisabled(disabled | PerformanceOptions);
 
-        internal void ApplyDefaults() => SetDisabled(0);
+        internal void ApplyDefaults() => SetDisabled(0, Preset.High);
 
-        private void SetDisabled(Option options)
+        internal void TickDynamicBudgets(Vector3 cameraPosition, float unscaledDeltaTime)
         {
-            if (disabled == options) return;
+            shadowBudgetTimer -= unscaledDeltaTime;
+            if (shadowBudgetTimer > 0f) return;
+            shadowBudgetTimer = ShadowBudgetInterval;
+
+            if (!IsEnabled(Option.LocalShadows)) return;
+
+            int maxNonPriorityShadowLights = activePreset == Preset.High ? 2 : (activePreset == Preset.Medium ? 1 : 0);
+            float maxDistSq = MaxShadowLightDistance * MaxShadowLightDistance;
+
+            int activeClosest1 = -1, activeClosest2 = -1;
+            float distSq1 = maxDistSq, distSq2 = maxDistSq;
+
+            for (int i = 0; i < lights.Length; i++)
+            {
+                var (light, original, isPriority) = lights[i];
+                if (light == null || light.type == LightType.Directional) continue;
+                if (light.lightmapBakeType == LightmapBakeType.Baked) continue;
+
+                if (isPriority)
+                {
+                    if (light.shadows != original) light.shadows = original;
+                    continue;
+                }
+
+                if (!light.gameObject.activeInHierarchy || !light.enabled)
+                {
+                    if (light.shadows != LightShadows.None) light.shadows = LightShadows.None;
+                    continue;
+                }
+
+                float dSq = (light.transform.position - cameraPosition).sqrMagnitude;
+                if (dSq < distSq1)
+                {
+                    distSq2 = distSq1;
+                    activeClosest2 = activeClosest1;
+                    distSq1 = dSq;
+                    activeClosest1 = i;
+                }
+                else if (dSq < distSq2)
+                {
+                    distSq2 = dSq;
+                    activeClosest2 = i;
+                }
+            }
+
+            for (int i = 0; i < lights.Length; i++)
+            {
+                var (light, original, isPriority) = lights[i];
+                if (light == null || light.type == LightType.Directional || isPriority) continue;
+                if (light.lightmapBakeType == LightmapBakeType.Baked) continue;
+
+                bool allowShadow = (maxNonPriorityShadowLights >= 1 && i == activeClosest1)
+                                || (maxNonPriorityShadowLights >= 2 && i == activeClosest2);
+                LightShadows target = allowShadow ? original : LightShadows.None;
+                if (light.shadows != target) light.shadows = target;
+            }
+        }
+
+        private void SetDisabled(Option options, Preset? explicitPreset = null)
+        {
+            Preset targetPreset = explicitPreset ?? InferPreset(options);
+            if (disabled == options && activePreset == targetPreset) return;
             disabled = options;
+            activePreset = targetPreset;
             Apply();
             PlayerPrefs.SetInt(PreferenceKey, (int)disabled);
+            PlayerPrefs.SetInt(PresetPreferenceKey, (int)activePreset);
             PlayerPrefs.Save();
         }
 
         private void Apply()
         {
-            foreach (var (light, original) in lights)
+            foreach (var (light, original, _) in lights)
             {
                 if (light == null) continue;
                 var option = light.type == LightType.Directional ? Option.DirectionalShadows : Option.LocalShadows;
                 light.shadows = IsEnabled(option) ? original : LightShadows.None;
             }
-            foreach (var field in grass)
-            {
-                if (field != null) field.enabled = IsEnabled(Option.Grass);
-            }
-            foreach (var (renderer, originallyHidden) in rain)
-            {
-                if (renderer != null) renderer.forceRenderingOff = originallyHidden || !IsEnabled(Option.Rain);
-            }
 
+            ApplyGrassQuality();
+            ApplyRainQuality();
             ApplyVegetationDistance(IsEnabled(Option.FullVegetationDistance));
+            ApplyCameraAndPipeline();
 
-            if (IsEnabled(Option.FullRenderScale))
+            // Reset budget timer so ApplyDefaults() synchronously preserves original shadow modes for callers/tests
+            shadowBudgetTimer = ShadowBudgetInterval;
+        }
+
+        private void ApplyCameraAndPipeline()
+        {
+            bool isLow = activePreset == Preset.Low;
+            bool fullRender = IsEnabled(Option.FullRenderScale);
+            bool fullVeg = IsEnabled(Option.FullVegetationDistance);
+
+            if (mainCamera != null)
+            {
+                mainCamera.farClipPlane = fullVeg
+                    ? originalFarClip
+                    : Mathf.Min(originalFarClip, isLow ? 42f : 56f);
+            }
+            if (mainCameraData != null)
+            {
+                mainCameraData.renderPostProcessing = isLow ? false : originalPostProcessing;
+            }
+
+            // High & Medium keep full native 2K PC textures; Low (WebGL) halves texture mip level for speed/VRAM
+            QualitySettings.globalTextureMipmapLimit = isLow ? Mathf.Max(originalMipmapLimit, 1) : originalMipmapLimit;
+
+            if (fullRender)
             {
                 RestoreRenderScale();
             }
             else if (originalUrp != null)
             {
+                float scaleFactor = isLow ? 0.60f : 0.80f;
                 if (reducedUrp == null)
                 {
                     reducedUrp = UnityEngine.Object.Instantiate(originalUrp);
                     reducedUrp.hideFlags = HideFlags.HideAndDontSave;
-                    reducedUrp.renderScale = originalUrp.renderScale * 0.8f;
                 }
+                reducedUrp.renderScale = originalUrp.renderScale * scaleFactor;
+                reducedUrp.supportsCameraDepthTexture = false;
+                reducedUrp.supportsCameraOpaqueTexture = false;
+                reducedUrp.supportsHDR = !isLow;
+                reducedUrp.shadowCascadeCount = 1;
+                reducedUrp.shadowDistance = isLow ? 0f : Mathf.Min(originalUrp.shadowDistance, 24f);
                 QualitySettings.renderPipeline = reducedUrp;
+            }
+        }
+
+        private void ApplyGrassQuality()
+        {
+            bool grassOn = IsEnabled(Option.Grass);
+            float maxDist = activePreset == Preset.Low ? 22f : (activePreset == Preset.Medium ? 34f : 44f);
+            float nearDist = activePreset == Preset.Low ? 7f : (activePreset == Preset.Medium ? 11f : 15f);
+            float density = activePreset == Preset.Low ? 0.30f : (activePreset == Preset.Medium ? 0.60f : 1.0f);
+
+            foreach (var field in grass)
+            {
+                if (field == null) continue;
+                field.enabled = grassOn;
+                field.SetQuality(maxDist, nearDist, density);
+            }
+        }
+
+        private void ApplyRainQuality()
+        {
+            bool rainOn = IsEnabled(Option.Rain);
+            float rainDensity = activePreset == Preset.Low ? 0.40f : (activePreset == Preset.Medium ? 0.70f : 1.0f);
+            Shader.SetGlobalFloat(RainDensityPropId, rainOn ? rainDensity : 0f);
+
+            foreach (var (renderer, originallyHidden) in rain)
+            {
+                if (renderer != null) renderer.forceRenderingOff = originallyHidden || !rainOn;
             }
         }
 
         private void ApplyVegetationDistance(bool full)
         {
-            foreach (var (terrain, trees, billboards, details) in terrainDistances)
+            bool isLow = activePreset == Preset.Low;
+            foreach (var (terrain, trees, billboards, details, maxFullLod) in terrainDistances)
             {
                 if (terrain == null) continue;
-                terrain.treeDistance = full ? trees : Mathf.Min(trees, 90f);
-                terrain.treeBillboardDistance = full ? billboards : Mathf.Min(billboards, 35f);
-                terrain.detailObjectDistance = full ? details : Mathf.Min(details, 20f);
+                terrain.treeDistance = full ? trees : Mathf.Min(trees, isLow ? 22f : 40f);
+                terrain.treeBillboardDistance = full ? billboards : Mathf.Min(billboards, isLow ? 12f : 26f);
+                terrain.detailObjectDistance = full ? details : Mathf.Min(details, isLow ? 6f : 16f);
+                terrain.treeMaximumFullLODCount = full ? maxFullLod : (isLow ? 2 : 10);
             }
-            QualitySettings.lodBias = full ? originalLodBias : Mathf.Min(1f, originalLodBias * 0.65f);
+            foreach (var (group, originallyActive) in extraFoliageGroups)
+            {
+                if (group != null) group.SetActive(originallyActive && !isLow);
+            }
+            // Note: PC QualitySettings.lodBias is 2.0, so target explicit absolute values on Low/Medium
+            QualitySettings.lodBias = full ? originalLodBias : Mathf.Min(originalLodBias, isLow ? 0.35f : 0.75f);
+            QualitySettings.maximumLODLevel = (full || !isLow) ? originalMaxLodLevel : Mathf.Max(originalMaxLodLevel, 1);
         }
 
         private void RestoreRenderScale()
@@ -141,19 +392,32 @@ namespace FWF.RoadBack
 
         public void Dispose()
         {
-            foreach (var (light, original) in lights)
+            foreach (var (light, original, _) in lights)
             {
                 if (light != null) light.shadows = original;
             }
             foreach (var field in grass)
             {
-                if (field != null) field.enabled = true;
+                if (field != null)
+                {
+                    field.enabled = true;
+                    field.SetQuality(44f, 15f, 1.0f);
+                }
             }
+            Shader.SetGlobalFloat(RainDensityPropId, 1.0f);
             foreach (var (renderer, originallyHidden) in rain)
             {
                 if (renderer != null) renderer.forceRenderingOff = originallyHidden;
             }
+            if (mainCamera != null) mainCamera.farClipPlane = originalFarClip;
+            if (mainCameraData != null) mainCameraData.renderPostProcessing = originalPostProcessing;
+            foreach (var (group, originallyActive) in extraFoliageGroups)
+            {
+                if (group != null) group.SetActive(originallyActive);
+            }
             ApplyVegetationDistance(true);
+            QualitySettings.maximumLODLevel = originalMaxLodLevel;
+            QualitySettings.globalTextureMipmapLimit = originalMipmapLimit;
             RestoreRenderScale();
             if (reducedUrp != null) UnityEngine.Object.Destroy(reducedUrp);
         }

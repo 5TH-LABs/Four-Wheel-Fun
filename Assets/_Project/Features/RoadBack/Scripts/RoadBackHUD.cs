@@ -57,7 +57,7 @@ namespace FWF.RoadBack
         private string toastText;
         private float toastTimer;
 
-        // Cached GUI styles (zero per-frame allocations)
+        // Cached GUI styles & strings (minimize per-frame IMGUI allocations)
         private Texture2D whiteTex;
         private GUIStyle boxStyle;
         private GUIStyle titleStyle;
@@ -70,6 +70,20 @@ namespace FWF.RoadBack
         private GUIStyle mapBodyStyle;
         private GUIStyle mapNodeStyle;
         private bool stylesBuilt;
+        private string cachedObjectiveText;
+        private float cachedObjectiveHeight = 24f;
+        private readonly GUIContent measureContent = new GUIContent();
+        private float fpsAccumTime;
+        private int fpsAccumFrames;
+        private float currentFps = 60f;
+        private string cachedFpsLabel = "FPS: --";
+        private static readonly string[] RainPhaseLabels =
+        {
+            "RAIN: DRIZZLE",
+            "RAIN: RISING",
+            "RAIN: HEAVY (MASKED)",
+            "RAIN: TAPER"
+        };
 
         internal RoadBackGraphicsSettings GraphicsOptions => graphicsSettings;
 
@@ -132,6 +146,28 @@ namespace FWF.RoadBack
             if (toastTimer > 0f)
             {
                 toastTimer -= Time.unscaledDeltaTime;
+            }
+
+            if (graphicsSettings != null && player != null)
+            {
+                graphicsSettings.TickDynamicBudgets(player.transform.position, Time.unscaledDeltaTime);
+            }
+
+            // Smooth 4 Hz FPS readout (zero per-frame string allocations)
+            float dt = Time.unscaledDeltaTime;
+            if (dt > 0.0001f && dt < 1f)
+            {
+                fpsAccumTime += dt;
+                fpsAccumFrames++;
+                if (fpsAccumTime >= 0.25f)
+                {
+                    currentFps = fpsAccumFrames / fpsAccumTime;
+                    float ms = 1000f / Mathf.Max(1f, currentFps);
+                    string presetTag = graphicsSettings != null ? graphicsSettings.CurrentPreset.ToString() : "";
+                    cachedFpsLabel = $"FPS: {Mathf.RoundToInt(currentFps)}  ({ms:0.0} ms)  ·  {presetTag}";
+                    fpsAccumTime = 0f;
+                    fpsAccumFrames = 0;
+                }
             }
 
             // Prevent same-frame E-key race between RoadBackPlayerController.Interact and modal close/transmit!
@@ -486,6 +522,10 @@ namespace FWF.RoadBack
                 if (!state.ChaseActive) DrawPatrolSketch(state);
                 DrawDebugOverlay(state);
             }
+            if (!showEndingOverlay && fadeAlpha < 0.95f)
+            {
+                DrawFpsBadge(state);
+            }
 
             if (noteOpen) DrawNotePanel();
             if (radioOpen) DrawRadioPanel();
@@ -510,7 +550,13 @@ namespace FWF.RoadBack
         private void DrawTopLeftHud(RoadBackState state)
         {
             float objWidth = 408f;
-            float objHeight = Mathf.Max(24f, bodyStyle.CalcHeight(new GUIContent(state.CurrentObjective), objWidth));
+            if (!string.Equals(cachedObjectiveText, state.CurrentObjective, StringComparison.Ordinal))
+            {
+                cachedObjectiveText = state.CurrentObjective;
+                measureContent.text = cachedObjectiveText ?? string.Empty;
+                cachedObjectiveHeight = Mathf.Max(24f, bodyStyle.CalcHeight(measureContent, objWidth));
+            }
+            float objHeight = cachedObjectiveHeight;
             bool showBadges = !state.ChaseActive && (state.FuseCollected || state.CableCollected);
             float panelHeight = 46f + objHeight + (showBadges ? 28f : 10f);
 
@@ -539,9 +585,8 @@ namespace FWF.RoadBack
             // Rain status badge (top-right; hidden during active chase to keep HUD clean!)
             if (rain != null && !state.ChaseActive)
             {
-                string rainLabel = state.PermanentHeavyRain
-                    ? "RAIN: HEAVY (LOCKED)"
-                    : "RAIN: " + rain.CurrentPhase.ToString().ToUpperInvariant() + (rain.IsHeavyRainActive ? " (MASKED)" : "");
+                int phaseIdx = Mathf.Clamp((int)rain.CurrentPhase, 0, RainPhaseLabels.Length - 1);
+                string rainLabel = state.PermanentHeavyRain ? "RAIN: HEAVY (LOCKED)" : RainPhaseLabels[phaseIdx];
                 Color rc = rain.IsHeavyRainActive ? new Color(0.16f, 0.42f, 0.58f, 0.85f) : new Color(0.12f, 0.18f, 0.18f, 0.78f);
                 DrawBadge(new Rect(Screen.width - 246, 16, 230, 26), rainLabel, rc);
             }
@@ -880,36 +925,73 @@ namespace FWF.RoadBack
             }
         }
 
+        private void DrawFpsBadge(RoadBackState state)
+        {
+            if (graphicsSettings == null || !graphicsSettings.ShowFpsCounter) return;
+            float y = (rain != null && !state.ChaseActive) ? 46f : 16f;
+            // Shift below Patrol Sketch if sketch card is visible on the right
+            bool holding = player != null && player.IsHoldingObserve;
+            if (!state.ChaseActive && (holding || sketchVisibleTimer > 0f))
+            {
+                y = 264f;
+            }
+            Color bg = currentFps >= 55f
+                ? new Color(0.10f, 0.34f, 0.22f, 0.84f)
+                : (currentFps >= 30f
+                    ? new Color(0.46f, 0.34f, 0.10f, 0.86f)
+                    : new Color(0.52f, 0.14f, 0.14f, 0.88f));
+            DrawBadge(new Rect(Screen.width - 246f, y, 230f, 22f), cachedFpsLabel, bg);
+        }
+
         private void DrawGraphicsMenu()
         {
-            float width = Mathf.Min(440f, Screen.width - 24f);
-            float height = Mathf.Min(332f, Screen.height - 24f);
+            float width = Mathf.Min(460f, Screen.width - 24f);
+            float height = Mathf.Min(422f, Screen.height - 24f);
             var panel = new Rect((Screen.width - width) * 0.5f, (Screen.height - height) * 0.5f, width, height);
 
             DrawRect(new Rect(0, 0, Screen.width, Screen.height), new Color(0f, 0f, 0f, 0.62f));
             DrawRect(panel, new Color(0.08f, 0.12f, 0.11f, 0.97f));
-            GUI.Label(new Rect(panel.x + 20, panel.y + 16, panel.width - 40, 28), "GRAPHICS", titleStyle);
+            GUI.Label(new Rect(panel.x + 20, panel.y + 14, panel.width - 40, 28),
+                $"GRAPHICS & AUDIO   ({graphicsSettings.CurrentPreset})", titleStyle);
 
             float x = panel.x + 24;
-            float y = panel.y + 55;
+            float y = panel.y + 52;
             float contentWidth = panel.width - 48;
-            float buttonWidth = (contentWidth - 8) * 0.5f;
+            float presetBtnW = (contentWidth - 16f) / 3f;
 
-            if (GUI.Button(new Rect(x, y, buttonWidth, 32), "Performance", buttonStyle))
-                graphicsSettings.ApplyPerformance();
-            if (GUI.Button(new Rect(x + buttonWidth + 8, y, buttonWidth, 32), "Defaults", buttonStyle))
-                graphicsSettings.ApplyDefaults();
+            DrawPresetButton(new Rect(x, y, presetBtnW, 32), RoadBackGraphicsSettings.Preset.Low, "Low (WebGL)");
+            DrawPresetButton(new Rect(x + presetBtnW + 8f, y, presetBtnW, 32), RoadBackGraphicsSettings.Preset.Medium, "Medium");
+            DrawPresetButton(new Rect(x + (presetBtnW + 8f) * 2f, y, presetBtnW, 32), RoadBackGraphicsSettings.Preset.High, "High (PC)");
 
             y += 42;
             GraphicsToggle(new Rect(x, y, contentWidth, 24), RoadBackGraphicsSettings.Option.DirectionalShadows, " Directional shadows");
-            GraphicsToggle(new Rect(x, y + 26, contentWidth, 24), RoadBackGraphicsSettings.Option.LocalShadows, " Local light shadows");
+            GraphicsToggle(new Rect(x, y + 26, contentWidth, 24), RoadBackGraphicsSettings.Option.LocalShadows, " Local light shadows (auto-budgeted)");
             GraphicsToggle(new Rect(x, y + 52, contentWidth, 24), RoadBackGraphicsSettings.Option.Grass, " Custom grass");
             GraphicsToggle(new Rect(x, y + 78, contentWidth, 24), RoadBackGraphicsSettings.Option.Rain, " Rain visuals");
             GraphicsToggle(new Rect(x, y + 104, contentWidth, 24), RoadBackGraphicsSettings.Option.FullRenderScale, " Reduced render scale", inverted: true);
             GraphicsToggle(new Rect(x, y + 130, contentWidth, 24), RoadBackGraphicsSettings.Option.FullVegetationDistance, " Reduced vegetation distance", inverted: true);
 
-            if (GUI.Button(new Rect(x, panel.yMax - 47, contentWidth, 32), "Back", buttonStyle))
+            bool nextShowFps = GUI.Toggle(new Rect(x, y + 156, contentWidth, 24), graphicsSettings.ShowFpsCounter, " Show FPS indicator");
+            if (nextShowFps != graphicsSettings.ShowFpsCounter)
+                graphicsSettings.SetShowFpsCounter(nextShowFps);
+
+            y += 190;
+            int volPct = Mathf.RoundToInt(graphicsSettings.MasterVolume * 100f);
+            GUI.Label(new Rect(x, y, contentWidth, 20), $"Master Volume: {volPct}%", smallStyle);
+            float nextVol = GUI.HorizontalSlider(new Rect(x, y + 22, contentWidth, 18), graphicsSettings.MasterVolume, 0f, 1f);
+            if (!Mathf.Approximately(nextVol, graphicsSettings.MasterVolume))
+                graphicsSettings.SetMasterVolume(nextVol);
+
+            if (GUI.Button(new Rect(x, panel.yMax - 46, contentWidth, 32), "Back", buttonStyle))
                 showGraphicsInPause = false;
+        }
+
+        private void DrawPresetButton(Rect rect, RoadBackGraphicsSettings.Preset preset, string label)
+        {
+            if (graphicsSettings.CurrentPreset == preset)
+                DrawRect(new Rect(rect.x - 2, rect.y - 2, rect.width + 4, rect.height + 4), new Color(0.24f, 0.70f, 0.50f, 1f));
+            if (GUI.Button(rect, label, buttonStyle))
+                graphicsSettings.ApplyPreset(preset);
         }
 
         private void GraphicsToggle(Rect rect, RoadBackGraphicsSettings.Option option, string label, bool inverted = false)

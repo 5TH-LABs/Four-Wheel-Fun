@@ -30,8 +30,14 @@ namespace FWF.RoadBack
         private bool lookoutCuePlayed;
         private bool audioInitialized;
         private RoadBackPlayerController cachedPlayer;
+        private bool playerSearched;
         private float shelterBlend;
         private float tinRoofBlend;
+        private Renderer[] rainTiles;
+        private Vector3[] rainTileCenters;
+        private float tileCullTimer;
+        private static readonly int RainIntensityPropId = Shader.PropertyToID("_RoadRainIntensity");
+        private const float RainTileCullRadius = 58f;
 
         public RainPhase CurrentPhase { get; private set; } = RainPhase.Drizzle;
         public float PhaseProgress { get; private set; }
@@ -55,7 +61,43 @@ namespace FWF.RoadBack
             {
                 RoadBackState.Instance.SetRainController(this);
             }
+            cachedPlayer = FindAnyObjectByType<RoadBackPlayerController>();
+            playerSearched = true;
+            CacheRainTiles();
             TryInitializeAudio();
+        }
+
+        private void CacheRainTiles()
+        {
+            var rainRoot = GameObject.Find("Map-wide rainfall");
+            if (rainRoot == null) return;
+            rainTiles = rainRoot.GetComponentsInChildren<Renderer>(true);
+            rainTileCenters = new Vector3[rainTiles.Length];
+            for (int i = 0; i < rainTiles.Length; i++)
+            {
+                rainTileCenters[i] = rainTiles[i] != null ? rainTiles[i].bounds.center : Vector3.zero;
+            }
+        }
+
+        private void UpdateRainTileCulling()
+        {
+            if (rainTiles == null || rainTiles.Length == 0 || cachedPlayer == null) return;
+            tileCullTimer -= Time.unscaledDeltaTime;
+            if (tileCullTimer > 0f) return;
+            tileCullTimer = 0.25f;
+
+            Vector3 p = cachedPlayer.transform.position;
+            float maxDistSq = RainTileCullRadius * RainTileCullRadius;
+            for (int i = 0; i < rainTiles.Length; i++)
+            {
+                var r = rainTiles[i];
+                if (r == null) continue;
+                Vector3 c = rainTileCenters[i];
+                float dx = c.x - p.x;
+                float dz = c.z - p.z;
+                bool visible = (dx * dx + dz * dz) <= maxDistSq;
+                if (r.enabled != visible) r.enabled = visible;
+            }
         }
 
         private void Update()
@@ -151,7 +193,11 @@ namespace FWF.RoadBack
         private void OnPhaseChanged(RainPhase phase)
         {
             if (RoadBackState.Instance == null) return;
-            if (cachedPlayer == null) cachedPlayer = FindAnyObjectByType<RoadBackPlayerController>();
+            if (cachedPlayer == null && !playerSearched)
+            {
+                cachedPlayer = FindAnyObjectByType<RoadBackPlayerController>();
+                playerSearched = true;
+            }
             bool nearRavine = cachedPlayer != null && cachedPlayer.transform.position.x >= 56f && cachedPlayer.transform.position.x <= 116f;
             if (!nearRavine) return;
 
@@ -196,7 +242,11 @@ namespace FWF.RoadBack
         {
             underAnyRoof = false;
             underTinRoof = false;
-            if (cachedPlayer == null) cachedPlayer = FindAnyObjectByType<RoadBackPlayerController>();
+            if (cachedPlayer == null && !playerSearched)
+            {
+                cachedPlayer = FindAnyObjectByType<RoadBackPlayerController>();
+                playerSearched = true;
+            }
             if (cachedPlayer == null) return;
             Vector3 p = cachedPlayer.transform.position;
 
@@ -223,7 +273,8 @@ namespace FWF.RoadBack
 
         private void ApplyVisualAndAudio(float intensity)
         {
-            Shader.SetGlobalFloat("_RoadRainIntensity", intensity);
+            Shader.SetGlobalFloat(RainIntensityPropId, intensity);
+            UpdateRainTileCulling();
             SampleShelterAcoustics(out bool underRoof, out bool underTin);
             float dt = Mathf.Max(0.001f, Time.deltaTime);
             shelterBlend = Mathf.MoveTowards(shelterBlend, underRoof ? 1f : 0f, dt * 3.5f);
