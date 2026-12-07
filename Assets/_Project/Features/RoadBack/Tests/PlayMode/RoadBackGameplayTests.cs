@@ -29,6 +29,78 @@ namespace FWF.RoadBack.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator GraphicsOptions_ApplyAndRestoreVisualsWithoutChangingRainGameplay()
+        {
+#if UNITY_EDITOR
+            string key = RoadBackGraphicsSettings.PreferenceKey;
+            bool hadPreference = PlayerPrefs.HasKey(key);
+            int previousPreference = PlayerPrefs.GetInt(key);
+
+            try
+            {
+                PlayerPrefs.DeleteKey(key);
+                yield return LoadGrayboxScene();
+
+                var options = Object.FindAnyObjectByType<RoadBackHUD>().GraphicsOptions;
+                var grass = Object.FindAnyObjectByType<RoadBackGrassField>();
+                var rainTile = GameObject.Find("Map-wide rainfall").GetComponentInChildren<Renderer>();
+                var rainController = Object.FindAnyObjectByType<RainCycleController>();
+                var shadows = Object.FindObjectsByType<Light>(FindObjectsInactive.Include)
+                    .Where(light => light.shadows != LightShadows.None).ToArray();
+                var originalModes = shadows.Select(light => light.shadows).ToArray();
+                var originalPipeline = QualitySettings.renderPipeline;
+                var terrain = Terrain.activeTerrain;
+                var originalDistance = terrain.treeDistance;
+                var originalLodBias = QualitySettings.lodBias;
+
+                Assert.IsTrue(grass.enabled);
+                Assert.IsFalse(rainTile.forceRenderingOff);
+                Assert.IsTrue(shadows.Any(light => light.type == LightType.Directional));
+
+                options.ApplyPerformance();
+                Assert.IsTrue(shadows.Where(light => light.type == LightType.Directional)
+                    .All(light => light.shadows == LightShadows.None));
+                Assert.IsTrue(grass.enabled);
+                Assert.IsFalse(rainTile.forceRenderingOff);
+                Assert.AreEqual((int)(RoadBackGraphicsSettings.Option.DirectionalShadows |
+                    RoadBackGraphicsSettings.Option.FullRenderScale |
+                    RoadBackGraphicsSettings.Option.FullVegetationDistance), PlayerPrefs.GetInt(key));
+                Assert.Less(terrain.treeDistance, originalDistance);
+                Assert.Less(QualitySettings.lodBias, originalLodBias);
+
+                rainController.SetPhaseForTest(RainPhase.Heavy);
+                options.SetEnabled(RoadBackGraphicsSettings.Option.Grass, false);
+                options.SetEnabled(RoadBackGraphicsSettings.Option.Rain, false);
+                options.SetEnabled(RoadBackGraphicsSettings.Option.LocalShadows, false);
+                Assert.IsFalse(grass.enabled);
+                Assert.IsTrue(rainTile.forceRenderingOff);
+                Assert.IsTrue(shadows.All(light => light.shadows == LightShadows.None));
+                Assert.AreEqual(0.45f, RoadBackState.Instance.GetCurrentNoiseMultiplier(), 0.01f);
+                options.ApplyPerformance();
+                Assert.IsFalse(grass.enabled);
+                Assert.IsTrue(rainTile.forceRenderingOff);
+
+                options.ApplyDefaults();
+                Assert.IsTrue(grass.enabled);
+                Assert.IsFalse(rainTile.forceRenderingOff);
+                CollectionAssert.AreEqual(originalModes, shadows.Select(light => light.shadows).ToArray());
+                Assert.AreSame(originalPipeline, QualitySettings.renderPipeline);
+                Assert.AreEqual(originalDistance, terrain.treeDistance);
+                Assert.AreEqual(originalLodBias, QualitySettings.lodBias);
+                Assert.AreEqual(0, PlayerPrefs.GetInt(key));
+            }
+            finally
+            {
+                if (hadPreference) PlayerPrefs.SetInt(key, previousPreference);
+                else PlayerPrefs.DeleteKey(key);
+                PlayerPrefs.Save();
+            }
+#else
+            yield break;
+#endif
+        }
+
+        [UnityTest]
         public IEnumerator GrayboxScene_FullProgressionAndGates_WorkWithoutErrors()
         {
 #if UNITY_EDITOR
