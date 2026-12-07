@@ -167,3 +167,22 @@ Label { white-space: normal; color: var(--ink); margin: 0; padding: 0; }
 
 .slider .unity-base-text-field__input { background-color: rgb(12, 14, 14); color: var(--amber); border-color: rgb(90, 84, 72); }
 .slider .unity-base-text-field { width: 56px; flex-grow: 0; }
+
+/* Controls screen: key caps and mouse icons */
+.controls-panel { width: 1180px; }
+.bind, .wasd { flex-direction: row; align-items: center; margin-bottom: 8px; }
+.keys { flex-direction: row; justify-content: center; }
+.bind > .keys { width: 190px; }
+.keys-block { width: 190px; }
+.key {
+    min-width: 52px; height: 52px; margin: 2px; padding: 0 8px 6px 8px;
+    font-size: 20px; -unity-font-style: bold; -unity-text-align: middle-center;
+    background-image: url("Textures/ui_key.png");
+    -unity-slice-left: 12; -unity-slice-right: 12; -unity-slice-top: 12; -unity-slice-bottom: 12;
+}
+.key-wide { min-width: 108px; }
+.action { flex-grow: 1; flex-shrink: 1; margin-left: 16px; font-size: 20px; }
+.mouse { width: 80px; height: 80px; }
+.mouse-move { background-image: url("Textures/ui_mouse_move.png"); }
+.mouse-left { background-image: url("Textures/ui_mouse_left.png"); }
+.spaced { margin-top: 16px; }

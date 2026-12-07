@@ -203,6 +203,42 @@ def well(size, seed):
     return img
 
 
+def keycap(size, seed):
+    """A stamped-steel key with a lower lip."""
+    w, h = size
+    img = metal(size, seed, (92, 94, 90), 0.1).convert("RGBA")
+    bevel(img, 4, 110, 110)
+    d = ImageDraw.Draw(img, "RGBA")
+    d.rectangle([0, h - 8, w - 1, h - 1], fill=(0, 0, 0, 120))
+    d.rectangle([0, 0, w - 1, h - 1], outline=(8, 8, 8, 255), width=3)
+    return corner_notches(img, 8)
+
+
+def mouse(lit):
+    """Mouse outline; lit is "left" (button filled) or "move" (arrows around it)."""
+    s = 4  # supersample
+    img = Image.new("RGBA", (128 * s, 128 * s), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    box = [36 * s, 16 * s, 92 * s, 112 * s]
+    d.rounded_rectangle(box, radius=28 * s, fill=(40, 44, 45, 255))
+    if lit == "left":
+        mask = Image.new("L", img.size, 0)
+        ImageDraw.Draw(mask).rounded_rectangle(box, radius=28 * s, fill=255)
+        part = Image.new("L", img.size, 0)
+        ImageDraw.Draw(part).rectangle([0, 0, 64 * s, 56 * s], fill=255)
+        img.paste((*AMBER, 255), (0, 0), ImageChops.multiply(mask, part))
+        d = ImageDraw.Draw(img)
+    ink = (236, 230, 214, 255)
+    d.rounded_rectangle(box, radius=28 * s, outline=ink, width=4 * s)
+    d.line([(36 * s, 56 * s), (92 * s, 56 * s)], fill=ink, width=3 * s)
+    d.line([(64 * s, 16 * s), (64 * s, 56 * s)], fill=ink, width=3 * s)
+    d.rounded_rectangle([59 * s, 28 * s, 69 * s, 46 * s], radius=5 * s, fill=ink)
+    if lit == "move":
+        for pts in ([(4, 64), (24, 52), (24, 76)], [(124, 64), (104, 52), (104, 76)]):
+            d.polygon([(x * s, y * s) for x, y in pts], fill=(*AMBER, 255))
+    return img.resize((128, 128), Image.LANCZOS)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     items = {
@@ -216,6 +252,9 @@ def main():
         "ui_well": well((128, 64), 17),
         "ui_paper": paper((256, 256), 18),
         "ui_backdrop": backdrop((1024, 576), 19),
+        "ui_key": keycap((64, 64), 20),
+        "ui_mouse_left": mouse("left"),
+        "ui_mouse_move": mouse("move"),
     }
     for name, img in items.items():
         path = os.path.join(OUT, name + ".png")
