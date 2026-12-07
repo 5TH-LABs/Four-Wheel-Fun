@@ -300,33 +300,55 @@ namespace FWF.RoadBack.EditorTools
             int shadowsDisabled = 0;
             int markedStatic = 0;
 
-            // 1. Disable shadow casting on far LODs (LOD2+) and tighten ultra-heavy boulder_01 LOD transitions
+            // 1. Keep LOD0/LOD1 tree leaf shadows enabled for full High-preset atmosphere; only disable shadows on far LOD2+.
+            // Also restore boulder_01 LODGroup overrides to prefab defaults so High keeps crisp hero rock shading.
             var lodGroups = UnityEngine.Object.FindObjectsByType<LODGroup>(FindObjectsInactive.Include);
+            var nearLeafRenderers = new HashSet<Renderer>();
             foreach (var lg in lodGroups)
             {
+                if (lg.name.IndexOf("boulder_01", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    if (PrefabUtility.IsPartOfPrefabInstance(lg))
+                    {
+                        PrefabUtility.RevertObjectOverride(lg, InteractionMode.AutomatedAction);
+                    }
+                    else
+                    {
+                        var blods = lg.GetLODs();
+                        if (blods.Length >= 3)
+                        {
+                            blods[0].screenRelativeTransitionHeight = 0.25f;
+                            blods[1].screenRelativeTransitionHeight = 0.12f;
+                            blods[2].screenRelativeTransitionHeight = 0.05f;
+                            if (blods.Length >= 4) blods[3].screenRelativeTransitionHeight = 0.01f;
+                            lg.SetLODs(blods);
+                            EditorUtility.SetDirty(lg);
+                        }
+                    }
+                }
+
                 var lods = lg.GetLODs();
-                for (int level = 2; level < lods.Length; level++)
+                for (int level = 0; level < lods.Length; level++)
                 {
                     foreach (var r in lods[level].renderers)
                     {
-                        if (r != null && r.shadowCastingMode != ShadowCastingMode.Off)
+                        if (r == null) continue;
+                        if (level < 2)
+                        {
+                            nearLeafRenderers.Add(r);
+                            if (r is MeshRenderer lmr && IsTreeLeafShader(lmr) && lmr.shadowCastingMode == ShadowCastingMode.Off)
+                            {
+                                lmr.shadowCastingMode = ShadowCastingMode.On;
+                                EditorUtility.SetDirty(lmr);
+                            }
+                        }
+                        else if (r.shadowCastingMode != ShadowCastingMode.Off)
                         {
                             r.shadowCastingMode = ShadowCastingMode.Off;
                             EditorUtility.SetDirty(r);
                             shadowsDisabled++;
                         }
                     }
-                }
-
-                // High-poly photogrammetry boulders (66k LOD0 / 33k LOD1) switch down sooner in dark night fog
-                if (lg.name.IndexOf("boulder_01", StringComparison.OrdinalIgnoreCase) >= 0 && lods.Length >= 3)
-                {
-                    lods[0].screenRelativeTransitionHeight = 0.42f;
-                    lods[1].screenRelativeTransitionHeight = 0.22f;
-                    lods[2].screenRelativeTransitionHeight = 0.08f;
-                    if (lods.Length >= 4) lods[3].screenRelativeTransitionHeight = 0.015f;
-                    lg.SetLODs(lods);
-                    EditorUtility.SetDirty(lg);
                 }
             }
 
@@ -459,18 +481,23 @@ namespace FWF.RoadBack.EditorTools
                 }
             }
 
-            // Alpha-clipped tree leaves (7,629+ renderers) cost massive shadow passes; trunks keep real shadows on High
-            if (IsFoliageOrTransparent(mr))
-            {
-                return true;
-            }
-
             // Tiny non-interactive decorative clutter (< 0.65m diagonal) rarely contributes meaningful shadows
             if (mr.bounds.size.magnitude < 0.65f && mr.GetComponentInParent<RoadBackInteractable>() == null)
             {
                 return true;
             }
 
+            return false;
+        }
+
+        private static bool IsTreeLeafShader(MeshRenderer mr)
+        {
+            foreach (var mat in mr.sharedMaterials)
+            {
+                if (mat != null && mat.shader != null &&
+                    mat.shader.name.IndexOf("Leaves", StringComparison.OrdinalIgnoreCase) >= 0)
+                    return true;
+            }
             return false;
         }
 

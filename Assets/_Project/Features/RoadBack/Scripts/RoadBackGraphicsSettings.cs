@@ -42,7 +42,7 @@ namespace FWF.RoadBack
             Option.FullRenderScale | Option.FullVegetationDistance;
 
         private const float ShadowBudgetInterval = 0.25f;
-        private const float MaxShadowLightDistance = 26f;
+        private const float MaxShadowLightDistance = 34f;
 
         private readonly (Light light, LightShadows original, bool isPriority)[] lights;
         private readonly RoadBackGrassField[] grass;
@@ -213,11 +213,11 @@ namespace FWF.RoadBack
 
             if (!IsEnabled(Option.LocalShadows)) return;
 
-            int maxNonPriorityShadowLights = activePreset == Preset.High ? 2 : (activePreset == Preset.Medium ? 1 : 0);
+            int maxNonPriorityShadowLights = activePreset == Preset.High ? 3 : (activePreset == Preset.Medium ? 1 : 0);
             float maxDistSq = MaxShadowLightDistance * MaxShadowLightDistance;
 
-            int activeClosest1 = -1, activeClosest2 = -1;
-            float distSq1 = maxDistSq, distSq2 = maxDistSq;
+            int activeClosest1 = -1, activeClosest2 = -1, activeClosest3 = -1;
+            float distSq1 = maxDistSq, distSq2 = maxDistSq, distSq3 = maxDistSq;
 
             for (int i = 0; i < lights.Length; i++)
             {
@@ -240,15 +240,18 @@ namespace FWF.RoadBack
                 float dSq = (light.transform.position - cameraPosition).sqrMagnitude;
                 if (dSq < distSq1)
                 {
-                    distSq2 = distSq1;
-                    activeClosest2 = activeClosest1;
-                    distSq1 = dSq;
-                    activeClosest1 = i;
+                    distSq3 = distSq2; activeClosest3 = activeClosest2;
+                    distSq2 = distSq1; activeClosest2 = activeClosest1;
+                    distSq1 = dSq; activeClosest1 = i;
                 }
                 else if (dSq < distSq2)
                 {
-                    distSq2 = dSq;
-                    activeClosest2 = i;
+                    distSq3 = distSq2; activeClosest3 = activeClosest2;
+                    distSq2 = dSq; activeClosest2 = i;
+                }
+                else if (dSq < distSq3)
+                {
+                    distSq3 = dSq; activeClosest3 = i;
                 }
             }
 
@@ -259,7 +262,8 @@ namespace FWF.RoadBack
                 if (light.lightmapBakeType == LightmapBakeType.Baked) continue;
 
                 bool allowShadow = (maxNonPriorityShadowLights >= 1 && i == activeClosest1)
-                                || (maxNonPriorityShadowLights >= 2 && i == activeClosest2);
+                                || (maxNonPriorityShadowLights >= 2 && i == activeClosest2)
+                                || (maxNonPriorityShadowLights >= 3 && i == activeClosest3);
                 LightShadows target = allowShadow ? original : LightShadows.None;
                 if (light.shadows != target) light.shadows = target;
             }
