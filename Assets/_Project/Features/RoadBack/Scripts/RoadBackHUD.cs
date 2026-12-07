@@ -24,6 +24,8 @@ namespace FWF.RoadBack
         private string fadeMessage;
         private bool showEndingOverlay;
         private bool showControlsInPause;
+        private bool showGraphicsInPause;
+        private RoadBackGraphicsSettings graphicsSettings;
         private Coroutine activeFadeRoutine;
         private bool captureOrEndingActive;
 
@@ -69,6 +71,8 @@ namespace FWF.RoadBack
         private GUIStyle mapNodeStyle;
         private bool stylesBuilt;
 
+        internal RoadBackGraphicsSettings GraphicsOptions => graphicsSettings;
+
         public bool IsNoteOpen => noteOpen;
         public bool IsRadioOpen => radioOpen;
 
@@ -84,6 +88,7 @@ namespace FWF.RoadBack
             player = FindAnyObjectByType<RoadBackPlayerController>();
             rain = FindAnyObjectByType<RainCycleController>();
             stalker = FindAnyObjectByType<StalkerController>();
+            graphicsSettings = new RoadBackGraphicsSettings(gameObject.scene);
 
             if (RoadBackState.Instance != null)
             {
@@ -99,6 +104,7 @@ namespace FWF.RoadBack
                 RoadBackState.Instance.CaptureTriggered -= HandleCapture;
                 RoadBackState.Instance.EndingTriggered -= HandleEnding;
             }
+            graphicsSettings?.Dispose();
             if (whiteTex != null) Destroy(whiteTex);
         }
 
@@ -483,7 +489,15 @@ namespace FWF.RoadBack
 
             if (noteOpen) DrawNotePanel();
             if (radioOpen) DrawRadioPanel();
-            if (state.IsPaused) DrawPauseMenu(state);
+            if (state.IsPaused)
+            {
+                if (showGraphicsInPause && graphicsSettings != null) DrawGraphicsMenu();
+                else DrawPauseMenu(state);
+            }
+            else
+            {
+                showGraphicsInPause = false;
+            }
             if (fadeAlpha > 0.005f) DrawFadeOverlay();
             // Keep rescue cab-radio distress caption readable right up until the ending card appears!
             if (state.EndingPlayed && !showEndingOverlay && fadeAlpha >= 0.35f)
@@ -814,7 +828,7 @@ namespace FWF.RoadBack
         private void DrawPauseMenu(RoadBackState state)
         {
             float w = 440f;
-            float h = showControlsInPause ? 430f : 360f;
+            float h = showControlsInPause ? 472f : 402f;
             Rect r = new Rect((Screen.width - w) * 0.5f, (Screen.height - h) * 0.5f, w, h);
 
             DrawRect(new Rect(0, 0, Screen.width, Screen.height), new Color(0f, 0f, 0f, 0.62f));
@@ -833,6 +847,13 @@ namespace FWF.RoadBack
                 showControlsInPause = !showControlsInPause;
             }
             y += 42f;
+
+            if (graphicsSettings != null)
+            {
+                if (GUI.Button(new Rect(r.x + 24, y, r.width - 48, 34), "Graphics", buttonStyle))
+                    showGraphicsInPause = true;
+                y += 42f;
+            }
 
             if (showControlsInPause)
             {
@@ -857,6 +878,45 @@ namespace FWF.RoadBack
             {
                 state.RestartRun();
             }
+        }
+
+        private void DrawGraphicsMenu()
+        {
+            float width = Mathf.Min(440f, Screen.width - 24f);
+            float height = Mathf.Min(332f, Screen.height - 24f);
+            var panel = new Rect((Screen.width - width) * 0.5f, (Screen.height - height) * 0.5f, width, height);
+
+            DrawRect(new Rect(0, 0, Screen.width, Screen.height), new Color(0f, 0f, 0f, 0.62f));
+            DrawRect(panel, new Color(0.08f, 0.12f, 0.11f, 0.97f));
+            GUI.Label(new Rect(panel.x + 20, panel.y + 16, panel.width - 40, 28), "GRAPHICS", titleStyle);
+
+            float x = panel.x + 24;
+            float y = panel.y + 55;
+            float contentWidth = panel.width - 48;
+            float buttonWidth = (contentWidth - 8) * 0.5f;
+
+            if (GUI.Button(new Rect(x, y, buttonWidth, 32), "Performance", buttonStyle))
+                graphicsSettings.ApplyPerformance();
+            if (GUI.Button(new Rect(x + buttonWidth + 8, y, buttonWidth, 32), "Defaults", buttonStyle))
+                graphicsSettings.ApplyDefaults();
+
+            y += 42;
+            GraphicsToggle(new Rect(x, y, contentWidth, 24), RoadBackGraphicsSettings.Option.DirectionalShadows, " Directional shadows");
+            GraphicsToggle(new Rect(x, y + 26, contentWidth, 24), RoadBackGraphicsSettings.Option.LocalShadows, " Local light shadows");
+            GraphicsToggle(new Rect(x, y + 52, contentWidth, 24), RoadBackGraphicsSettings.Option.Grass, " Custom grass");
+            GraphicsToggle(new Rect(x, y + 78, contentWidth, 24), RoadBackGraphicsSettings.Option.Rain, " Rain visuals");
+            GraphicsToggle(new Rect(x, y + 104, contentWidth, 24), RoadBackGraphicsSettings.Option.FullRenderScale, " Reduced render scale", inverted: true);
+            GraphicsToggle(new Rect(x, y + 130, contentWidth, 24), RoadBackGraphicsSettings.Option.FullVegetationDistance, " Reduced vegetation distance", inverted: true);
+
+            if (GUI.Button(new Rect(x, panel.yMax - 47, contentWidth, 32), "Back", buttonStyle))
+                showGraphicsInPause = false;
+        }
+
+        private void GraphicsToggle(Rect rect, RoadBackGraphicsSettings.Option option, string label, bool inverted = false)
+        {
+            bool current = graphicsSettings.IsEnabled(option) != inverted;
+            bool next = GUI.Toggle(rect, current, label);
+            if (next != current) graphicsSettings.SetEnabled(option, next != inverted);
         }
 
         private void DrawDebugOverlay(RoadBackState state)
