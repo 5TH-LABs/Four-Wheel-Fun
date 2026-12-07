@@ -417,7 +417,7 @@ namespace FWF.RoadBack
                 return true;
             }
             if (Climbing) return !State.IsPaused;
-            if (State.IsPaused || State.IsInModalPanel || State.IsTransitioning || State.EndingPlayed) return false;
+            if (State.IsPaused || State.IsInModalPanel || State.IsTransitioning || State.EndingPlayed || State.IsInStartFlow) return false;
             if (!IsThreatActive && kb != null && kb.tabKey.wasPressedThisFrame)
             {
                 inventory = true;
@@ -545,7 +545,7 @@ namespace FWF.RoadBack
 
         void OnGUI()
         {
-            if (!State || State.IsTransitioning || State.EndingPlayed || State.IsPaused) return;
+            if (!State || State.IsTransitioning || State.EndingPlayed || State.IsPaused || State.IsInStartFlow) return;
             if (!inventory)
             {
                 if (State.IsInModalPanel || Climbing || IsThreatActive) return;

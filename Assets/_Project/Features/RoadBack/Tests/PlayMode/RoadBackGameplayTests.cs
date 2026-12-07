@@ -18,9 +18,10 @@ namespace FWF.RoadBack.Tests.PlayMode
     {
         private const string ScenePath = "Assets/_Project/Scenes/RoadBack_Graybox.unity";
 
-        private IEnumerator LoadGrayboxScene()
+        private IEnumerator LoadGrayboxScene(bool skipStartFlow = true)
         {
 #if UNITY_EDITOR
+            RoadBackState.SkipStartFlowOnNextLoad = skipStartFlow;
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
             for (int i = 0; i < 6; i++) yield return null;
 #else
@@ -528,6 +529,73 @@ namespace FWF.RoadBack.Tests.PlayMode
                 "Fallen tree west flank must remain sealed against bypass.");
 
             LogAssert.NoUnexpectedReceived();
+#else
+            yield break;
+#endif
+        }
+
+        [UnityTest]
+        public IEnumerator StartFlow_SafetyNoticeTitleFovAndReturnToTitle_WorkCleanly()
+        {
+#if UNITY_EDITOR
+            bool hadSafety = PlayerPrefs.HasKey(RoadBackState.SafetyNoticeAcceptedKey);
+            int prevSafety = PlayerPrefs.GetInt(RoadBackState.SafetyNoticeAcceptedKey, 0);
+            bool hadReduce = PlayerPrefs.HasKey(RoadBackState.ReduceMotionPreferenceKey);
+            int prevReduce = PlayerPrefs.GetInt(RoadBackState.ReduceMotionPreferenceKey, 0);
+            bool hadFov = PlayerPrefs.HasKey(RoadBackState.FieldOfViewPreferenceKey);
+            float prevFov = PlayerPrefs.GetFloat(RoadBackState.FieldOfViewPreferenceKey, 70f);
+
+            try
+            {
+                PlayerPrefs.DeleteKey(RoadBackState.SafetyNoticeAcceptedKey);
+                PlayerPrefs.DeleteKey(RoadBackState.ReduceMotionPreferenceKey);
+                PlayerPrefs.DeleteKey(RoadBackState.FieldOfViewPreferenceKey);
+                PlayerPrefs.Save();
+
+                yield return LoadGrayboxScene(skipStartFlow: false);
+
+                var state = RoadBackState.Instance;
+                var player = Object.FindAnyObjectByType<RoadBackPlayerController>();
+                Assert.IsNotNull(state);
+                Assert.IsNotNull(player);
+
+                Assert.IsTrue(state.IsShowingSafetyNotice, "Fresh launch must show the photosensitivity & comfort notice first.");
+                Assert.IsTrue(state.IsOnTitleScreen, "Fresh launch must stay on the Title Screen after the safety notice.");
+                Assert.IsTrue(state.IsInStartFlow);
+                Assert.AreEqual(CursorLockMode.None, Cursor.lockState);
+
+                state.AcceptSafetyNotice(true);
+                Assert.IsFalse(state.IsShowingSafetyNotice);
+                Assert.IsTrue(state.IsOnTitleScreen);
+                Assert.IsTrue(state.ReduceCameraMotion);
+                Assert.AreEqual(1, PlayerPrefs.GetInt(RoadBackState.SafetyNoticeAcceptedKey, 0));
+                Assert.AreEqual(1, PlayerPrefs.GetInt(RoadBackState.ReduceMotionPreferenceKey, 0));
+
+                state.FieldOfView = 82f;
+                yield return null;
+                Assert.AreEqual(82f, PlayerPrefs.GetFloat(RoadBackState.FieldOfViewPreferenceKey, 0f), 0.01f);
+                Assert.AreEqual(82f, player.PlayerCamera.fieldOfView, 0.01f);
+
+                state.BeginPlayFromTitle();
+                yield return null;
+                Assert.IsFalse(state.IsOnTitleScreen);
+                Assert.IsFalse(state.IsInStartFlow);
+
+                LogAssert.NoUnexpectedReceived();
+            }
+            finally
+            {
+                if (hadSafety) PlayerPrefs.SetInt(RoadBackState.SafetyNoticeAcceptedKey, prevSafety);
+                else PlayerPrefs.DeleteKey(RoadBackState.SafetyNoticeAcceptedKey);
+
+                if (hadReduce) PlayerPrefs.SetInt(RoadBackState.ReduceMotionPreferenceKey, prevReduce);
+                else PlayerPrefs.DeleteKey(RoadBackState.ReduceMotionPreferenceKey);
+
+                if (hadFov) PlayerPrefs.SetFloat(RoadBackState.FieldOfViewPreferenceKey, prevFov);
+                else PlayerPrefs.DeleteKey(RoadBackState.FieldOfViewPreferenceKey);
+
+                PlayerPrefs.Save();
+            }
 #else
             yield break;
 #endif

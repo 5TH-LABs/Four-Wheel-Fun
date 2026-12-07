@@ -33,7 +33,7 @@ namespace FWF.RoadBack
 
         void Update()
         {
-            if (RoadBackState.Instance && RoadBackState.Instance.IsPaused) return;
+            if (RoadBackState.Instance && (RoadBackState.Instance.IsPaused || RoadBackState.Instance.IsInStartFlow)) return;
             elapsed += Time.deltaTime;
             Pose(elapsed);
             if (!struck && elapsed >= .92f)

@@ -134,6 +134,10 @@ namespace FWF.RoadBack
             fieldKit = GetComponent<RoadBackFieldKit>();
             if (RoadBackState.Instance != null)
             {
+                if (playerCamera != null)
+                {
+                    playerCamera.fieldOfView = RoadBackState.Instance.FieldOfView;
+                }
                 RoadBackState.Instance.UpdateCursorState();
             }
         }
@@ -145,6 +149,17 @@ namespace FWF.RoadBack
             {
                 hud = FindAnyObjectByType<RoadBackHUD>();
                 hudSearched = true;
+            }
+
+            if (state != null && playerCamera != null && !Mathf.Approximately(playerCamera.fieldOfView, state.FieldOfView))
+            {
+                playerCamera.fieldOfView = state.FieldOfView;
+            }
+
+            if (state != null && state.IsInStartFlow)
+            {
+                IsHoldingObserve = false;
+                return;
             }
 
             if (fieldKit && fieldKit.ProcessInput()) return;
@@ -226,7 +241,11 @@ namespace FWF.RoadBack
         private void HandleCrouchAndClearance()
         {
             var kb = Keyboard.current;
+#if UNITY_WEBGL
+            bool crouchTogglePressed = kb != null && kb.cKey.wasPressedThisFrame;
+#else
             bool crouchTogglePressed = kb != null && (kb.cKey.wasPressedThisFrame || kb.leftCtrlKey.wasPressedThisFrame);
+#endif
 
             if (inTubeZone && !isCrouched)
             {
