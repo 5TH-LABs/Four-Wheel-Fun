@@ -39,12 +39,14 @@ Shader "Universal Render Pipeline/Road Back/World Rain"
             half4 frag(Varyings i):SV_Target
             {
                 float3 p=i.world;
-                if(belowRoof(p,float2(47,63.9),float2(3.55,2.28),5.79) ||
-                   belowRoof(p,float2(73,68),float2(3.4,2.9),7.4) ||
-                   belowRoof(p,float2(62.5,69.3),float2(3.2,.9),4.6) ||
-                   belowRoof(p,float2(102,70.5),float2(3.16,2.73),7.47) ||
-                   belowRoof(p,float2(133.5,71),float2(3.68,3.14),11.42) ||
-                   belowRoof(p,float2(149,77),float2(4.1,4.11),11.57)) discard;
+                if(belowRoof(p,float2(47,63.72),float2(3.95,2.70),6.45) ||
+                   belowRoof(p,float2(73,68),float2(3.55,2.95),7.45) ||
+                   belowRoof(p,float2(62.5,69.3),float2(3.35,1.05),4.65) ||
+                   belowRoof(p,float2(88,68),float2(8.30,1.90),4.15) ||
+                   belowRoof(p,float2(102,70.5),float2(3.55,3.10),7.60) ||
+                   belowRoof(p,float2(133.5,71),float2(4.00,3.45),11.60) ||
+                   belowRoof(p,float2(134,82.04),float2(3.05,1.95),12.10) ||
+                   belowRoof(p,float2(149,77),float2(4.60,4.60),11.85)) discard;
                 float shape=(1-abs(i.uv.x*2-1))*sin(i.uv.y*3.14159);
                 return half4(.48,.59,.66,shape*i.opacity*.72);
             }

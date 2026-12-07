@@ -73,6 +73,12 @@ namespace FWF.RoadBack
         {
             var state = RoadBackState.Instance;
             if (westLatched || state == null) return;
+            // Prevent permanent outside-latch soft-lock: player must be inside the dispatch cabin (X >= 145.15).
+            if (player != null && player.transform.position.x < 145.15f)
+            {
+                state.AddCaption("[Step inside the radio room before latching the door.]", 2.8f);
+                return;
+            }
             if (!state.LatchRadioRoom()) return;
 
             westLatched = true;
@@ -104,6 +110,7 @@ namespace FWF.RoadBack
             {
                 RoadBackAudio.Instance.PlayAtPoint(RoadBackAudio.Instance.DoorLatchClip, transform.position, 0.75f, 24f, 1.25f);
             }
+            RoadBackState.Instance?.AddCaption("[The east exit bolt snaps open and the Checkpoint 3 barrier lifts.]", 4.2f);
         }
 
         private void Update()

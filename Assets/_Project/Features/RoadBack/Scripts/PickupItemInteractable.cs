@@ -57,11 +57,11 @@ namespace FWF.RoadBack
             var hud = FindAnyObjectByType<RoadBackHUD>();
             if (partType == RepairPartType.Fuse)
             {
-                if (hud != null) hud.ShowToast("Fuse collected. Read the camp warning and head east across the runoff.");
+                if (hud != null) hud.ShowToast("Station fuse recovered. Your handset is flashing — open Tab to answer.");
             }
             else
             {
-                if (hud != null) hud.ShowToast("Power cable collected. Checkpoint saved at Cable Shed.");
+                if (hud != null) hud.ShowToast("Power cable secured. Checkpoint saved at Cable Shed. Your handset is flashing.");
             }
 
             gameObject.SetActive(false);

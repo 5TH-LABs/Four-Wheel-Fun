@@ -25,7 +25,7 @@ namespace FWF.RoadBack
             symbolName = symbol;
             lidPivot = lid;
             revealOnOpen = revealObjects;
-            SetPrompt($"Open crate ({symbolName})");
+            SetPrompt("Open storage crate");
             if (revealOnOpen != null)
             {
                 foreach (var obj in revealOnOpen)
@@ -37,11 +37,20 @@ namespace FWF.RoadBack
 
         RoadBackFieldKit fieldKit;
         void Start() => fieldKit = FindAnyObjectByType<RoadBackFieldKit>();
-        public override bool CanInteract => base.CanInteract && !opened && (!fieldKit || fieldKit.HasHandset);
+        public override string Prompt => "Open storage crate";
+        public override bool CanInteract => base.CanInteract && !opened;
 
         public override void Interact(RoadBackPlayerController player)
         {
             if (!CanInteract) return;
+            if (fieldKit != null && !fieldKit.HasHandset)
+            {
+                var earlyHud = FindAnyObjectByType<RoadBackHUD>();
+                if (earlyHud != null)
+                    earlyHud.ShowToast("Check the maintenance bench and flashing handset before sorting the crates.", 3.5f);
+                RoadBackState.Instance?.AddCaption("[Something is flashing on the maintenance bench behind you.]", 3.2f);
+                return;
+            }
             opened = true;
 
             if (RoadBackAudio.Instance != null)
