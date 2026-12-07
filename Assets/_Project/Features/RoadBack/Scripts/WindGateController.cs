@@ -172,6 +172,7 @@ namespace FWF.RoadBack
             strikeBusy = true;
             player.TriggerCameraShake(0.35f, 0.14f);
 
+            if (RoadBackState.Instance != null && !RoadBackState.Instance.TakeDamage()) return;
             var hud = FindAnyObjectByType<RoadBackHUD>();
             if (hud != null)
             {

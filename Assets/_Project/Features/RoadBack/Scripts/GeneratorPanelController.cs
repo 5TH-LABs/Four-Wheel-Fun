@@ -135,7 +135,7 @@ namespace FWF.RoadBack
             state.AddCaption("[Generator roaring — radio door lit! Footsteps approaching from the west!]");
             state.EmitNoise(transform.position, 60f, "Station generator startup", true);
 
-            var stalker = FindAnyObjectByType<StalkerController>();
+            var stalker = StalkerController.FindMain();
             if (stalker != null)
             {
                 stalker.BeginStationChaseApproach();

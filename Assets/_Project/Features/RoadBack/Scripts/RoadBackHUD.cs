@@ -22,6 +22,7 @@ namespace FWF.RoadBack
         private RoadBackPlayerController player;
         private RainCycleController rain;
         private StalkerController stalker;
+        private StalkerController[] allStalkers;
 
         private VisualElement root;
         private VisualElement hud, note, radio, journal, pause, safety, title, controls, settings, credits, fade, ending;
@@ -45,6 +46,11 @@ namespace FWF.RoadBack
         private string sketchArrowLabel = "No leg observed yet";
         private bool sketchHasPauseDot;
         private bool sketchGreyedOut;
+
+        private float voiceTimer;
+        private VisualElement voice, comic, comicImage;
+        private Label voiceSpeaker, voiceText, health, comicText;
+        private int comicPage;
 
         private string toastText;
         private float toastTimer;
@@ -71,6 +77,9 @@ namespace FWF.RoadBack
             crosshair = root.Q("crosshair"); stamina = root.Q("stamina"); staminaFill = root.Q("stamina-fill");
             sketch = root.Q("sketch"); sketchBar = root.Q("sketch-bar"); sketchFill = root.Q("sketch-fill");
             captions = root.Q("captions"); needle = root.Q("needle");
+            voice = root.Q("voice"); comic = root.Q("comic"); comicImage = root.Q("comic-image");
+            voiceSpeaker = root.Q<Label>("voice-speaker"); voiceText = root.Q<Label>("voice-text");
+            health = root.Q<Label>("health"); comicText = root.Q<Label>("comic-text");
 
             objective = root.Q<Label>("objective-text"); fuseBadge = root.Q<Label>("fuse-badge");
             cableBadge = root.Q<Label>("cable-badge"); rainBadge = root.Q<Label>("rain-badge");
@@ -106,7 +115,9 @@ namespace FWF.RoadBack
             Click("restart", () => RoadBackState.Instance?.RestartRun());
             Click("to-title", BackToTitle);
             Click("safety-ok", () => { Show(safety, false); Show(title, true); Focus("play"); });
-            Click("play", StartGame);
+            Click("play", PlayPressed);
+            Click("comic-next", () => ShowComicPage(comicPage + 1));
+            Click("comic-skip", StartGame);
             Click("title-controls", () => OpenSub(controls));
             Click("title-settings", () => OpenSub(settings));
             Click("title-credits", () => OpenSub(credits));
@@ -114,10 +125,10 @@ namespace FWF.RoadBack
             Click("controls-back", CloseSub);
             Click("settings-back", CloseSub);
             Click("credits-back", CloseSub);
-            Click("ending-again", () => RoadBackState.Instance?.RestartRun());
+            Click("ending-again", WakeUp);
             Show(root.Q("quit"), Application.platform != RuntimePlatform.WebGLPlayer);
 
-            foreach (var screen in new[] { note, radio, journal, pause, safety, title, controls, settings, credits, fade, ending, sketch, debug })
+            foreach (var screen in new[] { note, radio, journal, pause, safety, title, controls, settings, credits, fade, ending, sketch, debug, comic, voice })
                 Show(screen, false);
         }
 
@@ -125,13 +136,15 @@ namespace FWF.RoadBack
         {
             player = FindAnyObjectByType<RoadBackPlayerController>();
             rain = FindAnyObjectByType<RainCycleController>();
-            stalker = FindAnyObjectByType<StalkerController>();
+            stalker = StalkerController.FindMain();
+            allStalkers = FindObjectsByType<StalkerController>();
 
             var state = RoadBackState.Instance;
             if (state != null)
             {
                 state.CaptureTriggered += HandleCapture;
                 state.EndingTriggered += HandleEnding;
+                state.Died += HandleDeath;
             }
             RoadBackSettings.Apply(state);
             BindSettings(state);
@@ -169,6 +182,7 @@ namespace FWF.RoadBack
             {
                 state.CaptureTriggered -= HandleCapture;
                 state.EndingTriggered -= HandleEnding;
+                state.Died -= HandleDeath;
             }
         }
 
@@ -178,12 +192,73 @@ namespace FWF.RoadBack
             FrontEndOpen = false;
             Show(safety, false);
             Show(title, false);
+            Show(comic, false);
             Time.timeScale = 1f;
             RoadBackState.Instance?.SetModalPanelOpen(false);
         }
 
+        // Comic panels: drop images named panel1..panel4 into UI/Resources/Comic to replace the placeholders.
+        private static readonly string[] ComicCaptions =
+        {
+            "An empty road. Good music, a cold drink, nowhere to be.",
+            "BANG. Something sharp. The front tyre is gone.",
+            "No jack. No wrench. No tools at all. No signal either.",
+            "Somewhere out here there has to be a toolbox."
+        };
+
+        private void PlayPressed()
+        {
+            Show(title, false);
+            if (RoadBackState.LoopCount > 0) { StartGame(); return; }
+            Show(comic, true);
+            ShowComicPage(0);
+            Focus("comic-next");
+        }
+
+        private void ShowComicPage(int page)
+        {
+            if (page >= ComicCaptions.Length) { StartGame(); return; }
+            comicPage = page;
+            comicText.text = ComicCaptions[page];
+            var art = Resources.Load<Texture2D>("Comic/panel" + (page + 1));
+            comicImage.style.backgroundImage = art != null ? new StyleBackground(art) : new StyleBackground(StyleKeyword.None);
+            root.Q<Label>("comic-number").text = $"{page + 1} / {ComicCaptions.Length}";
+        }
+
+        public void ShowVoice(string speaker, string text, float duration)
+        {
+            voiceSpeaker.text = speaker + "  (walkie-talkie)";
+            voiceText.text = text;
+            voiceTimer = duration;
+        }
+
+        private void WakeUp()
+        {
+            RoadBackState.LoopCount++;
+            RoadBackState.Instance?.RestartRun();
+        }
+
+        private void HandleDeath()
+        {
+            CloseNotePanel();
+            CloseRadioPanel();
+            CloseJournal();
+            StopAllCoroutines();
+            StartCoroutine(DeathRoutine());
+        }
+
+        private IEnumerator DeathRoutine()
+        {
+            RoadBackState.Instance?.SetTransitioning(true);
+            fadeMessage = "Everything goes dark. You wake beside the car.";
+            yield return Fade(fadeAlpha, 1f, 0.8f);
+            yield return new WaitForSecondsRealtime(2f);
+            WakeUp();
+        }
+
         private void BackToTitle()
         {
+            RoadBackState.LoopCount = 0;
             SkipFrontEnd = false;
             Time.timeScale = 1f;
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
@@ -305,6 +380,7 @@ namespace FWF.RoadBack
         {
             if (sketchVisibleTimer > 0f && (player == null || !player.IsHoldingObserve)) sketchVisibleTimer -= Time.deltaTime;
             if (toastTimer > 0f) toastTimer -= Time.unscaledDeltaTime;
+            if (voiceTimer > 0f) voiceTimer -= Time.deltaTime;
             HandleKeys();
             Refresh();
         }
@@ -352,6 +428,8 @@ namespace FWF.RoadBack
             if (!showHud) return;
 
             objective.text = state.CurrentObjective;
+            health.text = $"HEALTH {state.Health}/{RoadBackState.MaxHealth}" + (RoadBackState.LoopCount > 0 ? $"   LOOP {RoadBackState.LoopCount + 1}" : "");
+            Show(voice, voiceTimer > 0f);
             Badge(fuseBadge, state.FuseCollected, state.FuseInstalled ? "FUSE: INSTALLED" : "FUSE: CARRIED");
             Badge(cableBadge, state.CableCollected, state.CableInstalled ? "CABLE: INSTALLED" : "CABLE: CARRIED");
 
@@ -466,7 +544,8 @@ namespace FWF.RoadBack
                 if (generator != null) generator.RearmAfterCapture();
             }
 
-            if (stalker != null) stalker.ResetToSafeStart(state.ActiveCheckpoint == RoadBackCheckpoint.Generator);
+            foreach (var each in allStalkers)
+                if (each != null) each.ResetToSafeStart(state.ActiveCheckpoint == RoadBackCheckpoint.Generator);
 
             yield return new WaitForSecondsRealtime(0.45f);
             yield return Fade(1f, 0f, 0.5f);
@@ -482,14 +561,27 @@ namespace FWF.RoadBack
             StartCoroutine(EndingFadeRoutine());
         }
 
+        // Stepping outside: the view tilts and goes black (no shaking when "reduce effects" is on).
         private IEnumerator EndingFadeRoutine()
         {
-            fadeMessage = "Heading toward town...";
-            yield return Fade(0f, 1f, 1.8f);
             var state = RoadBackState.Instance;
+            var view = Camera.main != null ? Camera.main.transform : null;
+            bool shake = view != null && (state == null || !state.ReduceCameraMotion);
+            var rest = view != null ? view.localRotation : Quaternion.identity;
+            fadeMessage = null;
+            for (float t = 0f; t < 3.5f; t += Time.unscaledDeltaTime)
+            {
+                if (shake)
+                    view.localRotation = rest * Quaternion.Euler(Mathf.Sin(t * 11f) * t * 0.7f, 0f, Mathf.Sin(t * 7f) * t * 2.5f);
+                fadeAlpha = Mathf.Clamp01((t - 1f) / 2.5f);
+                yield return null;
+            }
             endingTitle.text = "DISTRESS SIGNAL SENT";
-            endingBody.text = "The rescue truck pulls away toward the causeway.\n" +
-                              $"Clues discovered: {(state != null ? state.DiscoveredClues.Count : 0)}";
+            endingBody.text = RoadBackState.LoopCount == 0
+                ? "You step outside. The ground tilts. The voice on the walkie sounded so familiar...\n\nYou wake up beside your car."
+                : $"The signal is out there, for the {RoadBackState.LoopCount + 1} time. The voice was always yours.\n\nYou wake up beside your car.";
+            endingBody.text += $"\nClues discovered: {(state != null ? state.DiscoveredClues.Count : 0)}";
+            root.Q<Button>("ending-again").text = "Wake up";
             showEndingOverlay = true;
             fadeAlpha = 0f;
             state?.UpdateCursorState();

@@ -72,7 +72,8 @@ namespace FWF.RoadBack
             {
                 if (hud != null)
                 {
-                    hud.ShowToast($"Only ordinary supplies inside ({symbolName}). Check the maintenance tag by the shelter entry.");
+                    RoadBackState.Instance?.TakeDamage();
+                    hud.ShowToast($"The lid snaps on your hand. Only supplies inside ({symbolName}). Check the maintenance tag by the shelter entry.");
                 }
             }
         }

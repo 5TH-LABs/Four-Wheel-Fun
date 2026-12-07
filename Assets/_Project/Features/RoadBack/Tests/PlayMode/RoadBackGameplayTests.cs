@@ -37,7 +37,7 @@ namespace FWF.RoadBack.Tests.PlayMode
             var state = RoadBackState.Instance;
             var player = Object.FindAnyObjectByType<RoadBackPlayerController>();
             var rain = Object.FindAnyObjectByType<RainCycleController>();
-            var stalker = Object.FindAnyObjectByType<StalkerController>();
+            var stalker = StalkerController.FindMain();
             Assert.IsNotNull(state);
             Assert.IsNotNull(player);
             Assert.IsNotNull(rain);
@@ -121,6 +121,7 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.IsTrue(latch.IsEastUnlocked, "SOS confirmation must unlock east exit and checkpoint barrier.");
 
             // 10. Rescue truck finishes run once
+            Assert.IsTrue(state.ActivateBeacon(), "Beacon after SOS.");
             var truck = Object.FindAnyObjectByType<RescueTruckInteractable>();
             truck.Interact(player);
             Assert.IsTrue(state.EndingPlayed);

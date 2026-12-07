@@ -72,3 +72,10 @@ Label { white-space: normal; color: var(--ink); margin: 0; padding: 0; }
 
 .fade { background-color: black; }
 .fade-text { font-size: 30px; -unity-text-align: middle-center; max-width: 1100px; }
+
+.voice-band { bottom: 110px; }
+.voice { max-width: 900px; background-color: var(--panel); border-left-width: 4px; border-left-color: var(--cyan); padding: 12px 24px 0 24px; }
+.voice-speaker { color: var(--cyan); }
+.comic-image { width: 1200px; height: 675px; background-color: rgb(28, 40, 46); border-width: 8px; border-color: var(--ink); justify-content: flex-end; margin-bottom: 24px; }
+.comic-text { background-color: var(--ink); color: rgb(20, 16, 10); font-size: 30px; padding: 16px 24px; margin: 24px; -unity-font-style: bold; align-self: flex-start; max-width: 900px; }
+.comic-number { margin: 0 24px 0 0; }
