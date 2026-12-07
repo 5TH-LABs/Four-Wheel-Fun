@@ -96,6 +96,31 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
+        <!-- Field kit (Tab). Filled by RoadBackFieldKitView.cs -->
+        <ui:Label name="kit-badge" class="badge kit-badge" />
+        <ui:VisualElement name="kit" class="screen dim">
+            <ui:VisualElement class="panel wide kit-panel">
+                <ui:Label text="FIELD KIT" class="heading" />
+                <ui:VisualElement class="row">
+                    <ui:Button name="kit-tab-0" text="Items" class="button small" />
+                    <ui:Button name="kit-tab-1" text="Calls" class="button small" />
+                    <ui:Button name="kit-tab-2" text="Notes" class="button small" />
+                    <ui:Button name="kit-tab-3" text="Objectives" class="button small" />
+                </ui:VisualElement>
+                <ui:VisualElement class="kit-body">
+                    <ui:ScrollView name="kit-list" class="kit-list" />
+                    <ui:VisualElement class="kit-detail">
+                        <ui:ScrollView class="kit-detail-scroll">
+                            <ui:Label name="kit-title" class="eyebrow" />
+                            <ui:Label name="kit-text" class="body" />
+                        </ui:ScrollView>
+                        <ui:VisualElement name="kit-actions" class="row" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:Button name="kit-close" text="Close  [Tab / Esc]" class="button" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
         <!-- Pause -->
         <ui:VisualElement name="pause" class="screen dim">
             <ui:VisualElement class="panel">
@@ -124,7 +149,6 @@
             <ui:VisualElement class="title-column">
                 <ui:Label text="LAST SIGNAL" class="eyebrow" />
                 <ui:Label text="THE ROAD BACK" class="game-title" />
-                <ui:Label text="5TH-LABs  ·  survival horror short" class="hint subtitle" />
                 <ui:Button name="play" text="Play" class="button primary" />
                 <ui:Button name="title-controls" text="Controls" class="button" />
                 <ui:Button name="title-settings" text="Settings" class="button" />
@@ -211,9 +235,31 @@
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="credits" class="screen dim">
-            <ui:VisualElement class="panel">
+            <ui:VisualElement class="panel wide credits-panel">
                 <ui:Label text="CREDITS" class="heading" />
-                <ui:Label text="5TH-LABs for the GAMORA Game Buildathon&#10;Tharindu, Thumidu, Raheema, Bavindu&#10;Built with Unity 6 (URP)&#10;&#10;Official GAMORA asset pack&#10;Poly Haven (CC0)&#10;Unity Asset Store packs, listed in docs/ASSETS.md&#10;Made with AI assistance, disclosed in our document" class="body" />
+                <ui:Label text="THE ROAD BACK" class="credit-title" />
+                <ui:Label text="Made by 5TH-LABs for the GAMORA Game Buildathon" class="credit-sub" />
+                <ui:VisualElement class="row top">
+                    <ui:VisualElement class="column">
+                        <ui:Label text="TEAM" class="eyebrow" />
+                        <ui:Label text="Tharindu" class="credit-name" />
+                        <ui:Label text="Thumidu" class="credit-name" />
+                        <ui:Label text="Raheema" class="credit-name" />
+                        <ui:Label text="Bavindu" class="credit-name" />
+                        <ui:Label text="BUILT WITH" class="eyebrow spaced" />
+                        <ui:Label text="Unity 6, Universal Render Pipeline&#10;AI assistance, disclosed in our supporting document" class="credit-line" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="column">
+                        <ui:Label text="ART AND ASSETS" class="eyebrow" />
+                        <ui:Label text="Official GAMORA asset pack" class="credit-line" />
+                        <ui:Label text="Poly Haven models and textures (CC0)" class="credit-line" />
+                        <ui:Label text="mint.gg road props (CC0)" class="credit-line" />
+                        <ui:Label text="Open Robotics (OSRF) Gazebo vehicle models" class="credit-line" />
+                        <ui:Label text="Unity Asset Store: Unity Technologies, Synty Studios, Polytope Studio, IgniteCoders, Yughues and others" class="credit-line" />
+                        <ui:Label text="Black Ops One font (SIL Open Font License)" class="credit-line" />
+                        <ui:Label text="Full list: docs/ASSETS.md" class="hint" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
                 <ui:Button name="credits-back" text="Back" class="button" />
             </ui:VisualElement>
         </ui:VisualElement>
