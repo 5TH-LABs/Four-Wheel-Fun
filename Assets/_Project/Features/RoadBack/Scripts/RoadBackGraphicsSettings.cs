@@ -143,6 +143,10 @@ namespace FWF.RoadBack
             Apply();
         }
 
+        // Light.lightmapBakeType is editor-only; bakingOutput is what a player build can read.
+        private static bool IsBaked(Light light) =>
+            light.bakingOutput.isBaked && light.bakingOutput.lightmapBakeType == LightmapBakeType.Baked;
+
         private static bool IsPriorityShadowLight(Light light)
         {
             if (light == null) return false;
@@ -223,7 +227,7 @@ namespace FWF.RoadBack
             {
                 var (light, original, isPriority) = lights[i];
                 if (light == null || light.type == LightType.Directional) continue;
-                if (light.lightmapBakeType == LightmapBakeType.Baked) continue;
+                if (IsBaked(light)) continue;
 
                 if (isPriority)
                 {
@@ -259,7 +263,7 @@ namespace FWF.RoadBack
             {
                 var (light, original, isPriority) = lights[i];
                 if (light == null || light.type == LightType.Directional || isPriority) continue;
-                if (light.lightmapBakeType == LightmapBakeType.Baked) continue;
+                if (IsBaked(light)) continue;
 
                 bool allowShadow = (maxNonPriorityShadowLights >= 1 && i == activeClosest1)
                                 || (maxNonPriorityShadowLights >= 2 && i == activeClosest2)
