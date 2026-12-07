@@ -242,8 +242,25 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.IsFalse(kit.Answer(), "Calls must wait until the chase ends.");
             Assert.AreEqual(RoadBackCheckpoint.Generator, state.ActiveCheckpoint);
 
-            // 9. Radio room latch rejects outside latching (C2 anti-soft-lock!), succeeds once inside cabin
+            // 9. Radio room doorway must be unobstructed before latching, reject outside latching, and seal once latched
             var latch = Object.FindAnyObjectByType<RadioRoomDoorLatch>();
+            Vector3 doorOutside = new Vector3(143.5f, 8.0f, 76.0f);
+            Vector3 doorInside = new Vector3(147.0f, 8.0f, 76.0f);
+            var openDoorBlockers = Physics.CapsuleCastAll(
+                    doorOutside + Vector3.up * 0.40f,
+                    doorOutside + Vector3.up * 1.45f,
+                    0.35f,
+                    (doorInside - doorOutside).normalized,
+                    (doorInside - doorOutside).magnitude,
+                    ~0,
+                    QueryTriggerInteraction.Ignore)
+                .Where(h => h.collider != null && !(h.collider is TerrainCollider)
+                    && h.collider.GetComponentInParent<RoadBackPlayerController>() == null)
+                .Select(h => h.collider.name)
+                .ToArray();
+            Assert.AreEqual(0, openDoorBlockers.Length,
+                $"Open West Radio Room doorway must be unobstructed, but hit: {string.Join(", ", openDoorBlockers)}");
+
             player.TeleportTo(new Vector3(143.5f, 8f, 75.2f), 90f);
             latch.Interact(player);
             Assert.IsFalse(state.RadioRoomLatched, "Must NOT allow latching west door from outside the cabin.");
@@ -251,6 +268,20 @@ namespace FWF.RoadBack.Tests.PlayMode
             player.TeleportTo(new Vector3(147.0f, 8f, 77.0f), 90f);
             latch.Interact(player);
             Assert.IsTrue(state.RadioRoomLatched);
+            Physics.SyncTransforms();
+            var latchedDoorBlockers = Physics.CapsuleCastAll(
+                    doorOutside + Vector3.up * 0.40f,
+                    doorOutside + Vector3.up * 1.45f,
+                    0.35f,
+                    (doorInside - doorOutside).normalized,
+                    (doorInside - doorOutside).magnitude,
+                    ~0,
+                    QueryTriggerInteraction.Ignore)
+                .Where(h => h.collider != null && !(h.collider is TerrainCollider)
+                    && h.collider.GetComponentInParent<RoadBackPlayerController>() == null)
+                .Select(h => h.collider.name)
+                .ToArray();
+            Assert.IsTrue(latchedDoorBlockers.Length > 0, "Latched West Radio Room doorway must block entry.");
             Assert.AreEqual(4, kit.Available);
             Assert.IsTrue(kit.Pending, "Skipped calls must survive the chase.");
             Assert.IsFalse(state.ChaseActive);
