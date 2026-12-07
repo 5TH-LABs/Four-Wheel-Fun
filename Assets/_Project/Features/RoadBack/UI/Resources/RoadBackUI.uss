@@ -253,6 +253,7 @@ Label { white-space: normal; color: var(--ink); margin: 0; padding: 0; }
     width: 72px; min-width: 72px; margin-left: 12px; color: var(--amber); white-space: nowrap; -unity-text-align: middle-right;
 }
 #settings .small { margin: 0 8px 0 0; padding: 0 14px; height: 40px; }
+#settings .upscaling { width: 120px; }
 #settings .hint { margin: 8px 0 12px 0; -unity-text-align: middle-center; }
 #settings-back { align-self: center; width: 320px; margin-right: 0; }
 

@@ -2,6 +2,7 @@
   "name": "FWF.RoadBack.Tests.PlayMode",
   "rootNamespace": "FWF.RoadBack.Tests.PlayMode",
   "references": [
+    "Unity.RenderPipelines.Universal.Runtime",
     "FWF.RoadBack",
     "FWF.WateryEyes",
     "UnityEngine.TestRunner",

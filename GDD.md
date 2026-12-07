@@ -104,6 +104,7 @@ Never run "Build Graybox Scene": it replaces the whole scene.
 ## 9. UI / UX
 UI Toolkit: `Features/RoadBack/UI/Resources/` (`RoadBackUI.uxml` layout, `RoadBackUI.uss` look).
 Screens: safety notice · title · comic · HUD · note · radio · journal · pause · controls · settings · credits · ending.
+Settings include **Upscaling** (Off / DLSS / FSR): DLSS on NVIDIA RTX cards, FSR on other desktop GPUs, plain lower resolution (On) in the browser. DLSS adds about 55 MB to the Windows build.
 Text ≥ 18 px at 1080p; never colour alone; captions on by default; **Reduce effects** removes camera shake and keeps the rain in the eyes still and gentler.
 Rain gets in the eyes: soft, irregular splashes and an edge film that bend and blur the view, more when looking
 up, none under a roof; a blink (automatic, or V) sweeps them away. A hit darkens the screen edges red in one

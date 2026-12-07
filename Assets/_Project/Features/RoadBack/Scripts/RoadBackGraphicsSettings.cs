@@ -20,6 +20,14 @@ namespace FWF.RoadBack
             Custom
         }
 
+        // How a lower render resolution is scaled back up to the screen.
+        internal enum Upscaler
+        {
+            Bilinear,
+            Fsr,
+            Dlss
+        }
+
         [Flags]
         internal enum Option
         {
@@ -35,6 +43,7 @@ namespace FWF.RoadBack
         internal const string PresetPreferenceKey = "FWF.RoadBack.GraphicsPreset";
         internal const string VolumePreferenceKey = "FWF.RoadBack.MasterVolume";
         internal const string ShowFpsPreferenceKey = "FWF.RoadBack.ShowFps";
+        internal const string UpscalerPreferenceKey = "FWF.RoadBack.Upscaler";
 
         private const Option PerformanceOptions = Option.DirectionalShadows | Option.FullRenderScale |
             Option.FullVegetationDistance;
@@ -64,12 +73,25 @@ namespace FWF.RoadBack
         private float shadowBudgetTimer;
         private float masterVolume = 1f;
         private bool showFpsCounter = true;
+        private readonly Upscaler[] upscalers = AvailableUpscalers(DlssSupported(), FsrSupported());
+        private Upscaler upscaler;
 
         private static readonly int RainDensityPropId = Shader.PropertyToID("_RoadRainDensityScale");
 
         internal Preset CurrentPreset => activePreset;
         internal float MasterVolume => masterVolume;
         internal bool ShowFpsCounter => showFpsCounter;
+        internal Upscaler ActiveUpscaler => upscaler;
+
+        internal string UpscalingLabel
+        {
+            get
+            {
+                if (IsEnabled(Option.FullRenderScale)) return "Off";
+                if (upscaler == Upscaler.Dlss) return "DLSS";
+                return upscaler == Upscaler.Fsr ? "FSR" : "On";
+            }
+        }
 
         internal RoadBackGraphicsSettings(Scene scene)
         {
@@ -140,7 +162,59 @@ namespace FWF.RoadBack
             masterVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(VolumePreferenceKey, 1f));
             showFpsCounter = PlayerPrefs.GetInt(ShowFpsPreferenceKey, 1) != 0;
             AudioListener.volume = masterVolume;
+            upscaler = ResolveUpscaler((Upscaler)PlayerPrefs.GetInt(UpscalerPreferenceKey, (int)upscalers[0]), upscalers);
+            if (!Application.isEditor) Debug.Log($"[FWF] upscalers: {string.Join(", ", upscalers)} on {SystemInfo.graphicsDeviceName} ({SystemInfo.graphicsDeviceType})");
             Apply();
+        }
+
+        // Best first. Plain bilinear scaling is only offered where neither upscaler runs (WebGL).
+        internal static Upscaler[] AvailableUpscalers(bool dlss, bool fsr)
+        {
+            if (dlss) return fsr ? new[] { Upscaler.Dlss, Upscaler.Fsr } : new[] { Upscaler.Dlss };
+            return new[] { fsr ? Upscaler.Fsr : Upscaler.Bilinear };
+        }
+
+        // A saved choice can come from another machine or GPU; fall back to the best one here.
+        internal static Upscaler ResolveUpscaler(Upscaler saved, Upscaler[] available) =>
+            Array.IndexOf(available, saved) >= 0 ? saved : available[0];
+
+        private static bool DlssSupported()
+        {
+#if ENABLE_UPSCALER_FRAMEWORK && ENABLE_NVIDIA && ENABLE_NVIDIA_MODULE
+            if (!SystemInfo.graphicsDeviceVendor.ToLowerInvariant().Contains("nvidia")) return false;
+            if (!UnityEngine.NVIDIA.NVUnityPlugin.IsLoaded()) return false;
+            var device = UnityEngine.NVIDIA.GraphicsDevice.CreateGraphicsDevice();
+            return device != null && device.IsFeatureAvailable(UnityEngine.NVIDIA.GraphicsDeviceFeature.DLSS);
+#else
+            return false;
+#endif
+        }
+
+        private static bool FsrSupported()
+        {
+#if ENABLE_UPSCALER_FRAMEWORK
+            return SystemInfo.graphicsShaderLevel >= 45;
+#else
+            return false;
+#endif
+        }
+
+        // Off -> each available upscaler in turn -> Off.
+        internal void CycleUpscaling()
+        {
+            bool off = IsEnabled(Option.FullRenderScale);
+            int next = off ? 0 : Array.IndexOf(upscalers, upscaler) + 1;
+            if (next >= upscalers.Length)
+            {
+                SetEnabled(Option.FullRenderScale, true);
+                return;
+            }
+
+            upscaler = upscalers[next];
+            PlayerPrefs.SetInt(UpscalerPreferenceKey, (int)upscaler);
+            PlayerPrefs.Save();
+            if (off) SetEnabled(Option.FullRenderScale, false);
+            else Apply();
         }
 
         // Light.lightmapBakeType is editor-only; bakingOutput is what a player build can read.
@@ -315,9 +389,11 @@ namespace FWF.RoadBack
                     ? originalFarClip
                     : Mathf.Min(originalFarClip, isLow ? 42f : 56f);
             }
+            // FSR and DLSS run inside post-processing, so it stays on while either is in use.
+            bool needsPost = !fullRender && upscaler != Upscaler.Bilinear;
             if (mainCameraData != null)
             {
-                mainCameraData.renderPostProcessing = isLow ? false : originalPostProcessing;
+                mainCameraData.renderPostProcessing = needsPost || (!isLow && originalPostProcessing);
             }
 
             // High & Medium keep full native 2K PC textures; Low (WebGL) halves texture mip level for speed/VRAM
@@ -335,12 +411,21 @@ namespace FWF.RoadBack
                     reducedUrp = UnityEngine.Object.Instantiate(originalUrp);
                     reducedUrp.hideFlags = HideFlags.HideAndDontSave;
                 }
+                // DLSS picks its own render size (Quality mode) and ignores this scale.
                 reducedUrp.renderScale = originalUrp.renderScale * scaleFactor;
-                reducedUrp.supportsCameraDepthTexture = false;
-                reducedUrp.supportsCameraOpaqueTexture = false;
-                reducedUrp.supportsHDR = !isLow;
-                reducedUrp.shadowCascadeCount = 1;
-                reducedUrp.shadowDistance = isLow ? 0f : Mathf.Min(originalUrp.shadowDistance, 24f);
+#if ENABLE_UPSCALER_FRAMEWORK
+                reducedUrp.upscalerName = upscaler == Upscaler.Dlss ? "Deep Learning Super Sampling 4"
+                    : upscaler == Upscaler.Fsr ? "FidelityFX Super Resolution 1.0" : "Bilinear";
+#endif
+                // The extra savings belong to the Low and Medium presets (short plant range),
+                // not to choosing an upscaler on its own.
+                bool lighten = !fullVeg;
+                reducedUrp.supportsCameraDepthTexture = !lighten && originalUrp.supportsCameraDepthTexture;
+                reducedUrp.supportsCameraOpaqueTexture = !lighten && originalUrp.supportsCameraOpaqueTexture;
+                reducedUrp.supportsHDR = lighten ? !isLow : originalUrp.supportsHDR;
+                reducedUrp.shadowCascadeCount = lighten ? 1 : originalUrp.shadowCascadeCount;
+                reducedUrp.shadowDistance = !lighten ? originalUrp.shadowDistance
+                    : isLow ? 0f : Mathf.Min(originalUrp.shadowDistance, 24f);
                 QualitySettings.renderPipeline = reducedUrp;
             }
         }

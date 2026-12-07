@@ -3,6 +3,8 @@ using NUnit.Framework;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
 
@@ -156,6 +158,63 @@ namespace FWF.RoadBack.Tests.PlayMode
 
             Assert.AreEqual(hud.Root.Q("preset-low").worldBound.y, hud.Root.Q("preset-high").worldBound.y, 1f,
                 "preset buttons wrapped");
+        }
+
+        [Test]
+        public void Upscaling_FallsBackToWhatThisMachineCanRun()
+        {
+            var rtx = RoadBackGraphicsSettings.AvailableUpscalers(true, true);
+            var other = RoadBackGraphicsSettings.AvailableUpscalers(false, true);
+            var web = RoadBackGraphicsSettings.AvailableUpscalers(false, false);
+            CollectionAssert.AreEqual(new[] { RoadBackGraphicsSettings.Upscaler.Dlss, RoadBackGraphicsSettings.Upscaler.Fsr }, rtx);
+            CollectionAssert.AreEqual(new[] { RoadBackGraphicsSettings.Upscaler.Fsr }, other);
+            CollectionAssert.AreEqual(new[] { RoadBackGraphicsSettings.Upscaler.Bilinear }, web);
+            // A DLSS choice saved on an RTX machine must not stick on one without it.
+            Assert.AreEqual(RoadBackGraphicsSettings.Upscaler.Fsr,
+                RoadBackGraphicsSettings.ResolveUpscaler(RoadBackGraphicsSettings.Upscaler.Dlss, other));
+            Assert.AreEqual(RoadBackGraphicsSettings.Upscaler.Fsr,
+                RoadBackGraphicsSettings.ResolveUpscaler(RoadBackGraphicsSettings.Upscaler.Fsr, rtx));
+        }
+
+        [UnityTest]
+        public IEnumerator Settings_UpscalingOnHighLowersResolutionButKeepsShadows()
+        {
+            yield return Load(true);
+            var hud = Object.FindAnyObjectByType<RoadBackHUD>();
+            var options = hud.GraphicsOptions;
+            string[] keys = { RoadBackGraphicsSettings.PreferenceKey, RoadBackGraphicsSettings.PresetPreferenceKey,
+                RoadBackGraphicsSettings.UpscalerPreferenceKey };
+            var saved = new (bool has, int value)[keys.Length];
+            for (int i = 0; i < keys.Length; i++) saved[i] = (PlayerPrefs.HasKey(keys[i]), PlayerPrefs.GetInt(keys[i]));
+            try
+            {
+                Press(hud, "preset-high");
+                yield return null;
+                var full = (UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline;
+                float distance = full.shadowDistance;
+                float scale = full.renderScale;
+
+                Press(hud, "upscaling");
+                yield return null;
+                var scaled = (UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline;
+                Assert.IsFalse(options.IsEnabled(RoadBackGraphicsSettings.Option.FullRenderScale));
+                Assert.Less(scaled.renderScale, scale);
+                Assert.AreEqual(distance, scaled.shadowDistance);
+                Assert.AreEqual(options.UpscalingLabel, hud.Root.Q<Button>("upscaling").text);
+
+                // Cycling past the last choice returns to Off.
+                for (int i = 0; i < 3 && options.UpscalingLabel != "Off"; i++) Press(hud, "upscaling");
+                Assert.AreEqual("Off", options.UpscalingLabel);
+            }
+            finally
+            {
+                options.ApplyDefaults();
+                for (int i = 0; i < keys.Length; i++)
+                {
+                    if (saved[i].has) PlayerPrefs.SetInt(keys[i], saved[i].value);
+                    else PlayerPrefs.DeleteKey(keys[i]);
+                }
+            }
         }
 
         [UnityTest]

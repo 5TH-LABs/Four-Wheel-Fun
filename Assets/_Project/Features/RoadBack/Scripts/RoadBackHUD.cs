@@ -78,7 +78,7 @@ namespace FWF.RoadBack
         private Coroutine warningTimer;
         private Label presetLabel;
         private readonly (RoadBackGraphicsSettings.Option option, Toggle toggle, bool inverted)[] graphicsToggles =
-            new (RoadBackGraphicsSettings.Option, Toggle, bool)[6];
+            new (RoadBackGraphicsSettings.Option, Toggle, bool)[5];
         private bool captureOrEndingActive;
 
         private float voiceTimer;
@@ -245,8 +245,8 @@ namespace FWF.RoadBack
             BindGraphicsToggle(1, "gfx-lamp-shadows", RoadBackGraphicsSettings.Option.LocalShadows, false);
             BindGraphicsToggle(2, "gfx-grass", RoadBackGraphicsSettings.Option.Grass, false);
             BindGraphicsToggle(3, "gfx-rain", RoadBackGraphicsSettings.Option.Rain, false);
-            BindGraphicsToggle(4, "gfx-low-res", RoadBackGraphicsSettings.Option.FullRenderScale, true);
-            BindGraphicsToggle(5, "gfx-near-plants", RoadBackGraphicsSettings.Option.FullVegetationDistance, true);
+            Click("upscaling", () => { graphicsSettings.CycleUpscaling(); SyncGraphicsControls(); });
+            BindGraphicsToggle(4, "gfx-near-plants", RoadBackGraphicsSettings.Option.FullVegetationDistance, true);
             SyncGraphicsControls();
         }
 
@@ -282,6 +282,7 @@ namespace FWF.RoadBack
             foreach (var (option, toggle, inverted) in graphicsToggles)
                 toggle?.SetValueWithoutNotify(graphicsSettings.IsEnabled(option) != inverted);
             var current = graphicsSettings.CurrentPreset;
+            root.Q<Button>("upscaling").text = graphicsSettings.UpscalingLabel;
             // The highlighted button names the preset; the label only has to say when none applies.
             presetLabel.text = current == RoadBackGraphicsSettings.Preset.Custom ? "Custom" : "Preset";
             root.Q("preset-low").EnableInClassList("selected", current == RoadBackGraphicsSettings.Preset.Low);
