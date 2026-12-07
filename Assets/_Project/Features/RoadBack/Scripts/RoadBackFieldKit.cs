@@ -88,7 +88,7 @@ namespace FWF.RoadBack
                 if (State != null && State.ChaseActive) return true;
                 if (stalker == null && !stalkerSearched)
                 {
-                    stalker = FindAnyObjectByType<StalkerController>();
+                    stalker = StalkerController.FindMain();
                     stalkerSearched = true;
                 }
                 if (stalker == null) return false;
@@ -147,7 +147,7 @@ namespace FWF.RoadBack
         {
             motor = GetComponent<CharacterController>();
             driver = GetComponent<RoadBackPlayerController>();
-            stalker = FindAnyObjectByType<StalkerController>();
+            stalker = StalkerController.FindMain();
             stalkerSearched = true;
 
             var shelfInteraction = FindObjectsByType<RoadBackYardInteraction>(FindObjectsInactive.Include);
