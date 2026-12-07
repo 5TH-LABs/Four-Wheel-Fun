@@ -37,6 +37,7 @@ namespace FWF.RoadBack.EditorTools
             int c4Removed = FixC4_ClearRoadVegetation(roadMask, gw, gh);
             int c7Fixed = FixC7_CrashSiteProps();
             int c10Fixed = FixC10_GroundTreesAndBoulders(roadMask, gw, gh);
+            int c10bFixed = FixC10b_BridgeBouldersAndUTurnRocks();
             int lFixed = FixL2L3L4_Polish();
             int m2Wired = FixM2_WireHorrorLighting();
 
@@ -44,7 +45,7 @@ namespace FWF.RoadBack.EditorTools
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
 
-            Debug.Log($"[RoadBack Phase2] Complete: C4_vegCleared={c4Removed}, C7_crashFixed={c7Fixed}, C10_grounded={c10Fixed}, L2L3L4_polished={lFixed}, M2_horrorLights={m2Wired}");
+            Debug.Log($"[RoadBack Phase2] Complete: C4_vegCleared={c4Removed}, C7_crashFixed={c7Fixed}, C10_grounded={c10Fixed + c10bFixed}, L2L3L4_polished={lFixed}, M2_horrorLights={m2Wired}");
         }
 
         private static bool EnsureSceneOpen(out Scene scene)
@@ -556,6 +557,130 @@ namespace FWF.RoadBack.EditorTools
 
             Debug.Log($"[RoadBack Phase2][C10] Grounded/relocated {groundedCount} trees & boulders.");
             return groundedCount;
+        }
+
+        // =========================================================================
+        // C10b: Fix Floating Ravine/Bridge Boulders & Overlapping First U-Turn Rock
+        // =========================================================================
+        private static int FixC10b_BridgeBouldersAndUTurnRocks()
+        {
+            int count = 0;
+            var terrain = Terrain.activeTerrain ?? UnityEngine.Object.FindAnyObjectByType<Terrain>();
+            if (terrain == null) return 0;
+            Vector3 tOrig = terrain.GetPosition();
+
+            float GroundY(float x, float z) => terrain.SampleHeight(new Vector3(x, 0f, z)) + tOrig.y;
+
+            // 1. First U-turn: remove giant road-clipping / overlapping FallenTreeFlankBoulder_5 (TreeFunnelWestExt keeps flank sealed)
+            //    and neatly scale/bury FallenTreeFlankBoulder_4 + ground HeroRock_rock_moss_set_02_34 cleanly off asphalt.
+            var flank5 = GameObject.Find("FallenTreeFlankBoulder_5");
+            if (flank5 != null && flank5.activeSelf)
+            {
+                flank5.SetActive(false);
+                EditorUtility.SetDirty(flank5);
+                count++;
+            }
+
+            var flank4 = GameObject.Find("FallenTreeFlankBoulder_4");
+            if (flank4 != null)
+            {
+                flank4.transform.localScale = new Vector3(1.55f, 1.45f, 1.55f);
+                Vector3 fp = new Vector3(41.1f, GroundY(41.1f, 43.2f) - 0.55f, 43.2f);
+                flank4.transform.position = fp;
+                EditorUtility.SetDirty(flank4.transform);
+                count++;
+            }
+
+            var uturnRock = GameObject.Find("HeroRock_rock_moss_set_02_34");
+            if (uturnRock != null)
+            {
+                foreach (Transform child in uturnRock.transform)
+                {
+                    if (child.name == "rock_moss_set_02_rock11")
+                    {
+                        var r = child.GetComponent<Renderer>();
+                        Vector3 cp = child.position;
+                        // Nudge cleanly off the U-turn asphalt shoulder onto the grass berm and embed firmly
+                        if (cp.x < 37.6f) cp.x = 37.8f;
+                        child.position = cp;
+                        if (r != null)
+                        {
+                            float minG = Mathf.Min(
+                                GroundY(r.bounds.min.x, r.bounds.min.z),
+                                Mathf.Min(GroundY(r.bounds.max.x, r.bounds.min.z),
+                                Mathf.Min(GroundY(r.bounds.min.x, r.bounds.max.z),
+                                          GroundY(r.bounds.max.x, r.bounds.max.z))));
+                            float drop = r.bounds.min.y - (minG - 0.35f);
+                            if (drop > 0.02f) child.position = new Vector3(cp.x, cp.y - drop, cp.z);
+                        }
+                        EditorUtility.SetDirty(child);
+                        count++;
+                    }
+                }
+            }
+
+            // 2. Ground ALL floating ravine & bridge boulders (RavineCliffW/E, Woodland Art rock07, Single bridge cover stone, TrailBoulder1, FarBankCoverRock)
+            var processed = new HashSet<Transform>();
+            foreach (var mr in UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude))
+            {
+                if (mr == null || !mr.enabled) continue;
+                Vector3 c = mr.bounds.center;
+                if (c.x < 72f || c.x > 106f || c.z < 44f || c.z > 88f) continue;
+
+                string n = mr.name;
+                string pn = mr.transform.parent != null ? mr.transform.parent.name : string.Empty;
+                string gpn = (mr.transform.parent != null && mr.transform.parent.parent != null)
+                    ? mr.transform.parent.parent.name : string.Empty;
+
+                bool isRavineBoulder =
+                    n.StartsWith("RavineCliff", StringComparison.OrdinalIgnoreCase) ||
+                    pn.StartsWith("RavineCliff", StringComparison.OrdinalIgnoreCase) ||
+                    n == "Single bridge cover stone" ||
+                    pn.StartsWith("TrailBoulder", StringComparison.OrdinalIgnoreCase) ||
+                    pn == "FarBankCoverRock" ||
+                    (pn == "rock_moss_set_02_rock07" && gpn == "Woodland Art");
+
+                if (!isRavineBoulder) continue;
+
+                // Move the individual rock transform (or parent rock wrapper if Mesh is a child of rock_moss_set_02_rock07)
+                Transform moveTarget = (n == "Mesh" && mr.transform.parent != null) ? mr.transform.parent : mr.transform;
+                if (!processed.Add(moveTarget)) continue;
+
+                Bounds b = mr.bounds;
+                float minCornerG = Mathf.Min(
+                    GroundY(b.min.x, b.min.z),
+                    Mathf.Min(GroundY(b.max.x, b.min.z),
+                    Mathf.Min(GroundY(b.min.x, b.max.z),
+                              GroundY(b.max.x, b.max.z))));
+                float centerG = GroundY(b.center.x, b.center.z);
+
+                // If overhanging the ravine water drop-off (water surface is Y=0.95), plunge base into the water/mudbank
+                // so zero flat underside floats in mid-air from bridge or lookout sightlines!
+                float targetMinY = minCornerG < 1.35f
+                    ? Mathf.Min(0.65f, minCornerG - 0.15f)
+                    : Mathf.Min(minCornerG, centerG) - 0.30f;
+
+                // Keep Single bridge cover stone & FarBankCoverRock tall enough to still serve as stealth cover (~1.0m above pad)
+                if (n == "Single bridge cover stone" || pn == "FarBankCoverRock")
+                {
+                    targetMinY = Mathf.Min(minCornerG, centerG) - 0.25f;
+                }
+
+                float dropNeeded = b.min.y - targetMinY;
+                if (dropNeeded > 0.04f)
+                {
+                    // Cap excessive sinking for huge cliff faces so their tops stay visible along the bank
+                    float maxDrop = Mathf.Max(0.4f, b.size.y * 0.72f);
+                    float actualDrop = Mathf.Min(dropNeeded, maxDrop);
+                    Vector3 mp = moveTarget.position;
+                    moveTarget.position = new Vector3(mp.x, mp.y - actualDrop, mp.z);
+                    EditorUtility.SetDirty(moveTarget);
+                    count++;
+                }
+            }
+
+            Debug.Log($"[RoadBack Phase2][C10b] Fixed U-turn overlapping boulders and grounded {count} ravine/bridge rocks.");
+            return count;
         }
 
         // =========================================================================
