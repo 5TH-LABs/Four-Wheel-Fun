@@ -13,7 +13,10 @@
                     <ui:Label name="cable-badge" class="badge" />
                 </ui:VisualElement>
             </ui:VisualElement>
-            <ui:Label name="rain-badge" class="badge rain" />
+            <ui:VisualElement class="top-right">
+                <ui:Label name="rain-badge" class="badge" />
+                <ui:Label name="fps" class="badge fps" />
+            </ui:VisualElement>
             <ui:VisualElement name="crosshair" class="crosshair" />
             <ui:VisualElement class="center-band toast-band" picking-mode="Ignore">
                 <ui:Label name="toast" class="pill" />
@@ -27,19 +30,17 @@
                     <ui:Label text="STAMINA" class="eyebrow" />
                     <ui:VisualElement class="bar"><ui:VisualElement name="stamina-fill" class="bar-fill" /></ui:VisualElement>
                 </ui:VisualElement>
-                <ui:Label text="J: Journal  |  Esc: Pause" class="hint" />
+                <ui:Label text="Tab: Field kit  |  J: Journal  |  Esc: Pause" class="hint" />
             </ui:VisualElement>
             <ui:VisualElement class="center-band caption-band" picking-mode="Ignore">
                 <ui:VisualElement name="captions" class="captions" />
             </ui:VisualElement>
             <ui:VisualElement name="sketch" class="card sketch">
-                <ui:Label text="PATROL SKETCH" class="eyebrow" />
-                <ui:VisualElement class="row">
-                    <ui:Label name="sketch-a" text="A: Beam" class="landmark" />
-                    <ui:Label text="B: Shed" class="landmark" />
-                    <ui:Label text="C: Fence" class="landmark" />
-                </ui:VisualElement>
+                <ui:Label text="RAVINE PATROL SKETCH" class="eyebrow" />
+                <ui:VisualElement name="sketch-map" class="sketch-map" />
+                <ui:Label text="Pins: A under the bridge beam, B shed, C fence. Green square: lookout." class="hint" />
                 <ui:Label name="sketch-text" class="body" />
+                <ui:Label name="sketch-pause" text="Red mark: he stops and checks under the bridge (A)." class="hint warn" />
                 <ui:VisualElement name="sketch-bar" class="bar"><ui:VisualElement name="sketch-fill" class="bar-fill" /></ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement class="center-band voice-band" picking-mode="Ignore">
@@ -111,7 +112,9 @@
         <ui:VisualElement name="safety" class="screen solid">
             <ui:VisualElement class="panel wide">
                 <ui:Label text="BEFORE YOU PLAY" class="heading" />
-                <ui:Label text="This game has darkness, sudden sounds and a moment where the view shakes and goes dark. You can turn camera shake off in Settings with Reduce effects. Captions are on by default." class="body" />
+                <ui:Label text="The Road Back has dark storm scenes, sudden sounds, first-person camera motion and a moment where the view shakes and goes dark. Emergency lamps flicker slowly (under 3 flashes a second, never full-screen)." class="body" />
+                <ui:Label text="Reduce effects turns off lamp flicker, pulsing, head-bob and screen shake. You can change it any time in Settings. Captions are on by default." class="body" />
+                <ui:Toggle name="safety-effects" label="Reduce effects" class="toggle" />
                 <ui:Button name="safety-ok" text="Continue" class="button primary" />
             </ui:VisualElement>
         </ui:VisualElement>
@@ -121,6 +124,7 @@
             <ui:VisualElement class="title-column">
                 <ui:Label text="LAST SIGNAL" class="eyebrow" />
                 <ui:Label text="THE ROAD BACK" class="game-title" />
+                <ui:Label text="5TH-LABs  ·  survival horror short" class="hint subtitle" />
                 <ui:Button name="play" text="Play" class="button primary" />
                 <ui:Button name="title-controls" text="Controls" class="button" />
                 <ui:Button name="title-settings" text="Settings" class="button" />
@@ -145,24 +149,46 @@
         <ui:VisualElement name="controls" class="screen dim">
             <ui:VisualElement class="panel">
                 <ui:Label text="CONTROLS" class="heading" />
-                <ui:Label text="WASD  Move&#10;Mouse  Look&#10;Shift  Sprint&#10;C / Ctrl  Crouch&#10;Space  Hop a low log&#10;E  Use / read / transmit&#10;Q (hold)  Sketch at the lookout&#10;J  Journal&#10;Esc  Pause / close" class="body" />
+                <ui:Label text="WASD  Move&#10;Mouse  Look&#10;Shift  Sprint&#10;C / Ctrl  Crouch&#10;Space  Hop a low log&#10;E  Use / read / transmit&#10;Q (hold)  Sketch at the lookout&#10;Tab  Field kit (torch, handset)&#10;Click  Use the held tool&#10;J  Journal&#10;Esc  Pause / close" class="body" />
                 <ui:Button name="controls-back" text="Back" class="button" />
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="settings" class="screen dim">
-            <ui:VisualElement class="panel">
+            <ui:VisualElement class="panel wide">
                 <ui:Label text="SETTINGS" class="heading" />
-                <ui:Slider name="volume" label="Volume" low-value="0" high-value="1" class="slider" />
-                <ui:Slider name="sensitivity" label="Mouse sensitivity" low-value="0.04" high-value="0.5" class="slider" />
-                <ui:Toggle name="captions-toggle" label="Captions" class="toggle" />
-                <ui:Toggle name="effects-toggle" label="Reduce effects" class="toggle" />
+                <ui:VisualElement class="row top">
+                    <ui:VisualElement class="column">
+                        <ui:Label text="GAME" class="eyebrow" />
+                        <ui:Slider name="volume" label="Volume" low-value="0" high-value="1" class="slider" />
+                        <ui:Slider name="sensitivity" label="Mouse sensitivity" low-value="0.04" high-value="0.5" class="slider" />
+                        <ui:Slider name="fov" label="Field of view" low-value="60" high-value="90" show-input-field="true" class="slider" />
+                        <ui:Toggle name="captions-toggle" label="Captions" class="toggle" />
+                        <ui:Toggle name="effects-toggle" label="Reduce effects" class="toggle" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="column">
+                        <ui:Label name="preset-label" text="PRESET" class="eyebrow" />
+                        <ui:VisualElement class="row">
+                            <ui:Button name="preset-low" text="Low" class="button small" />
+                            <ui:Button name="preset-medium" text="Medium" class="button small" />
+                            <ui:Button name="preset-high" text="High" class="button small" />
+                        </ui:VisualElement>
+                        <ui:Toggle name="gfx-sun-shadows" label="Sun shadows" class="toggle" />
+                        <ui:Toggle name="gfx-lamp-shadows" label="Lamp shadows" class="toggle" />
+                        <ui:Toggle name="gfx-grass" label="Grass" class="toggle" />
+                        <ui:Toggle name="gfx-rain" label="Rain effects" class="toggle" />
+                        <ui:Toggle name="gfx-low-res" label="Lower resolution" class="toggle" />
+                        <ui:Toggle name="gfx-near-plants" label="Shorter plant distance" class="toggle" />
+                        <ui:Toggle name="fps-toggle" label="Show FPS" class="toggle" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:Label text="Low suits browsers and older laptops. Rain effects only change the look; heavy rain still hides your footsteps." class="hint" />
                 <ui:Button name="settings-back" text="Back" class="button" />
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="credits" class="screen dim">
             <ui:VisualElement class="panel">
                 <ui:Label text="CREDITS" class="heading" />
-                <ui:Label text="Tharindu, Thumidu, Raheema, Bavindu&#10;&#10;Official GAMORA asset pack&#10;Poly Haven (CC0)&#10;Unity Asset Store packs, listed in docs/ASSETS.md&#10;Made with AI assistance, disclosed in our document" class="body" />
+                <ui:Label text="5TH-LABs for the GAMORA Game Buildathon&#10;Tharindu, Thumidu, Raheema, Bavindu&#10;Built with Unity 6 (URP)&#10;&#10;Official GAMORA asset pack&#10;Poly Haven (CC0)&#10;Unity Asset Store packs, listed in docs/ASSETS.md&#10;Made with AI assistance, disclosed in our document" class="body" />
                 <ui:Button name="credits-back" text="Back" class="button" />
             </ui:VisualElement>
         </ui:VisualElement>

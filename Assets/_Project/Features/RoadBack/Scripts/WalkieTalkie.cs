@@ -3,16 +3,21 @@ using UnityEngine;
 
 namespace FWF.RoadBack
 {
-    /// <summary>Plays the voice lines one at a time when the story moves on.</summary>
+    /// <summary>
+    /// Plays the tower and beacon voice lines one at a time, once the player carries the field-kit handset.
+    /// Earlier calls (pickup, fuse, cable, latch) are RoadBackFieldKit's.
+    /// </summary>
     public class WalkieTalkie : MonoBehaviour
     {
         private readonly Queue<(string speaker, string text)> queue = new Queue<(string, string)>();
         private RoadBackHUD hud;
+        private RoadBackFieldKit kit;
         private float nextLineTime;
 
         private void Start()
         {
             hud = FindAnyObjectByType<RoadBackHUD>();
+            kit = FindAnyObjectByType<RoadBackFieldKit>();
             if (RoadBackState.Instance != null) RoadBackState.Instance.StateChanged += OnStateChanged;
         }
 
@@ -23,7 +28,7 @@ namespace FWF.RoadBack
 
         private void OnStateChanged(string key)
         {
-            if (!RoadBackState.Instance.HasWalkie) return;
+            if (kit != null && !kit.HasHandset) return;
             var lines = VoiceLines.For(key, RoadBackState.LoopCount);
             if (lines == null) return;
             foreach (var line in lines) queue.Enqueue((VoiceLines.Speaker(key, RoadBackState.LoopCount), line));

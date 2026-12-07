@@ -13,13 +13,18 @@ namespace FWF.RoadBack
     /// </summary>
     public class RoadBackHUD : MonoBehaviour
     {
-        /// <summary>Set after Play (so Restart goes straight to the game) and by tests.</summary>
-        public static bool SkipFrontEnd { get; set; }
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => SkipFrontEnd = false;
+        /// <summary>
+        /// True skips the safety notice and title on the next scene load (Restart and tests).
+        /// Same flag as RoadBackState.SkipStartFlowOnNextLoad, which owns the start flow.
+        /// </summary>
+        public static bool SkipFrontEnd
+        {
+            get => RoadBackState.SkipStartFlowOnNextLoad;
+            set => RoadBackState.SkipStartFlowOnNextLoad = value;
+        }
 
         private RoadBackPlayerController player;
+        private RoadBackGraphicsSettings graphicsSettings;
         private RainCycleController rain;
         private StalkerController stalker;
         private StalkerController[] allStalkers;
@@ -27,7 +32,7 @@ namespace FWF.RoadBack
         private VisualElement root;
         private VisualElement hud, note, radio, journal, pause, safety, title, controls, settings, credits, fade, ending;
         private VisualElement crosshair, stamina, staminaFill, sketch, sketchBar, sketchFill, captions, needle;
-        private Label objective, fuseBadge, cableBadge, rainBadge, toast, prompt, posture, sketchA, sketchText, debug,
+        private Label objective, fuseBadge, cableBadge, rainBadge, toast, prompt, posture, sketchText, debug,
             noteTitle, noteLeft, noteRight, lamp, radioCaption, radioStatus, fadeText, endingTitle, endingBody;
         private readonly Label[] captionLabels = new Label[4];
         private readonly Button[] channelButtons = new Button[3];
@@ -41,11 +46,29 @@ namespace FWF.RoadBack
         private RadioDeskInteractable activeRadioDesk;
         private VisualElement subScreen; // controls, settings or credits
 
+        // Patrol mini-map: 5 patrol legs, each fades when it hasn't been watched for a while.
         private float sketchVisibleTimer;
         private float sketchFillProgress;
         private string sketchArrowLabel = "No leg observed yet";
         private bool sketchHasPauseDot;
-        private bool sketchGreyedOut;
+        private bool sketchOffPatrol;
+        private bool sketchSightLost;
+        private readonly float[] legFreshness = new float[5];
+        private int lastObservedLegIndex = -1;
+        private float pauseMarkerFreshness;
+        private const float ObservationFadeSeconds = 12f;
+        private VisualElement sketchMap;
+        private Label sketchPause;
+
+        // FPS readout, refreshed 4 times a second.
+        private Label fpsBadge;
+        private float fpsAccumTime;
+        private int fpsAccumFrames;
+        private Toggle safetyEffects;
+        private Label presetLabel;
+        private readonly (RoadBackGraphicsSettings.Option option, Toggle toggle, bool inverted)[] graphicsToggles =
+            new (RoadBackGraphicsSettings.Option, Toggle, bool)[6];
+        private bool captureOrEndingActive;
 
         private float voiceTimer;
         private VisualElement voice, comic, comicImage;
@@ -55,8 +78,12 @@ namespace FWF.RoadBack
         private string toastText;
         private float toastTimer;
 
-        public bool FrontEndOpen { get; private set; }
+        /// <summary>Safety notice, title or comic is showing (RoadBackState's start flow).</summary>
+        public bool FrontEndOpen => RoadBackState.Instance != null && RoadBackState.Instance.IsInStartFlow;
         public VisualElement Root => root;
+        public bool IsNoteOpen => noteOpen;
+        public bool IsRadioOpen => radioOpen;
+        internal RoadBackGraphicsSettings GraphicsOptions => graphicsSettings;
 
         private void Awake()
         {
@@ -84,12 +111,16 @@ namespace FWF.RoadBack
             objective = root.Q<Label>("objective-text"); fuseBadge = root.Q<Label>("fuse-badge");
             cableBadge = root.Q<Label>("cable-badge"); rainBadge = root.Q<Label>("rain-badge");
             toast = root.Q<Label>("toast"); prompt = root.Q<Label>("prompt"); posture = root.Q<Label>("posture");
-            sketchA = root.Q<Label>("sketch-a"); sketchText = root.Q<Label>("sketch-text"); debug = root.Q<Label>("debug");
+            sketchText = root.Q<Label>("sketch-text"); debug = root.Q<Label>("debug");
             noteTitle = root.Q<Label>("note-title"); noteLeft = root.Q<Label>("note-left");
             noteRight = root.Q<Label>("note-right"); lamp = root.Q<Label>("lamp");
             radioCaption = root.Q<Label>("radio-caption"); radioStatus = root.Q<Label>("radio-status");
             fadeText = root.Q<Label>("fade-text"); endingTitle = root.Q<Label>("ending-title");
             endingBody = root.Q<Label>("ending-body");
+            fpsBadge = root.Q<Label>("fps"); safetyEffects = root.Q<Toggle>("safety-effects");
+            presetLabel = root.Q<Label>("preset-label"); sketchPause = root.Q<Label>("sketch-pause");
+            sketchMap = root.Q("sketch-map");
+            sketchMap.generateVisualContent += DrawPatrolMap;
 
             for (int i = 0; i < captionLabels.Length; i++)
             {
@@ -114,7 +145,7 @@ namespace FWF.RoadBack
             Click("pause-settings", () => OpenSub(settings));
             Click("restart", () => RoadBackState.Instance?.RestartRun());
             Click("to-title", BackToTitle);
-            Click("safety-ok", () => { Show(safety, false); Show(title, true); Focus("play"); });
+            Click("safety-ok", AcceptSafety);
             Click("play", PlayPressed);
             Click("comic-next", () => ShowComicPage(comicPage + 1));
             Click("comic-skip", StartGame);
@@ -128,7 +159,7 @@ namespace FWF.RoadBack
             Click("ending-again", WakeUp);
             Show(root.Q("quit"), Application.platform != RuntimePlatform.WebGLPlayer);
 
-            foreach (var screen in new[] { note, radio, journal, pause, safety, title, controls, settings, credits, fade, ending, sketch, debug, comic, voice })
+            foreach (var screen in new[] { note, radio, journal, pause, safety, title, controls, settings, credits, fade, ending, sketch, debug, comic, voice, fpsBadge })
                 Show(screen, false);
         }
 
@@ -138,6 +169,7 @@ namespace FWF.RoadBack
             rain = FindAnyObjectByType<RainCycleController>();
             stalker = StalkerController.FindMain();
             allStalkers = FindObjectsByType<StalkerController>();
+            graphicsSettings = new RoadBackGraphicsSettings(gameObject.scene);
 
             var state = RoadBackState.Instance;
             if (state != null)
@@ -149,13 +181,16 @@ namespace FWF.RoadBack
             RoadBackSettings.Apply(state);
             BindSettings(state);
 
-            if (!SkipFrontEnd)
+            // RoadBackState decides whether this load starts on the safety notice, the title, or in the game.
+            if (state != null && state.IsShowingSafetyNotice)
             {
-                FrontEndOpen = true;
-                Time.timeScale = 0f;
-                state?.SetModalPanelOpen(true);
+                safetyEffects.SetValueWithoutNotify(state.ReduceCameraMotion);
                 Show(safety, true);
                 Focus("safety-ok");
+            }
+            else if (state != null && state.IsOnTitleScreen)
+            {
+                ShowTitle();
             }
         }
 
@@ -163,16 +198,66 @@ namespace FWF.RoadBack
         {
             var volume = root.Q<Slider>("volume");
             var sensitivity = root.Q<Slider>("sensitivity");
+            var fov = root.Q<Slider>("fov");
             var captionsToggle = root.Q<Toggle>("captions-toggle");
             var effects = root.Q<Toggle>("effects-toggle");
-            volume.SetValueWithoutNotify(RoadBackSettings.Volume);
+            var showFps = root.Q<Toggle>("fps-toggle");
+            volume.SetValueWithoutNotify(graphicsSettings.MasterVolume);
             sensitivity.SetValueWithoutNotify(RoadBackSettings.Sensitivity);
             captionsToggle.SetValueWithoutNotify(RoadBackSettings.Captions);
-            effects.SetValueWithoutNotify(RoadBackSettings.ReduceEffects);
-            volume.RegisterValueChangedCallback(e => RoadBackSettings.Volume = e.newValue);
+            if (state != null)
+            {
+                effects.SetValueWithoutNotify(state.ReduceCameraMotion);
+                fov.SetValueWithoutNotify(state.FieldOfView);
+            }
+            showFps.SetValueWithoutNotify(graphicsSettings.ShowFpsCounter);
+            volume.RegisterValueChangedCallback(e => graphicsSettings.SetMasterVolume(e.newValue));
             sensitivity.RegisterValueChangedCallback(e => { RoadBackSettings.Sensitivity = e.newValue; RoadBackSettings.Apply(state); });
             captionsToggle.RegisterValueChangedCallback(e => { RoadBackSettings.Captions = e.newValue; RoadBackSettings.Apply(state); });
-            effects.RegisterValueChangedCallback(e => { RoadBackSettings.ReduceEffects = e.newValue; RoadBackSettings.Apply(state); });
+            effects.RegisterValueChangedCallback(e => { if (state != null) state.ReduceCameraMotion = e.newValue; });
+            fov.RegisterValueChangedCallback(e => { if (state != null) state.FieldOfView = e.newValue; });
+            showFps.RegisterValueChangedCallback(e => graphicsSettings.SetShowFpsCounter(e.newValue));
+
+            // Graphics presets and options (logic lives in RoadBackGraphicsSettings).
+            Click("preset-low", () => ApplyPreset(RoadBackGraphicsSettings.Preset.Low));
+            Click("preset-medium", () => ApplyPreset(RoadBackGraphicsSettings.Preset.Medium));
+            Click("preset-high", () => ApplyPreset(RoadBackGraphicsSettings.Preset.High));
+            BindGraphicsToggle(0, "gfx-sun-shadows", RoadBackGraphicsSettings.Option.DirectionalShadows, false);
+            BindGraphicsToggle(1, "gfx-lamp-shadows", RoadBackGraphicsSettings.Option.LocalShadows, false);
+            BindGraphicsToggle(2, "gfx-grass", RoadBackGraphicsSettings.Option.Grass, false);
+            BindGraphicsToggle(3, "gfx-rain", RoadBackGraphicsSettings.Option.Rain, false);
+            BindGraphicsToggle(4, "gfx-low-res", RoadBackGraphicsSettings.Option.FullRenderScale, true);
+            BindGraphicsToggle(5, "gfx-near-plants", RoadBackGraphicsSettings.Option.FullVegetationDistance, true);
+            SyncGraphicsControls();
+        }
+
+        // "inverted" toggles read as "Reduced ..." so ticking them turns the option off.
+        private void BindGraphicsToggle(int index, string name, RoadBackGraphicsSettings.Option option, bool inverted)
+        {
+            var toggle = root.Q<Toggle>(name);
+            graphicsToggles[index] = (option, toggle, inverted);
+            toggle.RegisterValueChangedCallback(e =>
+            {
+                graphicsSettings.SetEnabled(option, e.newValue != inverted);
+                SyncGraphicsControls();
+            });
+        }
+
+        private void ApplyPreset(RoadBackGraphicsSettings.Preset preset)
+        {
+            graphicsSettings.ApplyPreset(preset);
+            SyncGraphicsControls();
+        }
+
+        private void SyncGraphicsControls()
+        {
+            foreach (var (option, toggle, inverted) in graphicsToggles)
+                toggle?.SetValueWithoutNotify(graphicsSettings.IsEnabled(option) != inverted);
+            var current = graphicsSettings.CurrentPreset;
+            presetLabel.text = "PRESET: " + current.ToString().ToUpperInvariant();
+            root.Q("preset-low").EnableInClassList("selected", current == RoadBackGraphicsSettings.Preset.Low);
+            root.Q("preset-medium").EnableInClassList("selected", current == RoadBackGraphicsSettings.Preset.Medium);
+            root.Q("preset-high").EnableInClassList("selected", current == RoadBackGraphicsSettings.Preset.High);
         }
 
         private void OnDestroy()
@@ -184,17 +269,29 @@ namespace FWF.RoadBack
                 state.EndingTriggered -= HandleEnding;
                 state.Died -= HandleDeath;
             }
+            graphicsSettings?.Dispose();
+        }
+
+        private void AcceptSafety()
+        {
+            RoadBackState.Instance?.AcceptSafetyNotice(safetyEffects.value);
+            root.Q<Toggle>("effects-toggle").SetValueWithoutNotify(safetyEffects.value);
+            Show(safety, false);
+            ShowTitle();
+        }
+
+        private void ShowTitle()
+        {
+            Show(title, true);
+            Focus("play");
         }
 
         public void StartGame()
         {
-            SkipFrontEnd = true;
-            FrontEndOpen = false;
             Show(safety, false);
             Show(title, false);
             Show(comic, false);
-            Time.timeScale = 1f;
-            RoadBackState.Instance?.SetModalPanelOpen(false);
+            RoadBackState.Instance?.BeginPlayFromTitle();
         }
 
         // Comic panels: drop images named panel1..panel4 into UI/Resources/Comic to replace the placeholders.
@@ -227,7 +324,7 @@ namespace FWF.RoadBack
 
         public void ShowVoice(string speaker, string text, float duration)
         {
-            voiceSpeaker.text = speaker + "  (walkie-talkie)";
+            voiceSpeaker.text = speaker + "  (handset)";
             voiceText.text = text;
             voiceTimer = duration;
         }
@@ -259,9 +356,7 @@ namespace FWF.RoadBack
         private void BackToTitle()
         {
             RoadBackState.LoopCount = 0;
-            SkipFrontEnd = false;
-            Time.timeScale = 1f;
-            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+            RoadBackState.Instance?.ReturnToTitle();
         }
 
         private void OpenSub(VisualElement screen)
@@ -369,18 +464,42 @@ namespace FWF.RoadBack
 
         public void UpdatePatrolSketch(float fill, string arrowLabel, bool pauseDot, bool greyedOut, bool keepVisible)
         {
+            UpdatePatrolSketch(fill, arrowLabel, -1, pauseDot, false, greyedOut, keepVisible);
+        }
+
+        public void UpdatePatrolSketch(float fill, string arrowLabel, int observedLegIndex, bool pauseDot,
+            bool offPatrol, bool sightLost, bool keepVisible)
+        {
             sketchFillProgress = fill;
             if (!string.IsNullOrEmpty(arrowLabel)) sketchArrowLabel = arrowLabel;
-            sketchHasPauseDot = pauseDot;
-            sketchGreyedOut = greyedOut;
-            if (keepVisible) sketchVisibleTimer = 5.0f;
+            sketchOffPatrol = offPatrol;
+            sketchSightLost = sightLost;
+            if (observedLegIndex >= 0 && observedLegIndex < legFreshness.Length && !offPatrol && !sightLost)
+            {
+                legFreshness[observedLegIndex] = 1f;
+                lastObservedLegIndex = observedLegIndex;
+            }
+            if (pauseDot)
+            {
+                sketchHasPauseDot = true;
+                pauseMarkerFreshness = 1f;
+            }
+            if (keepVisible) sketchVisibleTimer = 6.5f;
         }
+
+        public float GetLegFreshness(int legIndex) =>
+            legIndex >= 0 && legIndex < legFreshness.Length ? legFreshness[legIndex] : 0f;
 
         private void Update()
         {
-            if (sketchVisibleTimer > 0f && (player == null || !player.IsHoldingObserve)) sketchVisibleTimer -= Time.deltaTime;
+            bool holdingObserve = player != null && player.IsHoldingObserve;
+            if (sketchVisibleTimer > 0f && !holdingObserve) sketchVisibleTimer -= Time.deltaTime;
+            if (!holdingObserve || sketchSightLost || sketchOffPatrol) FadePatrolLegs(Time.deltaTime / ObservationFadeSeconds);
             if (toastTimer > 0f) toastTimer -= Time.unscaledDeltaTime;
             if (voiceTimer > 0f) voiceTimer -= Time.deltaTime;
+            if (graphicsSettings != null && player != null)
+                graphicsSettings.TickDynamicBudgets(player.transform.position, Time.unscaledDeltaTime);
+            UpdateFps();
             HandleKeys();
             Refresh();
         }
@@ -401,7 +520,7 @@ namespace FWF.RoadBack
                 else if (kb.rightArrowKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame) activeRadioDesk.StepChannel(1);
                 else if (kb.eKey.wasPressedThisFrame) activeRadioDesk.TransmitCurrentChannel();
             }
-            else if (kb.jKey.wasPressedThisFrame || kb.tabKey.wasPressedThisFrame)
+            else if (kb.jKey.wasPressedThisFrame) // Tab belongs to the field kit
             {
                 if (journalOpen) CloseJournal();
                 else if (!state.IsPaused && !state.IsInModalPanel && !state.IsTransitioning && !state.EndingPlayed) OpenJournal();
@@ -459,15 +578,20 @@ namespace FWF.RoadBack
                 Badge(captionLabels[i], used, used ? state.Captions[i].Text : null);
             }
 
-            bool sketchOpen = (player != null && player.IsHoldingObserve) || sketchVisibleTimer > 0f;
+            bool sketchOpen = !state.ChaseActive && ((player != null && player.IsHoldingObserve) || sketchVisibleTimer > 0f);
             Show(sketch, sketchOpen);
             if (sketchOpen)
             {
-                sketchA.text = sketchHasPauseDot ? "A: Beam (pauses)" : "A: Beam";
-                sketchText.text = sketchGreyedOut ? "Off patrol, sketch paused." : "Observed: " + sketchArrowLabel;
+                sketch.EnableInClassList("muted", sketchOffPatrol);
+                sketchText.text = sketchOffPatrol ? "Stalker off patrol. Alert!"
+                    : sketchSightLost ? "Sight lost, the sketch is fading (" + sketchArrowLabel + ")"
+                    : "Observed: " + sketchArrowLabel;
+                Show(sketchPause, sketchHasPauseDot);
                 Show(sketchBar, player != null && player.IsHoldingObserve);
                 sketchFill.style.width = Length.Percent(Mathf.Clamp01(sketchFillProgress) * 100f);
+                sketchMap.MarkDirtyRepaint();
             }
+            Show(fpsBadge, graphicsSettings != null && graphicsSettings.ShowFpsCounter);
 
             Show(debug, state.ShowStalkerDebug);
             if (state.ShowStalkerDebug)
@@ -517,6 +641,7 @@ namespace FWF.RoadBack
 
         private void HandleCapture(string reason)
         {
+            if (captureOrEndingActive) return;
             CloseNotePanel();
             CloseRadioPanel();
             CloseJournal();
@@ -528,6 +653,7 @@ namespace FWF.RoadBack
             var state = RoadBackState.Instance;
             if (state == null) yield break;
 
+            captureOrEndingActive = true;
             state.SetTransitioning(true);
             fadeMessage = string.IsNullOrEmpty(reason) ? "Caught. Back to the last checkpoint." : reason;
             yield return Fade(0f, 1f, 0.35f);
@@ -544,6 +670,8 @@ namespace FWF.RoadBack
                 if (generator != null) generator.RearmAfterCapture();
             }
 
+            state.NotifyCheckpointRestored(); // the field kit restores its checkpoint snapshot
+
             foreach (var each in allStalkers)
                 if (each != null) each.ResetToSafeStart(state.ActiveCheckpoint == RoadBackCheckpoint.Generator);
 
@@ -551,6 +679,7 @@ namespace FWF.RoadBack
             yield return Fade(1f, 0f, 0.5f);
             fadeMessage = null;
             state.SetTransitioning(false);
+            captureOrEndingActive = false;
         }
 
         private void HandleEnding()
@@ -558,6 +687,7 @@ namespace FWF.RoadBack
             CloseNotePanel();
             CloseRadioPanel();
             CloseJournal();
+            captureOrEndingActive = true;
             StartCoroutine(EndingFadeRoutine());
         }
 
@@ -569,6 +699,8 @@ namespace FWF.RoadBack
             bool shake = view != null && (state == null || !state.ReduceCameraMotion);
             var rest = view != null ? view.localRotation : Quaternion.identity;
             fadeMessage = null;
+            // Give the player time to read the last call before the view goes.
+            yield return new WaitForSecondsRealtime(3.0f);
             for (float t = 0f; t < 3.5f; t += Time.unscaledDeltaTime)
             {
                 if (shake)
@@ -578,14 +710,122 @@ namespace FWF.RoadBack
             }
             endingTitle.text = "DISTRESS SIGNAL SENT";
             endingBody.text = RoadBackState.LoopCount == 0
-                ? "You step outside. The ground tilts. The voice on the walkie sounded so familiar...\n\nYou wake up beside your car."
-                : $"The signal is out there, for the {RoadBackState.LoopCount + 1} time. The voice was always yours.\n\nYou wake up beside your car.";
+                ? "You step outside. The ground tilts. The voice on the handset sounded so familiar...\n\nYou wake up beside your car."
+                : $"Signal number {RoadBackState.LoopCount + 1} is out there. The voice was always yours.\n\nYou wake up beside your car.";
             endingBody.text += $"\nClues discovered: {(state != null ? state.DiscoveredClues.Count : 0)}";
             root.Q<Button>("ending-again").text = "Wake up";
             showEndingOverlay = true;
             fadeAlpha = 0f;
             state?.UpdateCursorState();
             Focus("ending-again");
+        }
+
+        private void FadePatrolLegs(float decay)
+        {
+            for (int i = 0; i < legFreshness.Length; i++)
+                if (legFreshness[i] > 0.14f) legFreshness[i] = Mathf.Max(0.14f, legFreshness[i] - decay);
+            if (pauseMarkerFreshness > 0.25f) pauseMarkerFreshness = Mathf.Max(0.25f, pauseMarkerFreshness - decay * 0.6f);
+        }
+
+        private void UpdateFps()
+        {
+            float dt = Time.unscaledDeltaTime;
+            if (dt <= 0.0001f || dt >= 1f) return;
+            fpsAccumTime += dt;
+            fpsAccumFrames++;
+            if (fpsAccumTime < 0.25f) return;
+            float fps = fpsAccumFrames / fpsAccumTime;
+            fpsAccumTime = 0f;
+            fpsAccumFrames = 0;
+            if (graphicsSettings == null || !graphicsSettings.ShowFpsCounter) return;
+            fpsBadge.text = $"FPS {Mathf.RoundToInt(fps)}  ({1000f / Mathf.Max(1f, fps):0.0} ms)  {graphicsSettings.CurrentPreset}";
+            fpsBadge.EnableInClassList("fps-ok", fps >= 55f);
+            fpsBadge.EnableInClassList("fps-low", fps < 30f);
+        }
+
+        // World X 71..107 and Z 57..79 is the ravine seen from the lookout (north is up).
+        private static Vector2 WorldToPatrolMap(Rect map, Vector3 world) =>
+            new Vector2(map.x + Mathf.InverseLerp(71f, 107f, world.x) * map.width,
+                        map.yMax - Mathf.InverseLerp(57f, 79f, world.z) * map.height);
+
+        private static readonly Vector3[] DefaultPatrolPoints =
+        {
+            new Vector3(104, 4, 76), new Vector3(96, 4, 74), new Vector3(95, 3, 63),
+            new Vector3(97, 3.2f, 59), new Vector3(104, 4, 61)
+        };
+
+        // Top-down patrol sketch: ravine, bridge, shed, lookout, the 5 patrol legs and the pause at the beam.
+        private void DrawPatrolMap(MeshGenerationContext context)
+        {
+            var map = sketchMap.contentRect;
+            if (map.width < 4f) return;
+            var painter = context.painter2D;
+            bool muted = sketchOffPatrol;
+
+            void Box(Vector3 world, float half, Color color)
+            {
+                var c = WorldToPatrolMap(map, world);
+                painter.fillColor = color;
+                painter.BeginPath();
+                painter.MoveTo(new Vector2(c.x - half, c.y - half));
+                painter.LineTo(new Vector2(c.x + half, c.y - half));
+                painter.LineTo(new Vector2(c.x + half, c.y + half));
+                painter.LineTo(new Vector2(c.x - half, c.y + half));
+                painter.ClosePath();
+                painter.Fill();
+            }
+
+            void Line(Vector2 a, Vector2 b, float width, Color color)
+            {
+                painter.strokeColor = color;
+                painter.lineWidth = width;
+                painter.BeginPath();
+                painter.MoveTo(a);
+                painter.LineTo(b);
+                painter.Stroke();
+            }
+
+            // River ravine band and the timber bridge.
+            float riverLeft = WorldToPatrolMap(map, new Vector3(81f, 0f, 0f)).x;
+            float riverRight = WorldToPatrolMap(map, new Vector3(94f, 0f, 0f)).x;
+            painter.fillColor = new Color(0.24f, 0.38f, 0.44f, 0.45f);
+            painter.BeginPath();
+            painter.MoveTo(new Vector2(riverLeft, map.y));
+            painter.LineTo(new Vector2(riverRight, map.y));
+            painter.LineTo(new Vector2(riverRight, map.yMax));
+            painter.LineTo(new Vector2(riverLeft, map.yMax));
+            painter.ClosePath();
+            painter.Fill();
+            Line(WorldToPatrolMap(map, new Vector3(79f, 0f, 68f)), WorldToPatrolMap(map, new Vector3(96f, 0f, 68f)), 6f,
+                new Color(0.35f, 0.25f, 0.16f, 0.85f));
+            Box(new Vector3(102f, 0f, 70.5f), 9f, new Color(0.28f, 0.30f, 0.28f, 0.8f)); // cable shed
+            Box(new Vector3(73.5f, 0f, 68f), 7f, new Color(0.18f, 0.44f, 0.34f, 0.92f)); // lookout
+
+            var points = stalker != null && stalker.BridgePatrolPoints != null && stalker.BridgePatrolPoints.Length >= 5
+                ? stalker.BridgePatrolPoints : DefaultPatrolPoints;
+            for (int leg = 0; leg < 5; leg++)
+            {
+                var from = WorldToPatrolMap(map, points[(leg + 4) % 5]);
+                var to = WorldToPatrolMap(map, points[leg]);
+                Line(from, to, 1.5f, new Color(0.22f, 0.25f, 0.22f, 0.3f));
+                float fresh = legFreshness[leg];
+                if (fresh <= 0.02f) continue;
+                var ink = muted ? new Color(0.6f, 0.6f, 0.6f, fresh * 0.65f) : new Color(0.10f, 0.38f, 0.25f, Mathf.Clamp01(fresh));
+                Line(from, to, leg == lastObservedLegIndex ? 3.2f : 2.4f, ink);
+                var dir = (to - from).normalized;
+                var side = new Vector2(-dir.y, dir.x);
+                var tip = Vector2.Lerp(from, to, 0.78f);
+                Line(tip, tip - dir * 6f + side * 4f, 2f, ink);
+                Line(tip, tip - dir * 6f - side * 4f, 2f, ink);
+            }
+
+            // Landmark pins: C fence, B shed, A under the bridge beam.
+            var pin = new Color(0.18f, 0.26f, 0.24f, 0.95f);
+            Box(points[0], 6f, pin);
+            Box(points[1], 6f, pin);
+            Box(points[2], 6f, pin);
+            if (sketchHasPauseDot)
+                Box(points[2], 10f, new Color(0.95f, 0.28f, 0.14f, pauseMarkerFreshness * 0.55f));
         }
 
         private void Click(string name, Action action) => root.Q<Button>(name).clicked += action;

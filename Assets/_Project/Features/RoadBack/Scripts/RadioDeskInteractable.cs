@@ -41,7 +41,7 @@ namespace FWF.RoadBack
                 if (state == null) return "Operate Emergency Radio";
                 if (!state.GeneratorRunning) return "Emergency Radio (no power — start generator)";
                 if (!state.RadioRoomLatched) return "Emergency Radio (latch the west door first)";
-                if (state.SosAcknowledged) return "Emergency Radio (SOS confirmed — head to Checkpoint 3)";
+                if (state.SosAcknowledged) return "Emergency Radio (SOS confirmed: climb the relay tower)";
                 return "Tune Emergency Radio";
             }
         }
@@ -68,7 +68,7 @@ namespace FWF.RoadBack
 
             if (state.SosAcknowledged)
             {
-                if (hud != null) hud.ShowToast("Rescue crew already confirmed Checkpoint 3. Follow the lit east exit.");
+                if (hud != null) hud.ShowToast("Rescue is listening. Take the lit east exit and climb the relay tower.");
                 return;
             }
 
@@ -138,7 +138,7 @@ namespace FWF.RoadBack
             if (state != null)
             {
                 state.AcknowledgeSos();
-                state.AddCaption("Rescue operator  ·  \"Station Three, we hear you. Meet us at Checkpoint 3.\"", 6.5f);
+                state.AddCaption("Rescue operator  ·  \"Station Three, we hear you. Climb the relay tower past Checkpoint 3 and light the beacon.\"", 6.5f);
             }
 
             if (doorLatch != null)
@@ -152,7 +152,7 @@ namespace FWF.RoadBack
                 stalker.SuppressForRescue();
             }
 
-            StatusMessage = "REPLY: \"Station Three, we hear you. Meet us at Checkpoint 3.\" East door unlocked!";
+            StatusMessage = "REPLY: \"Station Three, we hear you. Climb the relay tower past Checkpoint 3 and light the beacon.\" East door unlocked!";
             transmitting = false;
 
             if (radioAudioSource != null) radioAudioSource.Stop();
@@ -164,7 +164,7 @@ namespace FWF.RoadBack
             if (hud != null)
             {
                 hud.CloseRadioPanel();
-                hud.ShowToast("East door and Checkpoint 3 barrier unlocked! Follow the lit road down to the rescue truck.", 5.0f);
+                hud.ShowToast("East door and Checkpoint 3 barrier unlocked! Climb the relay tower and light the beacon.", 5.0f);
             }
         }
 
