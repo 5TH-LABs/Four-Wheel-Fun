@@ -222,3 +222,23 @@ Label { white-space: normal; color: var(--ink); margin: 0; padding: 0; }
 .credit-sub { font-size: 20px; color: var(--muted); -unity-text-align: middle-center; margin-bottom: 24px; }
 .credit-name { -unity-font: url("Fonts/BlackOpsOne-Regular.ttf"); font-size: 30px; margin-bottom: 4px; }
 .credit-line { font-size: 20px; margin-bottom: 8px; }
+
+/* Settings: every row is a fixed-width label followed by its control, so edges line up */
+#settings { background-color: rgba(4, 6, 6, 0.94); }
+.settings-panel { width: 1120px; }
+.settings-left { margin-right: 48px; }
+.settings-section { margin-top: 16px; }
+#settings .slider, #settings .toggle, #settings .setting-row {
+    flex-direction: row; align-items: center; height: 40px; margin: 0 0 8px 0;
+}
+#settings .unity-base-field__label, #settings .setting-label {
+    width: 210px; min-width: 210px; flex-shrink: 0; margin: 0; padding: 0; font-size: 22px;
+}
+#settings .unity-base-field__input { margin: 0; padding: 0; }
+#settings .slider .unity-base-slider__input { flex-grow: 1; }
+#settings .slider-value {
+    width: 72px; min-width: 72px; margin-left: 12px; color: var(--amber); white-space: nowrap; -unity-text-align: middle-right;
+}
+#settings .small { margin: 0 8px 0 0; padding: 0 14px; height: 40px; }
+#settings .hint { margin: 8px 0 12px 0; -unity-text-align: middle-center; }
+#settings-back { align-self: center; width: 320px; margin-right: 0; }

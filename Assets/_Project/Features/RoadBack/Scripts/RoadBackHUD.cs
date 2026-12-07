@@ -217,6 +217,9 @@ namespace FWF.RoadBack
             effects.RegisterValueChangedCallback(e => { if (state != null) state.ReduceCameraMotion = e.newValue; });
             fov.RegisterValueChangedCallback(e => { if (state != null) state.FieldOfView = e.newValue; });
             showFps.RegisterValueChangedCallback(e => graphicsSettings.SetShowFpsCounter(e.newValue));
+            ShowValue(volume, v => Mathf.RoundToInt(v * 100f) + "%");
+            ShowValue(sensitivity, v => Mathf.RoundToInt(v * 100f).ToString());
+            ShowValue(fov, v => Mathf.RoundToInt(v) + "\u00b0");
 
             // Graphics presets and options (logic lives in RoadBackGraphicsSettings).
             Click("preset-low", () => ApplyPreset(RoadBackGraphicsSettings.Preset.Low));
@@ -229,6 +232,15 @@ namespace FWF.RoadBack
             BindGraphicsToggle(4, "gfx-low-res", RoadBackGraphicsSettings.Option.FullRenderScale, true);
             BindGraphicsToggle(5, "gfx-near-plants", RoadBackGraphicsSettings.Option.FullVegetationDistance, true);
             SyncGraphicsControls();
+        }
+
+        // The same read-out beside every slider. Call after the slider has its starting value.
+        private static void ShowValue(Slider slider, System.Func<float, string> format)
+        {
+            var readout = new Label(format(slider.value)) { name = slider.name + "-value" };
+            readout.AddToClassList("slider-value");
+            slider.Add(readout);
+            slider.RegisterValueChangedCallback(e => readout.text = format(e.newValue));
         }
 
         // "inverted" toggles read as "Reduced ..." so ticking them turns the option off.
@@ -254,7 +266,8 @@ namespace FWF.RoadBack
             foreach (var (option, toggle, inverted) in graphicsToggles)
                 toggle?.SetValueWithoutNotify(graphicsSettings.IsEnabled(option) != inverted);
             var current = graphicsSettings.CurrentPreset;
-            presetLabel.text = "PRESET: " + current.ToString().ToUpperInvariant();
+            // The highlighted button names the preset; the label only has to say when none applies.
+            presetLabel.text = current == RoadBackGraphicsSettings.Preset.Custom ? "Custom" : "Preset";
             root.Q("preset-low").EnableInClassList("selected", current == RoadBackGraphicsSettings.Preset.Low);
             root.Q("preset-medium").EnableInClassList("selected", current == RoadBackGraphicsSettings.Preset.Medium);
             root.Q("preset-high").EnableInClassList("selected", current == RoadBackGraphicsSettings.Preset.High);

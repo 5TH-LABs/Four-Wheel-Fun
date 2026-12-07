@@ -100,6 +100,29 @@ namespace FWF.RoadBack.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Settings_ControlsShareOneLeftEdgePerColumn()
+        {
+            yield return Load(true);
+            var hud = Object.FindAnyObjectByType<RoadBackHUD>();
+            Press(hud, "title-settings");
+            yield return null;
+            yield return null;
+
+            float Left(string name) => hud.Root.Q(name).Q(className: "unity-base-field__input").worldBound.x;
+            float game = Left("volume");
+            Assert.Greater(game, 0f, "layout did not run");
+            foreach (var name in new[] { "sensitivity", "fov", "captions-toggle", "effects-toggle", "fps-toggle" })
+                Assert.AreEqual(game, Left(name), 1f, name);
+
+            float graphics = hud.Root.Q("preset-low").worldBound.x;
+            foreach (var name in new[] { "gfx-sun-shadows", "gfx-lamp-shadows", "gfx-grass", "gfx-rain", "gfx-near-plants" })
+                Assert.AreEqual(graphics, Left(name), 1f, name);
+
+            Assert.AreEqual(hud.Root.Q("preset-low").worldBound.y, hud.Root.Q("preset-high").worldBound.y, 1f,
+                "preset buttons wrapped");
+        }
+
+        [UnityTest]
         public IEnumerator Settings_GraphicsPresetAndRainToggleReachGraphicsSettings()
         {
             yield return Load(true);
