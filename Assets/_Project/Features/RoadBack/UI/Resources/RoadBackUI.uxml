@@ -54,7 +54,7 @@
 
         <!-- Note -->
         <ui:VisualElement name="note" class="screen dim">
-            <ui:VisualElement class="panel wide">
+            <ui:VisualElement class="panel wide paper">
                 <ui:Label name="note-title" class="heading" />
                 <ui:VisualElement class="row">
                     <ui:Label name="note-left" class="body column" />
