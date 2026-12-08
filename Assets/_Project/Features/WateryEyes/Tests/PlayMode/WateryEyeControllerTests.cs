@@ -27,7 +27,6 @@ namespace FWF.WateryEyes.Tests
         [Test]
         public void RainBuildsSplashesAndWetness()
         {
-            controller.ReflexBlinkChance = 0f;
             Run(7f); // the first drop lands at ~6.7 s when looking ahead
             Assert.Greater(controller.Wetness, 0f);
             Assert.Greater(controller.ActiveSplashes, 0);
@@ -37,7 +36,6 @@ namespace FWF.WateryEyes.Tests
         [Test]
         public void DropsAreRare()
         {
-            controller.ReflexBlinkChance = 0f;
             Run(3f);
             Assert.AreEqual(0, controller.ActiveSplashes);
         }
@@ -45,7 +43,6 @@ namespace FWF.WateryEyes.Tests
         [Test]
         public void SplashesDoNotSlide()
         {
-            controller.ReflexBlinkChance = 0f;
             controller.SpawnSplash(new Vector2(0.5f, 0.6f), 0.05f, 1f);
             Run(0.5f);
             Assert.AreEqual(1, controller.ActiveSplashes);
@@ -53,19 +50,14 @@ namespace FWF.WateryEyes.Tests
         }
 
         [Test]
-        public void AHitTriggersAReflexBlink()
+        public void NothingWipesByItself()
         {
-            controller.ReflexBlinkChance = 1f;
-            controller.RainIntensity = 0f;
-            controller.SpawnSplash(new Vector2(0.5f, 0.5f), 0.05f, 2f);
-            bool blinked = false;
-            for (int i = 0; i < 24; i++)
+            controller.SpawnSplash(new Vector2(0.5f, 0.5f), 0.05f, 1f, 5f);
+            for (int i = 0; i < 600; i++)
             {
                 controller.Tick(0.05f);
-                blinked |= controller.IsWiping;
+                Assert.IsFalse(controller.IsWiping);
             }
-            Assert.IsTrue(blinked);
-            Assert.AreEqual(0, controller.ActiveSplashes);
         }
 
         [Test]

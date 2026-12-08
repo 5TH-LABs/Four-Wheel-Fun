@@ -5,7 +5,7 @@ namespace FWF.WateryEyes
 {
     /// <summary>
     /// Rain hitting the player's eyes, the way an eye sees it rather than a windscreen: drops land rarely,
-    /// each one pops into a small sharp lens with a splash crown, and a reflex blink clears it.
+    /// each one pops into a small sharp lens with a splash crown, then fades.
     /// Put it on the first-person camera. The game may set RainIntensity, ForceSheltered, Suppressed and
     /// ReduceMotion; on its own it assumes heavy rain.
     /// </summary>
@@ -34,12 +34,8 @@ namespace FWF.WateryEyes
         [SerializeField] float shelterHeight = 12f;
         [SerializeField] float shelterCheckInterval = 0.25f;
 
-        [Header("Blink / wipe")]
+        [Header("Wipe")] // only on the key: an automatic sweep reads as a windscreen wiper
         [SerializeField] Key wipeKey = Key.V;
-        [SerializeField] bool autoBlink = true;
-        [SerializeField, Range(0f, 1f)] float reflexBlinkChance = 0.65f; // chance a drop makes you blink
-        [SerializeField] Vector2 reflexBlinkDelay = new Vector2(0.35f, 0.8f);
-        [SerializeField] Vector2 blinkInterval = new Vector2(8f, 14f); // fallback while the eye stays wet
         [SerializeField] float wipeSeconds = 0.22f;
 
         struct Splash
@@ -51,19 +47,13 @@ namespace FWF.WateryEyes
         readonly Splash[] splashes = new Splash[WateryEyeState.SplashCount];
         Camera view;
         int next;
-        float spawnDebt, shelterTimer, blinkTimer, reflexTimer = -1f, wipeTime = -1f, clock;
+        float spawnDebt, shelterTimer, wipeTime = -1f, clock;
         bool roofAbove;
 
         public float RainIntensity { get; set; } = 1f;
         public bool ForceSheltered { get; set; }
         public bool Suppressed { get; set; }   // menus: draw nothing, ignore the key
         public bool ReduceMotion { get; set; } // no impact pop or splash crown, gentler warping
-
-        public float ReflexBlinkChance
-        {
-            get => reflexBlinkChance;
-            set => reflexBlinkChance = Mathf.Clamp01(value);
-        }
 
         public float Wetness { get; private set; }
         public bool IsSheltered => ForceSheltered || roofAbove;
@@ -99,22 +89,18 @@ namespace FWF.WateryEyes
             next = (next + 1) % splashes.Length;
 
             Wetness = Mathf.Clamp01(Wetness + WetnessPerHit * strength);
-            if (autoBlink && reflexTimer < 0f && !IsWiping && Random.value < reflexBlinkChance)
-                reflexTimer = Random.Range(reflexBlinkDelay.x, reflexBlinkDelay.y);
         }
 
         /// <summary>Sweeps the water off the screen, from top to bottom.</summary>
         public void TriggerBlinkOrWipe()
         {
             if (!IsWiping) wipeTime = 0f;
-            reflexTimer = -1f;
         }
 
         void OnEnable()
         {
             view = GetComponent<Camera>();
             WateryEyeState.Owner = view;
-            blinkTimer = Random.Range(blinkInterval.x, blinkInterval.y);
         }
 
         void OnDisable()
@@ -162,22 +148,6 @@ namespace FWF.WateryEyes
             // Under cover, what is already there drains twice as fast.
             for (int i = 0; i < splashes.Length; i++)
                 if (splashes[i].Age < splashes[i].Life) splashes[i].Age += sheltered ? dt * 2f : dt;
-
-            if (reflexTimer >= 0f)
-            {
-                reflexTimer -= dt;
-                if (reflexTimer < 0f) TriggerBlinkOrWipe();
-            }
-
-            if (autoBlink && Wetness > 0.2f)
-            {
-                blinkTimer -= dt;
-                if (blinkTimer <= 0f)
-                {
-                    blinkTimer = Random.Range(blinkInterval.x, blinkInterval.y);
-                    TriggerBlinkOrWipe();
-                }
-            }
 
             if (IsWiping)
             {

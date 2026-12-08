@@ -1,7 +1,7 @@
 # Watery eyes
 
 Rain hitting the player's eyes: as an eye sees it rather than a windscreen. Drops land rarely, pop into
-small sharp lenses with a splash ring and flung beads, never slide, and a reflex blink clears them. Procedural, no textures. Unity 6000.6 URP, Render Graph.
+small sharp lenses with a splash ring and flung beads, never slide, and fade on their own. Procedural, no textures. Unity 6000.6 URP, Render Graph.
 
 | File | Does |
 |---|---|
@@ -38,8 +38,7 @@ For a new project or scene:
 | Distortion Strength | More warping |
 | Blur Radius | Softer view through a drop (pixels at 1080p) |
 | Chromatic Aberration | Stronger colour fringes |
-| Reflex Blink Chance, Reflex Blink Delay | Blinking more often or later after a hit |
-| Auto Blink, Blink Interval, Wipe Key | How the screen clears (key: V) |
+| Wipe Key | Clearing the view by hand (key: V); nothing wipes by itself |
 
 To change a value in The Road Back, add the controller to the player camera in the scene and edit it there;
 the game uses that one instead of adding its own.
