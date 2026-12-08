@@ -7,6 +7,7 @@ using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 
 [assembly: InternalsVisibleTo("FWF.RoadBack.Tests.PlayMode")]
+[assembly: InternalsVisibleTo("FWF.RoadBack.Tests.EditMode")]
 
 namespace FWF.RoadBack
 {
@@ -49,12 +50,18 @@ namespace FWF.RoadBack
             Option.FullVegetationDistance;
         private const Option LowPresetDisabled = Option.DirectionalShadows | Option.LocalShadows |
             Option.FullRenderScale | Option.FullVegetationDistance;
+        // Personal-taste toggles. They never change the preset or the quality tier, so switching
+        // grass off on Low no longer turns the game into "Custom" with Medium/High tree settings.
+        private const Option TasteOptions = Option.Grass | Option.Rain;
 
         private const float ShadowBudgetInterval = 0.25f;
         private const float MaxShadowLightDistance = 34f;
+        private const float LowTreeDistance = 40f;
+        private const float MediumTreeDistance = 56f;
 
         private readonly (Light light, LightShadows original, bool isPriority)[] lights;
         private readonly RoadBackGrassField[] grass;
+        private readonly (RoadBackVegetationGrid grid, bool originallyEnabled)[] vegetationGrids;
         private readonly (Renderer renderer, bool originallyHidden)[] rain;
         private readonly (GameObject group, bool originallyActive)[] extraFoliageGroups;
         private readonly (Terrain terrain, float trees, float billboards, float details, int maxFullLod)[] terrainDistances;
@@ -79,6 +86,9 @@ namespace FWF.RoadBack
         private static readonly int RainDensityPropId = Shader.PropertyToID("_RoadRainDensityScale");
 
         internal Preset CurrentPreset => activePreset;
+        // The Low/Medium/High budget the game actually runs at. Unlike CurrentPreset it is never
+        // Custom: it comes from the performance flags only.
+        internal Preset QualityTier => TierFor(disabled);
         internal float MasterVolume => masterVolume;
         internal bool ShowFpsCounter => showFpsCounter;
         internal Upscaler ActiveUpscaler => upscaler;
@@ -102,6 +112,10 @@ namespace FWF.RoadBack
             grass = UnityEngine.Object.FindObjectsByType<RoadBackGrassField>(FindObjectsInactive.Include)
                 .Where(field => field.gameObject.scene == scene && field.enabled)
                 .ToArray();
+            vegetationGrids = UnityEngine.Object.FindObjectsByType<RoadBackVegetationGrid>(FindObjectsInactive.Include)
+                .Where(grid => grid.gameObject.scene == scene)
+                .Select(grid => (grid, grid.enabled))
+                .ToArray();
 
             // Hide the renderers only. Rain timing, audio and footstep masking continue to run.
             var sceneObjects = scene.GetRootGameObjects()
@@ -115,9 +129,9 @@ namespace FWF.RoadBack
 
             // Redundant dense fern/undergrowth groups that overlap RoadBackGrassField & Terrain details;
             // disabled on Low (WebGL) to keep FPS locked >= 60 near dense areas like Forestry Camp.
+            // Only the undergrowth groups, never their DenseVegetation parent (it also holds ForestCanopy).
             extraFoliageGroups = sceneObjects
-                .Where(node => node.name == "DenseVegetation"
-                            || node.name == "Fern and sedge banks"
+                .Where(node => node.name == "Fern and sedge banks"
                             || node.name == "UndergrowthBushes"
                             || node.name == "FernsAndGrass")
                 .Select(node => (node.gameObject, node.gameObject.activeSelf))
@@ -241,12 +255,20 @@ namespace FWF.RoadBack
             return light.name == "PlayerFlashlight" || light.type == LightType.Spot;
         }
 
-        private static Preset InferPreset(Option disabledFlags)
+        internal static Preset InferPreset(Option disabledFlags)
         {
+            disabledFlags &= ~TasteOptions;
             if (disabledFlags == 0) return Preset.High;
             if (disabledFlags == PerformanceOptions) return Preset.Medium;
             if (disabledFlags == LowPresetDisabled) return Preset.Low;
             return Preset.Custom;
+        }
+
+        internal static Preset TierFor(Option disabledFlags)
+        {
+            if ((disabledFlags & LowPresetDisabled) == LowPresetDisabled) return Preset.Low;
+            if ((disabledFlags & PerformanceOptions) == PerformanceOptions) return Preset.Medium;
+            return Preset.High;
         }
 
         internal bool IsEnabled(Option option) => (disabled & option) == 0;
@@ -305,7 +327,8 @@ namespace FWF.RoadBack
 
             if (!IsEnabled(Option.LocalShadows)) return;
 
-            int maxNonPriorityShadowLights = activePreset == Preset.High ? 3 : (activePreset == Preset.Medium ? 1 : 0);
+            var tier = QualityTier;
+            int maxNonPriorityShadowLights = tier == Preset.High ? 3 : (tier == Preset.Medium ? 1 : 0);
             float maxDistSq = MaxShadowLightDistance * MaxShadowLightDistance;
 
             int activeClosest1 = -1, activeClosest2 = -1, activeClosest3 = -1;
@@ -387,13 +410,20 @@ namespace FWF.RoadBack
             ApplyVegetationDistance(IsEnabled(Option.FullVegetationDistance));
             ApplyCameraAndPipeline();
 
+            // The grid hides trees behind the camera, which would also remove their sun shadows.
+            bool gridOn = !IsEnabled(Option.DirectionalShadows);
+            foreach (var (grid, originallyEnabled) in vegetationGrids)
+            {
+                if (grid != null) grid.enabled = originallyEnabled && gridOn;
+            }
+
             // Reset budget timer so ApplyDefaults() synchronously preserves original shadow modes for callers/tests
             shadowBudgetTimer = ShadowBudgetInterval;
         }
 
         private void ApplyCameraAndPipeline()
         {
-            bool isLow = activePreset == Preset.Low;
+            bool isLow = QualityTier == Preset.Low;
             bool fullRender = IsEnabled(Option.FullRenderScale);
             bool fullVeg = IsEnabled(Option.FullVegetationDistance);
 
@@ -448,9 +478,10 @@ namespace FWF.RoadBack
         private void ApplyGrassQuality()
         {
             bool grassOn = IsEnabled(Option.Grass);
-            float maxDist = activePreset == Preset.Low ? 22f : (activePreset == Preset.Medium ? 34f : 44f);
-            float nearDist = activePreset == Preset.Low ? 7f : (activePreset == Preset.Medium ? 11f : 15f);
-            float density = activePreset == Preset.Low ? 0.30f : (activePreset == Preset.Medium ? 0.60f : 1.0f);
+            var tier = QualityTier;
+            float maxDist = tier == Preset.Low ? 22f : (tier == Preset.Medium ? 34f : 44f);
+            float nearDist = tier == Preset.Low ? 7f : (tier == Preset.Medium ? 11f : 15f);
+            float density = tier == Preset.Low ? 0.30f : (tier == Preset.Medium ? 0.60f : 1.0f);
 
             foreach (var field in grass)
             {
@@ -463,7 +494,8 @@ namespace FWF.RoadBack
         private void ApplyRainQuality()
         {
             bool rainOn = IsEnabled(Option.Rain);
-            float rainDensity = activePreset == Preset.Low ? 0.40f : (activePreset == Preset.Medium ? 0.70f : 1.0f);
+            var tier = QualityTier;
+            float rainDensity = tier == Preset.Low ? 0.40f : (tier == Preset.Medium ? 0.70f : 1.0f);
             Shader.SetGlobalFloat(RainDensityPropId, rainOn ? rainDensity : 0f);
 
             foreach (var (renderer, originallyHidden) in rain)
@@ -474,22 +506,27 @@ namespace FWF.RoadBack
 
         private void ApplyVegetationDistance(bool full)
         {
-            bool isLow = activePreset == Preset.Low;
+            bool isLow = QualityTier == Preset.Low;
+            // Fog is exp2 with density 0.042: about 90% at 36 m. Trees must appear behind that, or
+            // they pop in where the player can see it (the old 22 m was only 57% fogged).
             foreach (var (terrain, trees, billboards, details, maxFullLod) in terrainDistances)
             {
                 if (terrain == null) continue;
-                terrain.treeDistance = full ? trees : Mathf.Min(trees, isLow ? 22f : 40f);
-                terrain.treeBillboardDistance = full ? billboards : Mathf.Min(billboards, isLow ? 12f : 26f);
-                terrain.detailObjectDistance = full ? details : Mathf.Min(details, isLow ? 6f : 16f);
-                terrain.treeMaximumFullLODCount = full ? maxFullLod : (isLow ? 2 : 10);
+                terrain.treeDistance = full ? trees : Mathf.Min(trees, isLow ? LowTreeDistance : MediumTreeDistance);
+                terrain.treeBillboardDistance = full ? billboards : Mathf.Min(billboards, isLow ? 30f : 36f);
+                terrain.detailObjectDistance = full ? details : Mathf.Min(details, isLow ? 8f : 16f);
+                terrain.treeMaximumFullLODCount = full ? maxFullLod : (isLow ? 6 : 12);
             }
             foreach (var (group, originallyActive) in extraFoliageGroups)
             {
                 if (group != null) group.SetActive(originallyActive && !isLow);
             }
-            // Note: PC QualitySettings.lodBias is 2.0, so target explicit absolute values on Low/Medium
-            QualitySettings.lodBias = full ? originalLodBias : Mathf.Min(originalLodBias, isLow ? 0.35f : 0.75f);
-            QualitySettings.maximumLODLevel = (full || !isLow) ? originalMaxLodLevel : Mathf.Max(originalMaxLodLevel, 1);
+            // Note: PC QualitySettings.lodBias is 2.0, so target explicit absolute values on Low/Medium.
+            // Below ~0.8 trees switch to flat billboard LODs right next to the road.
+            QualitySettings.lodBias = full ? originalLodBias : Mathf.Min(originalLodBias, isLow ? 0.8f : 1.2f);
+            // maximumLODLevel stays untouched: the terrain tree prefabs have a single LOD, and
+            // skipping LOD0 left them with nothing to draw on Low.
+            QualitySettings.maximumLODLevel = originalMaxLodLevel;
         }
 
         private void RestoreRenderScale()
@@ -519,11 +556,16 @@ namespace FWF.RoadBack
             }
             if (mainCamera != null) mainCamera.farClipPlane = originalFarClip;
             if (mainCameraData != null) mainCameraData.renderPostProcessing = originalPostProcessing;
+            ApplyVegetationDistance(true);
+            // After ApplyVegetationDistance, which would switch the undergrowth off again on Low.
             foreach (var (group, originallyActive) in extraFoliageGroups)
             {
                 if (group != null) group.SetActive(originallyActive);
             }
-            ApplyVegetationDistance(true);
+            foreach (var (grid, originallyEnabled) in vegetationGrids)
+            {
+                if (grid != null) grid.enabled = originallyEnabled;
+            }
             QualitySettings.maximumLODLevel = originalMaxLodLevel;
             QualitySettings.globalTextureMipmapLimit = originalMipmapLimit;
             RestoreRenderScale();

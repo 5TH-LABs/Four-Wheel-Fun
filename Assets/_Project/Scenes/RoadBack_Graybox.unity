@@ -304090,6 +304090,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 765734933}
+  - component: {fileID: 765734934}
   m_Layer: 0
   m_Name: VisualDressing
   m_TagString: Untagged
@@ -304121,6 +304122,24 @@ Transform:
   - {fileID: 1050869654}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &765734934
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 765734932}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 08117ae8d1894ee2a8b1582c932ce455, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FWF.RoadBack::FWF.RoadBack.RoadBackVegetationGrid
+  roots:
+  - {fileID: 1292960479}
+  - {fileID: 153170706}
+  cellSize: 24
+  fovMargin: 20
+  refreshInterval: 0.1
 --- !u!1001 &765790177
 PrefabInstance:
   m_ObjectHideFlags: 0
