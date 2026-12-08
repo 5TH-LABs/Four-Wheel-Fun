@@ -52,6 +52,8 @@
             <ui:Label name="debug" class="card debug" />
         </ui:VisualElement>
 
+        <ui:Button name="bonnet-exit" text="Exit" class="bonnet-exit" />
+
         <!-- Note -->
         <ui:VisualElement name="note" class="screen dim">
             <ui:VisualElement class="panel wide paper">

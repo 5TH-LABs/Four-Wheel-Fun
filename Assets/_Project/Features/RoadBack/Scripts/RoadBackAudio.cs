@@ -38,6 +38,7 @@ namespace FWF.RoadBack
         public AudioClip TruckIdleLoop { get; private set; }
         public AudioClip TruckAccelerateClip { get; private set; }
         public AudioClip InteractChimeClip { get; private set; }
+        public float WreckEffectsGain { get; internal set; } = 1f;
 
         private AudioSource uiSource;
         private AudioSource[] oneShotPool;
@@ -85,7 +86,7 @@ namespace FWF.RoadBack
         {
             if (clip == null || uiSource == null) return;
             uiSource.pitch = pitch;
-            uiSource.PlayOneShot(clip, volume);
+            uiSource.PlayOneShot(clip, volume * WreckEffectsGain);
         }
 
         public void PlayAtPoint(AudioClip clip, Vector3 position, float volume = 0.8f, float maxDistance = 28f, float pitch = 1f)
@@ -114,7 +115,7 @@ namespace FWF.RoadBack
 
             chosen.transform.position = position;
             chosen.clip = clip;
-            chosen.volume = volume;
+            chosen.volume = volume * WreckEffectsGain;
             chosen.pitch = pitch;
             chosen.maxDistance = maxDistance;
             chosen.Play();

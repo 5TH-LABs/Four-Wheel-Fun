@@ -30,6 +30,7 @@ namespace FWF.RoadBack
         Material screenMaterial;
         Texture2D map;
         RoadBackFieldKit kit;
+        RoadBackPlayerController player;
         Vector3 heldPosition;
         float lift;
 
@@ -53,6 +54,7 @@ namespace FWF.RoadBack
         {
             if (!phone || !screen || !dot || !walkable) { enabled = false; return; }
             kit = GetComponent<RoadBackFieldKit>();
+            player = GetComponent<RoadBackPlayerController>();
             heldPosition = phone.localPosition;
 
             screenMesh = Quad(screenSize * 0.5f);
@@ -72,7 +74,7 @@ namespace FWF.RoadBack
         {
             var state = RoadBackState.Instance;
             bool allowed = Raised && state && !state.IsPaused && !state.IsInModalPanel && !state.IsTransitioning &&
-                           !state.EndingPlayed && !state.IsInStartFlow && !(kit && kit.Climbing);
+                           !state.EndingPlayed && !state.IsInStartFlow && !(kit && kit.Climbing) && !(player && player.IsOnWreckBonnet);
 
             lift = Mathf.MoveTowards(lift, allowed ? 1f : 0f, Time.unscaledDeltaTime / RaiseSeconds);
             bool visible = lift > 0f;

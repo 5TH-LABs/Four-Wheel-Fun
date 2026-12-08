@@ -81,3 +81,9 @@ Kits 21–25 are the team's custom Blender inspection torch, forestry handset, e
 |---|---|
 | `Features/RoadBack/UI/Resources/Textures/ui_*.png` | Made in-house by `tools/ui/make_ui_textures.py` (procedural, no third-party images) |
 | `Features/RoadBack/UI/Resources/Fonts/BlackOpsOne-Regular.ttf` | Black Ops One, Google Fonts, SIL Open Font License 1.1 (`OFL.txt` beside it) |
+
+## Road Back audio
+
+| Asset | Source and licence |
+|---|---|
+| `Assets/_Project/Audio/Resources/RoadBack/WreckRadio.ogg` | User-supplied `Audio assets/Dase Angana Chandunu Maneth ft. Rashod Dewmin Perera.mp3`, converted to a mono radio mix. Licence status unverified. |

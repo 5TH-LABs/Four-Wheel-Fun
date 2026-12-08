@@ -4,6 +4,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.UIElements;
 #if UNITY_EDITOR
 using UnityEditor.SceneManagement;
 #endif
@@ -27,6 +28,93 @@ namespace FWF.RoadBack.Tests.PlayMode
 #else
             yield break;
 #endif
+        }
+
+        [UnityTest]
+        public IEnumerator WreckRadio_LoopsIn3DAndLowersEffectsWithoutChangingRain()
+        {
+            yield return LoadGrayboxScene();
+
+            var wreck = Object.FindAnyObjectByType<WreckAmbience>();
+            var player = Object.FindAnyObjectByType<RoadBackPlayerController>();
+            var audio = RoadBackAudio.Instance;
+            var rain = Object.FindAnyObjectByType<RainCycleController>();
+            var cab = wreck.CabRadioSource;
+            var drizzle = Object.FindObjectsByType<AudioSource>()
+                .Single(source => source.clip == audio.RainDrizzleLoop);
+
+            Assert.IsNotNull(cab.clip, "The wreck should load the imported song.");
+            Assert.AreEqual("WreckRadio", cab.clip.name);
+            Assert.IsTrue(cab.loop);
+            Assert.IsFalse(cab.mute);
+            Assert.AreEqual(1f, cab.spatialBlend);
+            Assert.AreEqual(AudioRolloffMode.Linear, cab.rolloffMode);
+
+            rain.SetPhaseForTest(RainPhase.Drizzle);
+            player.TeleportTo(cab.transform.position + Vector3.forward * 3f, 0f);
+            yield return null;
+            float nearbyGain = audio.WreckEffectsGain;
+            float nearbyRain = drizzle.volume;
+            Assert.Less(nearbyGain, 0.6f);
+            Assert.Greater(nearbyRain, 0f);
+
+            player.TeleportTo(cab.transform.position + Vector3.forward * 10f, 0f);
+            yield return null;
+            Assert.That(audio.WreckEffectsGain, Is.GreaterThan(nearbyGain).And.LessThan(1f));
+
+            player.TeleportTo(cab.transform.position + Vector3.forward * 28f, 0f);
+            yield return null;
+            Assert.AreEqual(1f, audio.WreckEffectsGain);
+            Assert.AreEqual(nearbyRain, drizzle.volume, 0.01f);
+        }
+
+        [UnityTest]
+        public IEnumerator WreckBonnet_HidesHudWhileRadioPlaysAndExitRestoresStandingView()
+        {
+            yield return LoadGrayboxScene();
+            yield return new WaitForSeconds(2f);
+
+            var wreck = Object.FindAnyObjectByType<WreckAmbience>();
+            var player = Object.FindAnyObjectByType<RoadBackPlayerController>();
+            var hud = Object.FindAnyObjectByType<RoadBackHUD>();
+            var gameplayHud = hud.Root.Q("hud");
+            var exit = hud.Root.Q<Button>("bonnet-exit");
+            var targets = wreck.GetComponentsInChildren<WreckInteraction>();
+            var seat = targets.Single(target => !target.IsRadio);
+            var radio = targets.Single(target => target.IsRadio);
+            player.TeleportTo(seat.transform.position + seat.Facing * 1.1f - Vector3.up, 0f);
+            radio.Interact(player);
+            yield return new WaitForSeconds(0.25f);
+            Assert.IsFalse(wreck.CabRadioOn);
+            Assert.AreEqual(0f, wreck.CabRadioSource.volume, 0.001f);
+            Assert.AreEqual(1f, RoadBackAudio.Instance.WreckEffectsGain, 0.001f);
+
+            Vector3 approach = player.transform.position;
+            Quaternion standingRotation = player.PlayerCamera.transform.rotation;
+            Assert.AreEqual(DisplayStyle.None, exit.resolvedStyle.display);
+            seat.Interact(player);
+            Assert.IsTrue(player.IsOnWreckBonnet);
+            yield return new WaitForSeconds(0.35f);
+            Assert.IsTrue(wreck.CabRadioOn);
+            Assert.Greater(wreck.CabRadioSource.volume, 0f);
+            Assert.AreEqual(DisplayStyle.None, gameplayHud.resolvedStyle.display);
+            Assert.AreEqual(DisplayStyle.Flex, exit.resolvedStyle.display);
+            Assert.IsTrue(RoadBackState.Instance.IsInModalPanel);
+            Assert.That(Vector3.Distance(player.PlayerCamera.transform.position, seat.EyePosition), Is.LessThan(0.02f));
+            Assert.That(Vector3.Distance(player.transform.position, approach), Is.LessThan(0.02f));
+
+            using (var submit = NavigationSubmitEvent.GetPooled())
+            {
+                submit.target = exit;
+                exit.SendEvent(submit);
+            }
+            yield return null;
+            Assert.IsFalse(player.IsOnWreckBonnet);
+            Assert.IsFalse(RoadBackState.Instance.IsInModalPanel);
+            Assert.AreEqual(DisplayStyle.Flex, gameplayHud.resolvedStyle.display);
+            Assert.AreEqual(DisplayStyle.None, exit.resolvedStyle.display);
+            Assert.That(Quaternion.Angle(player.PlayerCamera.transform.rotation, standingRotation), Is.LessThan(0.5f));
+            Assert.Greater(player.PlayerCamera.transform.localPosition.y, 1f);
         }
 
         [UnityTest]
@@ -594,7 +682,7 @@ namespace FWF.RoadBack.Tests.PlayMode
                 Assert.IsTrue(state.IsShowingSafetyNotice, "Fresh launch must show the photosensitivity & comfort notice first.");
                 Assert.IsTrue(state.IsOnTitleScreen, "Fresh launch must stay on the Title Screen after the safety notice.");
                 Assert.IsTrue(state.IsInStartFlow);
-                Assert.AreEqual(CursorLockMode.None, Cursor.lockState);
+                Assert.AreEqual(CursorLockMode.None, UnityEngine.Cursor.lockState);
 
                 state.AcceptSafetyNotice(true);
                 Assert.IsFalse(state.IsShowingSafetyNotice);

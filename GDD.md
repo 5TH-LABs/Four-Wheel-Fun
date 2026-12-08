@@ -88,10 +88,13 @@ power the tower. 8. Climb, light the beacon; a second voice says come down. 9. S
 | Stalkers | Three: ravine/station story stalker, plus patrols near the camp exit and cable shed. Sight cone and noise; rain masks steps |
 | Checkpoints | Wreck, camp, cable shed, generator |
 | Walkie-talkie | Voice lines (text) at each story step; `VoiceLines.cs` |
+| Wreck respite | An optional seat on the bonnet with the cab radio, a limited camera view, and a single Exit button. The gameplay HUD is hidden while seated. |
 
 ## 6. Controls
 WASD move · mouse look · Shift sprint · C/Ctrl crouch · Space hop · E use · hold Q sketch · J journal · M phone map · V wipe your eyes · Esc pause.
 Keyboard and mouse only.
+
+At the wreck, E uses the cab radio switch or takes a seat on the bonnet. While seated, hold the right mouse button and move the mouse to look around. Click Exit or press Esc to stand up.
 
 ## 8. Level
 One scene, `Assets/_Project/Scenes/RoadBack_Graybox.unity`. Story objects live under `FWF_Story`, recreated by
@@ -144,6 +147,7 @@ Windows build on a clean PC · full run to the ending and into loop 2 · 5-minut
 | D-019 | 11-29 | Keep and use `ModularFirstPersonController` for the player | team choice; risk recorded in §0.3 and §17 | approved |
 | D-020 | 12-07 | Ship "The Road Back" (time-loop story) instead of the island build | it has a playable route; 2 days left | approved |
 | D-021 | 12-08 | M raises a left-hand phone with a heading-up map: paths, player as a blue dot, "NO SIGNAL"; no place names, no objective marker | orientation without pointing the way | approved |
+| D-022 | 12-08 | The wreck has a cab radio switch and an optional bonnet seat | give the player a quiet moment before continuing down the road | approved |
 | D-023 | 12-08 | Rain in the eyes as soft refracting splashes with a blink or V wipe; replaces round screen drops | drops looked like stickers, not water | approved |
 
 ### The Road Back playable branch — forestry yard and handset
