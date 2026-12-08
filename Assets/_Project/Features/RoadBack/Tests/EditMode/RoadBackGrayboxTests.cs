@@ -72,6 +72,19 @@ namespace FWF.RoadBack.Tests.EditMode
         }
 
         [Test]
+        public void IntroCards_HaveBoatArtWithinTheTextureBudget()
+        {
+            // Cards 1-4 carry the boat story (engine dies, storm, cliff light, reef); card 5 is a cut to black.
+            for (int i = 1; i <= 4; i++)
+            {
+                var art = Resources.Load<Texture2D>("Comic/Boat/panel" + i);
+                Assert.IsNotNull(art, $"Missing intro art Comic/Boat/panel{i}.");
+                Assert.LessOrEqual(Mathf.Max(art.width, art.height), 2048, $"panel{i} is over the 2048 texture cap.");
+            }
+            Assert.IsNull(Resources.Load<Texture2D>("Comic/Boat/panel5"), "The last intro card is meant to stay black.");
+        }
+
+        [Test]
         public void WoodlandArt_SitsOnTerrainAndKeepsTheHairpinAndLookoutClear()
         {
             EditorSceneManager.OpenScene(RoadBackGrayboxBuilder.ScenePath, OpenSceneMode.Single);
