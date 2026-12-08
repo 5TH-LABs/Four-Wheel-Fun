@@ -222,6 +222,7 @@ Label { white-space: normal; color: var(--ink); margin: 0; padding: 0; }
 .icon-handset { background-image: url("Textures/ui_item_handset.png"); }
 .icon-fuse { background-image: url("Textures/ui_item_fuse.png"); }
 .icon-cable { background-image: url("Textures/ui_item_cable.png"); }
+.icon-axe { background-image: url("Textures/ui_item_axe.png"); }
 .entry { width: 500px; height: 52px; font-size: 20px; -unity-text-align: middle-left; margin-right: 0; }
 
 /* Credits */

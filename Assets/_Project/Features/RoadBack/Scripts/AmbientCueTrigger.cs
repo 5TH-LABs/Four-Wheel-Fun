@@ -113,7 +113,7 @@ namespace FWF.RoadBack
                 var hud = FindAnyObjectByType<RoadBackHUD>();
                 if (hud != null)
                 {
-                    hud.ShowToast("Hint: Check the maintenance tag by the camp shelter entry and match its symbol to a crate lid.", 5.5f);
+                    hud.ShowToast("Hint: the tag by the shelter is torn. Raise the walkie (R) and roll the dial: someone is still talking about the fuse.", 5.5f);
                 }
             }
         }

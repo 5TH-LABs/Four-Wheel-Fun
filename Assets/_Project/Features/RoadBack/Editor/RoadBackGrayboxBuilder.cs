@@ -404,18 +404,15 @@ namespace FWF.RoadBack.EditorTools
             // Clue board / maintenance tag by shelter entry
             BoxAtGround("CampClueBoard", new Vector3(43.7f, 3f, 61.6f), new Vector3(0.8f, 1.55f, 0.16f), mats["Wood"], shelter);
             var tagCard = BoxAtGround("MaintenanceTagCard", new Vector3(43.7f, 4.0f, 61.46f), new Vector3(0.52f, 0.42f, 0.06f), mats["Paper"], shelter);
-            WorldLabel("TAG: BROKEN CIRCLE", new Vector3(43.7f, 4.65f, 61.44f), 180f, new Color(0.95f, 0.92f, 0.80f), shelter, 0.09f);
+            WorldLabel(RoadBackCampPass.TagLabel, new Vector3(43.7f, 4.65f, 61.44f), 180f, new Color(0.95f, 0.92f, 0.80f), shelter, 0.09f);
             tagCard.AddComponent<RoadBackNoteInteractable>().Configure(
-                "camp_maintenance_tag",
-                "Read Maintenance Tag",
-                "CAMP MAINTENANCE TAG",
-                "Symbol: BROKEN-CIRCLE OUTLINE ( O with a notch ).\n\n" +
-                "\"Spare station fuse packed in the crate marked with the broken-circle symbol.\"");
+                "camp_maintenance_tag", "Read Maintenance Tag", RoadBackCampPass.TagTitle, RoadBackCampPass.TagBody);
 
             // 3 OFFICIAL TOURNAMENT CRATES (OC_Crate) at X = 45, 47, 49 (middle crate X=47 holds Fuse & Warning!)
-            BuildCampCrate("Crate_45_Square", new Vector3(45f, 3f, 63.8f), false, "Solid Square", "[ SQUARE ]", shelter);
-            BuildCampCrate("Crate_47_BrokenCircle", new Vector3(47f, 3f, 63.8f), true, "Broken Circle", "[ BROKEN CIRCLE ]", shelter);
-            BuildCampCrate("Crate_49_Triangle", new Vector3(49f, 3f, 63.8f), false, "Triangle", "[ TRIANGLE ]", shelter);
+            // Rings, straps and prompts are painted on by RoadBackCampPass.
+            BuildCampCrate("Crate_45_Square", new Vector3(45f, 3f, 63.8f), false, shelter);
+            BuildCampCrate("Crate_47_BrokenCircle", new Vector3(47f, 3f, 63.8f), true, shelter);
+            BuildCampCrate("Crate_49_Triangle", new Vector3(49f, 3f, 63.8f), false, shelter);
 
             // Camp checkpoint & 20s stuck-hint trigger
             var campTrig = CreateTrigger("CampEntryTrigger", new Vector3(46f, 4.2f, 57.5f), new Vector3(6f, 2.5f, 3f), cuesRoot);
@@ -442,7 +439,7 @@ namespace FWF.RoadBack.EditorTools
         }
 
         private static void BuildCampCrate(
-            string name, Vector3 groundPos, bool isCorrect, string symbolName, string labelText, Transform parent)
+            string name, Vector3 groundPos, bool isCorrect, Transform parent)
         {
             var crateRoot = new GameObject(name).transform;
             crateRoot.SetParent(parent);
@@ -456,16 +453,13 @@ namespace FWF.RoadBack.EditorTools
                 BoxAtGround("CrateFallback", groundPos, new Vector3(0.95f, 0.85f, 0.95f), mats["Wood"], crateRoot);
             }
 
-            // Hinged top lid interactable with clean box collider & symbol stencil
+            // Hinged top lid interactable with clean box collider
             var lidPivot = new GameObject("LidPivot").transform;
             lidPivot.SetParent(crateRoot);
             lidPivot.position = groundPos + new Vector3(0f, 0.90f, 0.48f);
 
             var lidMesh = BoxAtGround("Lid", groundPos + new Vector3(0f, 0.88f, 0f), new Vector3(0.98f, 0.08f, 0.98f), mats["Wood"], lidPivot);
             var crateInteract = lidMesh.AddComponent<CampCrateInteractable>();
-
-            WorldLabel(labelText, groundPos + new Vector3(0f, 1.25f, -0.35f), 180f,
-                isCorrect ? new Color(1f, 0.88f, 0.55f) : new Color(0.86f, 0.88f, 0.84f), crateRoot, 0.085f);
 
             var revealList = new List<GameObject>();
             if (isCorrect)
@@ -497,7 +491,7 @@ namespace FWF.RoadBack.EditorTools
                 revealList.Add(junk);
             }
 
-            crateInteract.Configure(isCorrect, symbolName, lidPivot, revealList.ToArray());
+            crateInteract.Configure(isCorrect, "painted ring", lidPivot, revealList.ToArray());
         }
 
         private static void BuildRunoffAndDrainageTube(

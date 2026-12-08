@@ -3,7 +3,7 @@ using UnityEngine;
 namespace FWF.RoadBack
 {
     /// <summary>
-    /// Mini-game 1: Camp crate matching the broken-circle maintenance tag.
+    /// Mini-game 1: three crates, each with a painted ring and a strap. The torn tag and the walkie each rule one out.
     /// Strained lids break once; the matching crate reveals the fuse and camp warning.
     /// </summary>
     public class CampCrateInteractable : RoadBackInteractable
@@ -11,7 +11,7 @@ namespace FWF.RoadBack
         [SerializeField] private bool isCorrectCrate;
         [SerializeField] private Transform lidPivot;
         [SerializeField] private GameObject[] revealOnOpen;
-        [SerializeField] private string symbolName = "Broken Circle";
+        [SerializeField] private string symbolName = "painted ring";
 
         private bool opened;
         private float openLerp;
@@ -42,23 +42,15 @@ namespace FWF.RoadBack
         {
             fieldKit = FindAnyObjectByType<RoadBackFieldKit>();
             if (isCorrectCrate || !lidPivot) return;
+            // Nothing on the outside may tell a wrong crate from the right one: only the ring and the strap.
             shell = lidPivot.parent.Find("OC_Crate_Visual") ?? lidPivot.parent.Find("CrateFallback");
             if (!shell) return;
             var faces = shell.GetComponentsInChildren<Renderer>();
             if (faces.Length == 0) return;
             shellBounds = faces[0].bounds;
             foreach (var face in faces) shellBounds.Encapsulate(face.bounds);
-            var material = GetComponent<Renderer>().sharedMaterial;
-            foreach (float side in new[] { -1f, 1f })
-            {
-                var strap = EncounterFixture.Part(lidPivot, "Bent retaining strap", PrimitiveType.Cube,
-                    new Vector3(shellBounds.center.x + side * shellBounds.extents.x * 0.72f,
-                        shellBounds.max.y - 0.16f, shellBounds.min.z - 0.025f),
-                    new Vector3(0.055f, 0.28f, 0.05f), material);
-                strap.transform.Rotate(12f, 0f, side * 15f);
-            }
         }
-        public override string Prompt => $"Inspect {symbolName} crate — {(isCorrectCrate ? "lift lid" : "force strained latch")}";
+        public override string Prompt => $"Open the crate ({symbolName})";
         public override bool CanInteract => base.CanInteract && !opened;
 
         public override void Interact(RoadBackPlayerController player)
@@ -100,7 +92,7 @@ namespace FWF.RoadBack
             }
             if (hud != null)
             {
-                hud.ShowToast("Matched the broken-circle mark! Take the fuse and read the warning.");
+                hud.ShowToast("The right crate. Take the fuse and read the warning.");
             }
         }
 
@@ -112,6 +104,8 @@ namespace FWF.RoadBack
             if (shell && shellBounds.size.y > 0f)
             {
                 shell.gameObject.SetActive(false);
+                var marks = lidPivot.parent.Find("Crate markings");
+                if (marks) marks.gameObject.SetActive(false);
                 var wood = GetComponent<Renderer>().sharedMaterial;
                 var size = shellBounds.size;
                 var centre = shellBounds.center;

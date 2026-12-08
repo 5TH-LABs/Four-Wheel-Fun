@@ -23,7 +23,7 @@
 | Single-player, playable offline | No network code; packaged Windows build | 13 |
 | Explorable island | The Road Back: you wash up in a shore cove, climb to the coast road and explore the compound; sea on the open sides | 8 |
 | Meaningful challenge (puzzle, hazard or enemy) | Three stalkers, wind gate, ravine, crate and radio puzzles | 5 |
-| Item collection and interaction | Walkie-talkie, fuse, power cable | 5 |
+| Item collection and interaction | Walkie-talkie, felling axe, fuse, power cable | 5 |
 | Survival and resource collection (topic story) | 3-hit health; collect parts to power the station | 5 |
 | Communication-restoration objective | Power the station → tune the radio → loop 2: route the tower relays and transmit to the mainland | 4 |
 | Clear, successful ending | Loop 1 ends "Distress signal sent" with the twist; loop 2 ends "SIGNAL RECEIVED": the coast guard answers, helicopter at dawn | 4 |
@@ -77,7 +77,7 @@ mystery and stealth. No combat.
 ## 4. Core loop
 1. Intro cards over black (boat, storm, the light on the cliffs, the reef; skippable). Wake on the shore, climb
 to the road and the Jeep wreck. 2. The road bends back to the wreck. 3. Locked gate with a warning
-sign; climb the ladder. 4. Camp: walkie-talkie, symbol crate, fuse. 5. Cross the ravine,
+sign; climb the ladder. 4. Camp: walkie-talkie, deduce the right crate, fuse; the axe can cut open the main gate. 5. Cross the ravine,
 take the cable. 6. Station: fuse + cable, start the generator, run, latch the door. 7. Tune the desk radio to the
 rescue band to power the tower. 8. Walk up the tower stairs, light the beacon; a second voice says come down. 9. A mayday from a small boat steering for the
 beacon: take the station Jeep down the cliff road; the headlights line up with the beacon and the boat turns in.
@@ -164,6 +164,8 @@ Windows build on a clean PC · full run to the ending and into loop 2 · 5-minut
 | D-029 | 12-09 | The walkie-talkie is held up (R) in the left hand in place of the torch, and is tuned by hand across clue and trap stations | light against information is a real choice | approved |
 | D-030 | 12-09 | Mimic stations come through clean; real ones always carry static. Lingering on a mimic makes noise the stalkers hear, with no direct damage | traps that can be learned by ear (also written on screen) | approved |
 | D-031 | 12-09 | The desk radio is a continuous dial: the rescue figures are pieced together from the log and the walkie, and a drifting carrier must be held (replaces channels A/B/C) | tuning now decides the outcome | approved |
+| D-032 | 12-09 | The crate puzzle needs two clues: painted rings and straps, a torn tag and the walkie. Nothing else may tell the crates apart (replaces the named symbols) | the old tag named the answer | approved |
+| D-033 | 12-09 | A felling axe inside the yard breaks the chain on the main gate from the inside in three loud blows; the gate stays open as a second way in and out. The ladder is still the only first way in | the user asked for the axe to open the chained entrance and give a second exit | approved |
 
 ### The Road Back playable branch — forestry yard and handset
 
@@ -175,7 +177,9 @@ Tab opens the field kit. Click a tool to equip it and use the primary button to 
 
 **Dispatch radio.** A dial from 150 to 153 MHz (A/D tune and creep, W/S jump, wheel, E send). The station log gives `151.6`; the walkie gives `25`. The rescue carrier at 151.625 drifts, so the needle must be held on it until the lock fills. A clean carrier on the swapped figures (151.265) locks at once: transmitting on it costs one health and draws the stalkers. Sending into empty air costs nothing.
 
+**Felling axe.** It stands in the chopping stump inside the yard. Click to swing; the torch stays lit, clipped to the collar. Three blows on the inside of the chained gate drop the chain and open it for good, including after a checkpoint retry. Each blow is heard by stalkers.
+
 M raises or lowers the phone in the left hand. The map shows only on its screen: walkable paths and the player as a centred blue dot, turned to face the way the player is looking, under a crossed-out signal icon reading NO SIGNAL (which is why the player relies on the radio). Once the dispatch SOS is answered it reads SIGNAL FOUND with one or two of four bars and a caption says the phone buzzed. In the last-signal loop, when the mainland replies, the phone comes up on its own with two or three bars until the ending card. It shows no place names. It is put away while a menu or panel is open and while climbing.
 
 ### Approved encounter revision
-Read the camp maintenance tag to identify the broken-ring crate. Each strained wrong lid breaks inward once and costs one health. The optional shed spring bell rings four seconds after winding and draws stalkers through their usual hearing. Capture cancels it. At the station, isolate the faulted yard breaker and select Dispatch in either order before starting the repaired generator. Checkpoint retries preserve broken crates, collected parts and routing. After the chase, matching the two recovered notes in the journal reveals who wrote the warning. The beacon and loop ending remain available without the deduction.
+All three camp crates carry a painted ring and a coloured strap. The torn maintenance tag says the ring is broken at the **top**; the real voice on the walkie says the strap is **blue**; only one crate is both. The clean mimic voice says red, which also fits the tag. Each strained wrong lid breaks inward once and costs one health. The optional shed spring bell rings four seconds after winding and draws stalkers through their usual hearing. Capture cancels it. At the station, isolate the faulted yard breaker and select Dispatch in either order before starting the repaired generator. Checkpoint retries preserve broken crates, collected parts and routing. After the chase, matching the two recovered notes in the journal reveals who wrote the warning. The beacon and loop ending remain available without the deduction.
