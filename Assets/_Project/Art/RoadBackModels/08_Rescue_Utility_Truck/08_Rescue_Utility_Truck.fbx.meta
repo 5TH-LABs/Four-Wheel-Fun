@@ -1,0 +1,541 @@
+fileFormatVersion: 2
+guid: 16eec8af55805494d93b5897ee48615f
+ModelImporter:
+  serializedVersion: 24600
+  internalIDToNameTable: []
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: JEE_Wagoneer_91_shared_11__screwpainted_001.001__binding_0195f54bc5eea533
+    second: {fileID: 2100000, guid: bb6d18720a6c341d0a1f1215d99d7126, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: JEE_Wagoneer_91_shared_12__plastic.002__binding_035a04e8150b6c1f
+    second: {fileID: 2100000, guid: 631cfeae02be64a6a98ae63761528245, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: JEE_Wagoneer_91_shared_14__leather_lgl__binding_684a90291eb9bae5
+    second: {fileID: 2100000, guid: cbe286e2f6d564d6abb06790e6537555, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: JEE_Wagoneer_91_shared_15__plastic_rgh_001.001__binding_5823b9a0683c6e23
+    second: {fileID: 2100000, guid: b42a9a3fba16a4900bf67aa505b246d7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: JEE_Wagoneer_91_shared_16__gaugeneedle__binding_c1c73fac89723ccf
+    second: {fileID: 2100000, guid: d87df4e1a47e74f969bd433d17e1e75c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: JEE_Wagoneer_91_shared_1__rubber_smooth.001__binding_a80bfd01c98c0602
+    second: {fileID: 2100000, guid: a49f61f5f997f40e389b46c0a0d5dd5a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: JEE_Wagoneer_91_shared_22__int_symbols_emissive__binding_3e8438f839df6952
+    second: {fileID: 2100000, guid: b652155bced4e4688bab0f1780a10d2f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: JEE_Wagoneer_91_shared_23__fabric_embossedch1_001__binding_a983f2019b3d9acd
+    second: {fileID: 2100000, guid: 3154a1e654bcd4936b348e88d9788f26, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: JEE_Wagoneer_91_shared_30__screw_017__binding_b61c64150995974b
+    second: {fileID: 2100000, guid: db2e402498d7c420dbaeb88b51f2d8d8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: JEE_Wagoneer_91_shared_35__paint_embossed_alpha.004__binding_c61d42ec99a62994
+    second: {fileID: 2100000, guid: 8641625bf793c48109ee6e286d09d007, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: JEE_Wagoneer_91_shared_41__metal_embossed_alpha.004__binding_055adba3f1a5abe6
+    second: {fileID: 2100000, guid: 34b093204811f45ac919ea52bf1cd847, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: JEE_Wagoneer_91_shared_42__plastic_ridgescapsulesch1_001__binding_5087247067ed1cab
+    second: {fileID: 2100000, guid: 8b7b43e81527b469f9a4d25c70d1ea38, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: JEE_Wagoneer_91_shared_45__grandwagoneer_001__binding_ca031e868023daee
+    second: {fileID: 2100000, guid: 43998caa71dfe40b4ae0e3d22131d49f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: JEE_Wagoneer_91_shared_47__emitter_ch1__binding_2eca111200cc6cc4
+    second: {fileID: 2100000, guid: 4f101d6b542004d3baad7221211b259c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: JEE_Wagoneer_91_shared_48__emitter_ch1.002__binding_e901a8d2bc6f9634
+    second: {fileID: 2100000, guid: fa588dd52717947cdb3dd2b3ba00ff97, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: JEE_Wagoneer_91_shared_50__glass.017__binding_4cb78d9cb4bdd3fa
+    second: {fileID: 2100000, guid: 87d36209065fc4cb0ac9b2d535a50733, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: JEE_Wagoneer_91_shared_52__glass.010__binding_f092c1be09890c29
+    second: {fileID: 2100000, guid: c921f22f3a4e1417f9888e542367565c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: JEE_Wagoneer_91_shared_71__paint.004__binding_fe9f308e6b2b64bb
+    second: {fileID: 2100000, guid: be2b1e1c7cc1e455b8914fdf3e86e9c2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: JEE_Wagoneer_91_shared_8__glass.014__binding_790313982437f44b
+    second: {fileID: 2100000, guid: 35bfb619dcc144cbeaaa52d776c8db98, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: alcantara_001__native_UV_glTF__binding_e3e00c609fa956db
+    second: {fileID: 2100000, guid: 87baed3bd51d24a689d9280943f115d0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: backfacinggeo__native_UV_glTF__binding_5b3e057e579dc2c4
+    second: {fileID: 2100000, guid: 1166b2104b6b847bebb1576369f9b8c5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: blkplastic_brushed_001__native_UV_glTF__binding_65582066c6948c2a
+    second: {fileID: 2100000, guid: 958a297bbf333426f8a051bc5b187ff5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: carpaint.002__native_UV_glTF__binding_8adbeeb184f3e63c
+    second: {fileID: 2100000, guid: fbb0feddc51494a3695b0aebe38461da, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: carpaint.003__native_UV_glTF__binding_6ed81ed2b2b72a66
+    second: {fileID: 2100000, guid: 460049a8eafe34e52bb55e9b8c6c2af3, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: carpaint.005__native_UV_glTF__binding_48bb4f9c2de9e196
+    second: {fileID: 2100000, guid: dba53ba2b041c460fa25425fd8da6f1c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: carpaint.006__native_UV_glTF__binding_f51b7538267a577b
+    second: {fileID: 2100000, guid: 41330847506a4422da55b0eb3a318b1e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: carpaint.008__native_UV_glTF__binding_4ef76ed701d36608
+    second: {fileID: 2100000, guid: 21bdc3125169c4d738cbf1185cc5234a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: carpaint__native_UV_glTF__binding_4d4f68349fabe29e
+    second: {fileID: 2100000, guid: 236049236252549088f53526ddb2c927, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: carpet_001__native_UV_glTF__binding_39a46ab65f5858f9
+    second: {fileID: 2100000, guid: b95e78611810f4659b3a3135fec22840, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: chrome.002__native_UV_glTF__binding_09d2092c12bc856a
+    second: {fileID: 2100000, guid: 7527ed43cb0dd47c08f4571083f1a66c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: chrome_machined_satin__native_UV_glTF__binding_b9342c478449a61d
+    second: {fileID: 2100000, guid: e3603a7b41a4f4ee4a2e20a082e9479e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: chrome_machined_semigloss__native_UV_glTF__binding_e4c3868a2d377cc8
+    second: {fileID: 2100000, guid: d53ac34add3d74951bfa11997c289eff, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: fabric_ch1_custom__native_UV_glTF__binding_46fd9156fef21df1
+    second: {fileID: 2100000, guid: b7561a02bf6d849b4be22122b06fce1f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: fabric_embossedch1_001.006__native_UV_glTF__binding_b8242aec74728d03
+    second: {fileID: 2100000, guid: c0b0d8d357bd04d8ebcf591ec2675382, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: fabric_embossedch1_001.010__native_UV_glTF__binding_8126f9e2d58c3f1b
+    second: {fileID: 2100000, guid: 803cf64ac298a463db22a5091690a2e8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: fabricheadliner_001__native_UV_glTF__binding_4ddc48ceed4d8132
+    second: {fileID: 2100000, guid: 002e59d0df7a048b6a78d0a71417aa9a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: glass.001__native_UV_glTF__binding_51960aa88b851751
+    second: {fileID: 2100000, guid: ff08217d0e606449d988c29cd1c550eb, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: glass.003__native_UV_glTF__binding_1c5cd249c23eadbf
+    second: {fileID: 2100000, guid: d8623c820b6254028b3b8571b68aa4b0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: glass.004__native_UV_glTF__binding_d1245942a2685483
+    second: {fileID: 2100000, guid: 895a9793009fd4f81a19b0b6493e1993, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: glass.005__native_UV_glTF__binding_c2f84ac02de06b60
+    second: {fileID: 2100000, guid: d568d26dde9b04128b2f4a7191ac04d8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: glass.007__native_UV_glTF__binding_352694998e1b2695
+    second: {fileID: 2100000, guid: 9b7b3f2a5163e4395bd8c419469d65e7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: glass.008__native_UV_glTF__binding_8bb8dcfd8fddcf0b
+    second: {fileID: 2100000, guid: f28b0d1c3522d4f9184160103acdaff6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: glass.012__native_UV_glTF__binding_e7c1de02101ed51c
+    second: {fileID: 2100000, guid: 45d534e7451794f6884e15166266dc0d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: glass.013__native_UV_glTF__binding_3b78ba47471ce7dd
+    second: {fileID: 2100000, guid: f99bc41a3d4e04b4c9e4d82748ef439d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: glass.015__native_UV_glTF__binding_9c31251252cde15e
+    second: {fileID: 2100000, guid: 724d5aefbc595492bab13ad1d9320ecf, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: glass.016__native_UV_glTF__binding_5a44b965ecb88173
+    second: {fileID: 2100000, guid: 3dd955ee751844539b78735681c2e817, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: glass.018__native_UV_glTF__binding_e5ec3530a56f6721
+    second: {fileID: 2100000, guid: b89775226af1d43a38bfc85ff7675804, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: glass.019__native_UV_glTF__binding_ce850ef025528aaa
+    second: {fileID: 2100000, guid: bfd48dbd3521643b1a3f7300e8c9a8e7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: glass.021__native_UV_glTF__binding_feb99c040adda70c
+    second: {fileID: 2100000, guid: 334190d4d267f461f991add17ab98ab3, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: glass.027__native_UV_glTF__binding_17dfde34490b07fb
+    second: {fileID: 2100000, guid: b0aaae4a41ee940daa734790c81db81e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: glass.028__native_UV_glTF__binding_c075cb786f95fe89
+    second: {fileID: 2100000, guid: 8323089759a944d38993a5e14f286ab5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: glass.029__native_UV_glTF__binding_6535fd48b266fbe8
+    second: {fileID: 2100000, guid: f5d129fa5d8a748f5ba42d5d1e124200, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: glass.031__native_UV_glTF__binding_f70c6bb1abe0f847
+    second: {fileID: 2100000, guid: 1d130f232b56d4f2680149c3fa419fdf, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: glass.032__native_UV_glTF__binding_f741c6769f6a5df6
+    second: {fileID: 2100000, guid: 699c228de29d741d3b2936c471ef0ffc, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: glass__native_UV_glTF__binding_dd6ffe39c8e97a0a
+    second: {fileID: 2100000, guid: 702deda406e95486dace41966387252e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: glass_window.001__native_UV_glTF__binding_873f50d0a78d8a1d
+    second: {fileID: 2100000, guid: 7a023637e47a649ea8c7a9e5af657d2f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: glass_windshield.001__native_UV_glTF__binding_f0a5244c1c8417b6
+    second: {fileID: 2100000, guid: cbdca108bd53d48a2b8f7798695ef475, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: glass_windshield__native_UV_glTF__binding_77dd61e842be9d88
+    second: {fileID: 2100000, guid: 6bcfcb0b84c1e467a83de11c2fd6188b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: gls_rearglass__native_UV_glTF__binding_1970eea7b504bcc9
+    second: {fileID: 2100000, guid: 1fc93f44a44994f4b85eb53df586566b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: grillplastic_012__native_UV_glTF__binding_52e4d98268b432ba
+    second: {fileID: 2100000, guid: 177434413049f4bcd9ec39fec4a39936, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: int_doortags__native_UV_glTF__binding_48f1731cd04a37a8
+    second: {fileID: 2100000, guid: 426a1efe5bc9547f59e1ecfac4159c56, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: leather_hgl__native_UV_glTF__binding_946205c1de8cd95a
+    second: {fileID: 2100000, guid: 0c1470589a20b498092e427e4210e0db, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: metal_alloy_ch1__native_UV_glTF__binding_1294e0f107c5ef1e
+    second: {fileID: 2100000, guid: 3857ed1565db346d0ae56ed16000680f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: metal_brushed__native_UV_glTF__binding_3244cde847bdd568
+    second: {fileID: 2100000, guid: 5793d2e80a19a4b95892373acdd0778b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: metal_rgh_dirty__native_UV_glTF__binding_a4300f57c15314e7
+    second: {fileID: 2100000, guid: cd706eece42274d0683df08e628467d6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: metal_satin_dark__native_UV_glTF__binding_d464a4a40df5a460
+    second: {fileID: 2100000, guid: 43de42b84703740138affc5037ecd777, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: metalicpaint_silver__native_UV_glTF__binding_2b02fd370c019b4b
+    second: {fileID: 2100000, guid: 34cc6f00d61bb438eba7bef5b0af5067, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: metalicplaint_flat_darkgrey__native_UV_glTF__binding_2e52b7911b684443
+    second: {fileID: 2100000, guid: 327546371adef4c4b80d59a3200af968, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: paint.002__native_UV_glTF__binding_53593b4ed975eddd
+    second: {fileID: 2100000, guid: 0db60f32ff5f04ba6b650025868e0505, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: paint.005__native_UV_glTF__binding_3e280e4013d5e6ea
+    second: {fileID: 2100000, guid: 82daad96f2dce4e4c9aa00d5f7284627, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: paint__native_UV_glTF__binding_ecf679a11a0201b3
+    second: {fileID: 2100000, guid: 7954d9ba24c984b679a8a57852af29c3, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: paint_matteblack__native_UV_glTF__binding_3ddda2359ee7c332
+    second: {fileID: 2100000, guid: 31634367e7689412d856ad96b6dc0a8e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: plastic_rgh_001.002__native_UV_glTF__binding_138529a2b1a70b35
+    second: {fileID: 2100000, guid: 895fff707d28a44e2a6f2a952a22fd21, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: plastic_ridges_001__native_UV_glTF__binding_f777af342f36b67e
+    second: {fileID: 2100000, guid: 7c6f5ca4d90d14f3390168c40b5c38ee, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: plastic_sgl__native_UV_glTF__binding_1b01262f1ff0c76e
+    second: {fileID: 2100000, guid: 763af18c8bfd8400f95dc25f33dd889f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: rotor_edge_001__native_UV_glTF__binding_4f57a98ea25d1707
+    second: {fileID: 2100000, guid: 82da3e92ad48c4eb5a624d915633bbb8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: seat_belt_001__native_UV_glTF__binding_fbe08240f2fe7f9b
+    second: {fileID: 2100000, guid: d262260d6a35b4b959def77fd0440ccd, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: steel__native_UV_glTF__binding_d8e716552edd746c
+    second: {fileID: 2100000, guid: 6cb0a03460b7c409781726a3a94e9c71, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: stitch_003.001__native_UV_glTF__binding_453d11ed30eeb194
+    second: {fileID: 2100000, guid: 21be01f24cb8d4d108e9e55915b70306, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: stitch_003__native_UV_glTF__binding_d2c41fc240ee6e1c
+    second: {fileID: 2100000, guid: 5a71133e7df774fd0bb9d6a4b4603260, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: surgicaltubing_001__native_UV_glTF__binding_101b5b310c3d32f9
+    second: {fileID: 2100000, guid: aa4a253716f364437af0056467acc958, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: undercarriage__native_UV_glTF__binding_07b1481c42dd4b98
+    second: {fileID: 2100000, guid: e8a6bdc4cdf9d40d39098e4282eb45a2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: wood.002__native_UV_glTF__binding_20b36aa900d672a6
+    second: {fileID: 2100000, guid: 1d5d57bea159c4be38d4760139c56457, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: wood_001__native_UV_glTF__binding_cd0ecd87fa444d98
+    second: {fileID: 2100000, guid: 9b9c7e9a3c5b14853836e3fb6e43403d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: wood__native_UV_glTF__binding_7ba66327792718b7
+    second: {fileID: 2100000, guid: 9e2957f5953504583839584b711ebdb5, type: 2}
+  materials:
+    materialImportMode: 1
+    materialName: 0
+    materialSearch: 1
+    materialLocation: 1
+    searchTexturesGlobally: 0
+  animations:
+    legacyGenerateAnimations: 4
+    bakeSimulation: 0
+    resampleCurves: 1
+    optimizeGameObjects: 0
+    removeConstantScaleCurves: 0
+    motionNodeName: 
+    animationImportErrors: 
+    animationImportWarnings: 
+    animationRetargetingWarnings: 
+    animationDoRetargetingWarnings: 0
+    importAnimatedCustomProperties: 0
+    importConstraints: 0
+    animationCompression: 1
+    animationRotationError: 0.5
+    animationPositionError: 0.5
+    animationScaleError: 0.5
+    animationWrapMode: 0
+    extraExposedTransformPaths: []
+    extraUserProperties: []
+    clipAnimations: []
+    isReadable: 0
+  meshes:
+    lODScreenPercentages: []
+    globalScale: 1
+    meshCompression: 2
+    addColliders: 0
+    useSRGBMaterialColor: 1
+    sortHierarchyByName: 1
+    preBakeConvexCollisionMesh: 0
+    preBakeTriangleCollisionMesh: 0
+    importPhysicalCameras: 1
+    importVisibility: 1
+    importBlendShapes: 0
+    importCameras: 0
+    importLights: 0
+    nodeNameCollisionStrategy: 1
+    fileIdsGeneration: 2
+    swapUVChannels: 0
+    generateSecondaryUV: 0
+    useFileUnits: 1
+    keepQuads: 0
+    weldVertices: 1
+    bakeAxisConversion: 1
+    preserveHierarchy: 0
+    skinWeightsMode: 0
+    maxBonesPerVertex: 4
+    minBoneWeight: 0.001
+    optimizeBones: 1
+    generateMeshLods: 0
+    meshLodGenerationFlags: 0
+    maximumMeshLod: -1
+    importUVs: -1
+    importVertexColors: 1
+    meshOptimizationFlags: -1
+    indexFormat: 0
+    secondaryUVAngleDistortion: 8
+    secondaryUVAreaDistortion: 15.000001
+    secondaryUVHardAngle: 88
+    secondaryUVMarginMethod: 1
+    secondaryUVMinLightmapResolution: 40
+    secondaryUVMinObjectScale: 1
+    secondaryUVPackMargin: 4
+    useFileScale: 1
+    strictVertexDataChecks: 0
+  tangentSpace:
+    normalSmoothAngle: 60
+    normalImportMode: 0
+    tangentImportMode: 3
+    normalCalculationMode: 4
+    legacyComputeAllNormalsFromSmoothingGroupsWhenMeshHasBlendShapes: 0
+    blendShapeNormalImportMode: 1
+    normalSmoothingSource: 0
+    calculateBlendshapeNormalsDeltaFromImportedNormals: 0
+  referencedClips: []
+  importAnimation: 0
+  humanDescription:
+    serializedVersion: 3
+    human: []
+    skeleton: []
+    armTwist: 0.5
+    foreArmTwist: 0.5
+    upperLegTwist: 0.5
+    legTwist: 0.5
+    armStretch: 0.05
+    legStretch: 0.05
+    feetSpacing: 0
+    globalScale: 1
+    rootMotionBoneName: 
+    hasTranslationDoF: 0
+    hasExtraRoot: 0
+    skeletonHasParents: 1
+  lastHumanDescriptionAvatarSource: {instanceID: 0}
+  autoGenerateAvatarMappingIfUnspecified: 1
+  animationType: 2
+  humanoidOversampling: 1
+  avatarSetup: 0
+  addHumanoidExtraRootOnlyWhenUsingAvatar: 1
+  importBlendShapeDeformPercent: 1
+  remapMaterialsIfMaterialImportModeIsNone: 0
+  additionalBone: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
