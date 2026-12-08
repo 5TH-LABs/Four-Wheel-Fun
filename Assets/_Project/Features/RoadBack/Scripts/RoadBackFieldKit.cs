@@ -538,6 +538,17 @@ namespace FWF.RoadBack
             RefreshHands();
         }
 
+        private Vector3 heldToolOffset;
+
+        internal void OffsetHeldTools(Vector3 offset)
+        {
+            Vector3 change = offset - heldToolOffset;
+            heldToolOffset = offset;
+            if (torch) torch.transform.localPosition += change;
+            if (handset) handset.transform.localPosition += change;
+            if (beam) beam.transform.localPosition += change;
+        }
+
         private bool handsStowed;
 
         internal void SetHandsStowed(bool stowed)

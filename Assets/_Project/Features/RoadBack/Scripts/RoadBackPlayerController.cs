@@ -141,6 +141,7 @@ namespace FWF.RoadBack
                 hudSearched = true;
             }
             fieldKit = GetComponent<RoadBackFieldKit>();
+            gameObject.AddComponent<RoadBackDriverAnimation>().Configure(this, controller, fieldKit);
             if (RoadBackState.Instance != null)
             {
                 if (playerCamera != null)

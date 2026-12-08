@@ -87,3 +87,9 @@ Kits 21–25 are the team's custom Blender inspection torch, forestry handset, e
 | Asset | Source and licence |
 |---|---|
 | `Assets/_Project/Audio/Resources/RoadBack/WreckRadio.ogg` | User-supplied `Audio assets/Dase Angana Chandunu Maneth ft. Rashod Dewmin Perera.mp3`, converted to a mono radio mix. Licence status unverified. |
+
+## Road Back animation
+
+| Asset | Source |
+|---|---|
+| Road Back first-person legs and movement | User-supplied Adobe Mixamo character FBX and selected clips from Male Locomotion and Action Adventure. Leg meshes and clothing texture exported for the first-person view. |

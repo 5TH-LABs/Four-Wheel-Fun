@@ -32,6 +32,24 @@ namespace FWF.RoadBack.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator DriverLegsPlayWithoutTakingOverTheFirstPersonCamera()
+        {
+            yield return LoadGrayboxScene();
+            var player = Object.FindAnyObjectByType<RoadBackPlayerController>();
+            var body = player.transform.Find("First-person driver legs");
+            Assert.IsNotNull(body);
+            Assert.IsTrue(body.gameObject.activeInHierarchy, "The rig must find its imported animation clips.");
+            Assert.AreEqual(2, body.GetComponentsInChildren<SkinnedMeshRenderer>().Length);
+            Assert.AreEqual(0, body.GetComponentsInChildren<Collider>().Length);
+            Assert.IsFalse(player.PlayerCamera.transform.IsChildOf(body));
+
+            var hips = body.GetComponentsInChildren<Transform>().First(bone => bone.name.EndsWith("Hips"));
+            var start = hips.localRotation;
+            yield return new WaitForSeconds(0.4f);
+            Assert.Greater(Quaternion.Angle(start, hips.localRotation), 0.01f, "The imported idle should animate the pelvis.");
+        }
+
+        [UnityTest]
         public IEnumerator JournalMatchesOnlyAfterBothNotesAreFound()
         {
             yield return LoadGrayboxScene();
@@ -681,7 +699,7 @@ namespace FWF.RoadBack.Tests.PlayMode
                 Assert.IsNull(GameObject.Find("OneShotAudio"), "PlayAtPoint should reuse pooled AudioSources instead of spawning GameObjects.");
                 Assert.AreEqual(childCountBefore, audio.transform.childCount);
 
-                // Horror lights must be present and steady out cleanly under ReduceCameraMotion (GDD §9.1)
+                // Horror lights must be present and steady out cleanly under ReduceCameraMotion (GDD �9.1)
                 var horrorLights = Object.FindObjectsByType<RoadBackHorrorLightFX>(FindObjectsInactive.Exclude);
                 Assert.GreaterOrEqual(horrorLights.Length, 5, "Expected RoadBackHorrorLightFX components wired onto scene horror lights.");
                 RoadBackState.Instance.ReduceCameraMotion = true;
