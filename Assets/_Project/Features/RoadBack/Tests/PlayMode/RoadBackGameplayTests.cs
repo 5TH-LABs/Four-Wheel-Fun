@@ -23,6 +23,7 @@ namespace FWF.RoadBack.Tests.PlayMode
         {
 #if UNITY_EDITOR
             RoadBackState.SkipStartFlowOnNextLoad = skipStartFlow;
+            RoadBackState.RescueLoopCompleted = false; // every test here starts in loop 1
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
             for (int i = 0; i < 6; i++) yield return null;
 #else
@@ -493,9 +494,13 @@ namespace FWF.RoadBack.Tests.PlayMode
             for (int i = 0; i < 120 && RoadBackState.Instance == state; i++) yield return null;
             yield return null;
             Assert.AreEqual(previousLoop + 1, RoadBackState.LoopCount);
-            Assert.AreEqual(RoadBackCheckpoint.Wreck, RoadBackState.Instance.ActiveCheckpoint);
+            // Waking after the full first loop starts "the last signal" at the station.
+            Assert.IsTrue(RoadBackState.RescueLoopCompleted);
+            for (int i = 0; i < 4; i++) yield return null;
+            Assert.AreEqual(RoadBackCheckpoint.Generator, RoadBackState.Instance.ActiveCheckpoint);
             Assert.IsFalse(Object.FindObjectsByType<CampCrateInteractable>().Any(c => c.IsOpened));
             RoadBackState.LoopCount = previousLoop;
+            RoadBackState.RescueLoopCompleted = false;
 
             LogAssert.NoUnexpectedReceived();
 #else

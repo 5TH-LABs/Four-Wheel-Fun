@@ -6,7 +6,8 @@ namespace FWF.RoadBack
         public override string Prompt => "Activate the distress beacon";
 
         public override bool CanInteract => base.CanInteract && RoadBackState.Instance != null &&
-            RoadBackState.Instance.SosAcknowledged && !RoadBackState.Instance.BeaconActivated;
+            RoadBackState.Instance.SosAcknowledged && !RoadBackState.Instance.BeaconActivated &&
+            !RoadBackState.RescueLoopCompleted; // last-signal loop: the beacon stays dark
 
         public override void Interact(RoadBackPlayerController player)
         {

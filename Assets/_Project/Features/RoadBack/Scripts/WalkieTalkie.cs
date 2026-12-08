@@ -29,10 +29,14 @@ namespace FWF.RoadBack
         private void OnStateChanged(string key)
         {
             if (kit != null && !kit.HasHandset) return;
-            var lines = VoiceLines.For(key, RoadBackState.LoopCount);
+            bool lastSignal = RoadBackState.RescueLoopCompleted;
+            var lines = VoiceLines.For(key, RoadBackState.LoopCount, lastSignal);
             if (lines == null) return;
-            foreach (var line in lines) queue.Enqueue((VoiceLines.Speaker(key, RoadBackState.LoopCount), line));
+            foreach (var line in lines) queue.Enqueue((VoiceLines.Speaker(key, RoadBackState.LoopCount, lastSignal), line));
         }
+
+        /// <summary>True when no handset line is showing or waiting.</summary>
+        public bool IsIdle => queue.Count == 0 && Time.time >= nextLineTime;
 
         private void Update()
         {

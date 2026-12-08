@@ -356,6 +356,22 @@ namespace FWF.RoadBack
             return true;
         }
 
+        /// <summary>
+        /// Last-signal loop: you start already carrying the handset, with the yard calls behind you.
+        /// The radio-room call (index 3) stays unanswered so it still rings after the latch.
+        /// </summary>
+        public void GrantHandsetForLastSignal()
+        {
+            HasHandset = true;
+            GateChecked = true;
+            Entered = true;
+            ClearedCulvert = true;
+            answeredMask |= 0b0111;
+            if (shelfHandsetObject) shelfHandsetObject.SetActive(false);
+            RefreshHands();
+            SaveCheckpointSnapshot();
+        }
+
         public void EquipTorch()
         {
             activeTool = HeldTool.Torch;
