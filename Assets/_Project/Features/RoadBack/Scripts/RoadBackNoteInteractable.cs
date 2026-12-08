@@ -64,9 +64,14 @@ namespace FWF.RoadBack
                 return;
             }
 
+            // Keep the camp half in its own clue record until the player compares both pages.
+            bool stationLog = clueId == "station_handwriting_reveal" && !string.IsNullOrEmpty(rightColumnBody);
+            string shownTitle = stationLog ? "Station Three log" : title;
+            string shownBody = stationLog ? rightColumnBody : body;
+            string otherColumn = stationLog || string.IsNullOrEmpty(rightColumnBody) ? null : rightColumnBody;
             if (state != null)
             {
-                state.RecordClue(clueId, title, body, string.IsNullOrEmpty(rightColumnBody) ? null : rightColumnBody);
+                state.RecordClue(clueId, shownTitle, shownBody, otherColumn);
                 if (marksCampWarning) state.MarkCampWarningRead();
             }
 
@@ -77,7 +82,7 @@ namespace FWF.RoadBack
 
             if (hud != null)
             {
-                hud.OpenNotePanel(title, body, string.IsNullOrEmpty(rightColumnBody) ? null : rightColumnBody);
+                hud.OpenNotePanel(shownTitle, shownBody, otherColumn);
             }
         }
     }

@@ -18,6 +18,8 @@ namespace FWF.RoadBack
         private float cooldownTimer;
         private float phase;
 
+        private void Start() => DelayedShedBell.Install(this);
+
         public bool IsTiedOff => tiedOff;
 
         public void Configure(Transform pivot)
