@@ -400,17 +400,17 @@ namespace FWF.RoadBack
             RoadBackState.Instance?.BeginPlayFromTitle();
         }
 
-        // Opening cards: the boat in the storm, the light on the cliffs, the reef. Captions over black until
-        // art exists: drop panel1..panel6 into UI/Resources/Comic/Boat and they show with no code change.
+        // Opening cards: the boat in the storm, the light on the cliffs, the reef. Art: UI/Resources/Comic/Boat/panelN
+        // (a missing panel shows as black, so the last card is a deliberate cut to black before you wake).
         private static readonly string[] ComicCaptions =
         {
-            "Night. Somewhere off the coast, the engine coughed and died.",
+            "Dusk. Somewhere off the coast, the engine coughed and died.",
             "The storm pushed me in toward an island I couldn't see.",
-            "Then a light on the cliffs. A harbour, I thought.",
-            "I steered for it.",
+            "Then a light on the cliffs. A harbour, I thought. I steered for it.",
             "The reef.",
             null
         };
+        private const int ReefCard = 3;
 
         private void PlayPressed()
         {
@@ -432,7 +432,7 @@ namespace FWF.RoadBack
             comicImage.style.backgroundImage = art != null ? new StyleBackground(art) : new StyleBackground(StyleKeyword.None);
             var audio = RoadBackAudio.Instance;
             if (audio != null && page == 0) audio.PlayUi(audio.RainHeavyLoop, 0.45f);
-            if (audio != null && page == 4) { audio.PlayUi(audio.GateSlamClip, 0.9f); audio.PlayUi(audio.DoorThudClip, 0.8f); }
+            if (audio != null && page == ReefCard) { audio.PlayUi(audio.GateSlamClip, 0.9f); audio.PlayUi(audio.DoorThudClip, 0.8f); }
         }
 
         public void ShowVoice(string speaker, string text, float duration)

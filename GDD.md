@@ -75,7 +75,7 @@ mystery and stealth. No combat.
 10–20 minutes. Believe you are escaping; learn at the end you have been following yourself.
 
 ## 4. Core loop
-1. Intro cards over black (boat, storm, the light on the cliffs, the reef; skippable). Wake on the shore, climb
+1. Four illustrated intro cards (engine dies, storm, the light on the cliffs, the reef), then a cut to black; skippable. Wake on the shore, climb
 to the road and the Jeep wreck. 2. The road bends back to the wreck. 3. Locked gate with a warning
 sign; climb the ladder. 4. Camp: walkie-talkie, deduce the right crate, fuse; the axe can cut open the main gate. 5. Cross the ravine,
 take the cable. 6. Station: fuse + cable, start the generator, run, latch the door. 7. Tune the desk radio to the
