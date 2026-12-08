@@ -1,4 +1,4 @@
-// Water sheeting across the eye: soft, irregular splashes that refract, blur and smear the scene.
+// Raindrops hitting the eye: small, sharp lens drops that pop with a splash crown and never slide.
 // Everything is procedural. Drawn by WateryEyeRendererFeature as a full-screen pass over _BlitTexture.
 Shader "Hidden/FWF/WateryEyeRain"
 {
@@ -21,9 +21,10 @@ Shader "Hidden/FWF/WateryEyeRain"
 
             #define SPLASH_COUNT 8
             #define BLUR_TAPS 12
+            #define BEAD_COUNT 5
 
             float4 _Splashes[SPLASH_COUNT];     // xy = screen position (0..1, y up), z = radius (screen heights), w = opacity
-            float4 _SplashShapes[SPLASH_COUNT]; // x = downward smear, y = noise seed, z = distortion scale
+            float4 _SplashShapes[SPLASH_COUNT]; // x = splash crown phase (0 impact, 1 gone), y = noise seed, z = distortion scale
             float _GlobalWetness;
             float _DistortionStrength;
             float _BlurRadius;                  // pixels at 1080p
@@ -86,15 +87,12 @@ Shader "Hidden/FWF/WateryEyeRain"
                 float2 screen = float2(uv.x, _WateryFlipY > 0.5 ? 1.0 - uv.y : uv.y);
                 float aspect = _ScreenParams.x / _ScreenParams.y;
                 float2 p = float2(screen.x * aspect, screen.y);
-                float t = _WateryTime;
 
-                // Domain warp shared by every layer, so edges are ragged and never circular. It creeps downwards.
-                float2 warp = float2(SoftNoise(p * 2.6 + float2(0.0, t * 0.35)), SoftNoise(p * 2.6 + float2(5.2, t * 0.35 + 1.3)));
-                // Tall, thin variation: the streaks inside running water.
-                float streak = SimplexNoise((p + warp * 0.08) * float2(6.0, 1.8) + float2(0.0, t * 0.9));
+                // Static noise for ragged edges. Nothing here moves with time, so water never creeps down.
+                float2 warp = float2(SoftNoise(p * 9.0), SoftNoise(p * 9.0 + float2(5.2, 1.3)));
 
-                float water = 0.0;
-                float bend = 0.0;
+                float water = 0.0;  // how much of this pixel is covered by water
+                float height = 0.0; // water surface; its slope bends the light
                 [loop] for (int i = 0; i < SPLASH_COUNT; i++)
                 {
                     float4 splash = _Splashes[i];
@@ -103,44 +101,64 @@ Shader "Hidden/FWF/WateryEyeRain"
                     float4 shape = _SplashShapes[i];
                     float radius = max(splash.z, 0.001);
                     float2 d = p - float2(splash.x * aspect, splash.y);
-                    if (d.y < 0.0) d.y /= 1.0 + shape.x; // gravity: the lower half trails downwards
-                    if (dot(d, d) > radius * radius * 5.5) continue;
+                    if (dot(d, d) > radius * radius * 10.24) continue; // beyond the crown's reach
 
-                    d += warp * radius * 0.75;
-                    d += SimplexNoise(d / radius * 1.6 + shape.y) * radius * 0.28;
+                    // The drop: a domed lens with a crisp, slightly irregular rim.
+                    float2 q = d + warp * radius * 0.12;
+                    float r = length(q) / radius + SimplexNoise(q / radius * 1.4 + shape.y) * 0.09;
+                    float cover = 1.0 - smoothstep(0.85, 1.05, r);
+                    float smoothR = length(d) / radius; // noise shapes the rim only; the lens stays smooth
+                    float surface = sqrt(saturate(1.0 - smoothR * smoothR * 0.8)) * cover;
 
-                    float body = 1.0 - smoothstep(0.1, 1.0, length(d) / radius);
-                    body *= saturate(0.9 + streak * 0.35);
+                    // The splash: a thin ripple ring and a few flung beads, both gone within a moment.
+                    float phase = shape.x;
+                    if (phase < 1.0)
+                    {
+                        float fade = (1.0 - phase) * (1.0 - phase);
+                        float ring = (length(d) / radius - (1.0 + 1.6 * phase)) / 0.12;
+                        float crown = exp(-ring * ring) * fade;
+                        surface += crown * 0.35;
+                        cover = max(cover, crown * 0.6);
 
-                    float amount = saturate(body * splash.w);
-                    water += amount * (1.0 - water); // overlapping splashes merge
-                    bend = max(bend, amount * shape.z);
+                        [unroll] for (int b = 0; b < BEAD_COUNT; b++)
+                        {
+                            float angle = (b + frac(shape.y * (b + 1) * 0.37)) * (TWO_PI / BEAD_COUNT);
+                            float reach = radius * (1.3 + 1.2 * phase) * (0.75 + 0.25 * frac(shape.y * (b + 3) * 0.61));
+                            float br = length(d - float2(cos(angle), sin(angle)) * reach) / (radius * 0.14);
+                            float bead = (1.0 - smoothstep(0.7, 1.0, br)) * (1.0 - phase);
+                            surface += bead * sqrt(saturate(1.0 - br * br)) * 0.3;
+                            cover = max(cover, bead);
+                        }
+                    }
+
+                    water = max(water, saturate(cover * splash.w));
+                    // Scaled by radius so small and large drops bend light by the same amount.
+                    height += surface * splash.w * radius * 7.0 * shape.z;
                 }
 
                 // Peripheral tear film, strongest at the edges of the view.
                 float edge = smoothstep(0.30, 0.72, length(screen - 0.5));
-                float film = edge * _GlobalWetness;
-                float undulation = SimplexNoise(p * float2(2.4, 1.6) + warp * 0.25 + float2(t * 0.13, t * 0.27));
+                float film = edge * _GlobalWetness * 0.35;
+                float undulation = SimplexNoise(p * float2(2.4, 1.6));
 
                 // Blink / wipe: a wavy front travels down, clearing everything above it.
                 float keep = 1.0;
                 float bulge = 0.0;
                 if (_Wipe.y > 0.5)
                 {
-                    float front = _Wipe.x + warp.x * 0.035;
+                    float front = _Wipe.x + warp.x * 0.015;
                     keep = 1.0 - smoothstep(front - 0.07, front + 0.07, screen.y);
                     float k = (screen.y - front) / 0.06;
                     bulge = exp(-k * k) * _Wipe.z;
                 }
                 water *= keep;
+                height *= keep;
                 film *= keep;
 
-                // Heightfield of the water surface; its slope bends the light.
-                float height = water * (1.0 + streak * 0.15) * max(bend / max(water, 0.001), 0.5)
-                             + film * undulation * 0.16 + bulge * 0.45;
+                height += film * undulation * 0.16 + bulge * 0.45;
                 float2 slope = float2(ddx(height) / ddx(screen.x), ddy(height) / ddy(screen.y));
 
-                float wet = saturate(water * 1.5 + film * 0.8 + bulge * 0.7);
+                float wet = saturate(water + film * 0.8 + bulge * 0.7);
                 float2 offset = -slope * _DistortionStrength;
                 offset *= min(1.0, 0.05 / max(length(offset), 0.0001));
                 if (_WateryFlipY > 0.5) offset.y = -offset.y;
@@ -149,7 +167,7 @@ Shader "Hidden/FWF/WateryEyeRain"
                     return half4(SampleScene(uv), 1.0);
 
                 float2 bent = uv + offset;
-                float2 blur = float2(1.0 / aspect, 1.0) * (_BlurRadius / 1080.0) * wet;
+                float2 blur = float2(1.0 / aspect, 1.0) * (_BlurRadius / 1080.0) * saturate(water + bulge); // the film never blurs
                 half3 colour = 0.0;
                 [unroll] for (int tap = 0; tap < BLUR_TAPS; tap++)
                     colour += SampleScene(bent + PoissonDisk[tap] * blur);

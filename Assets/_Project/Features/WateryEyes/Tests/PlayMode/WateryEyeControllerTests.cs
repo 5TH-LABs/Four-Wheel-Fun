@@ -27,10 +27,45 @@ namespace FWF.WateryEyes.Tests
         [Test]
         public void RainBuildsSplashesAndWetness()
         {
-            Run(3f);
-            Assert.Greater(controller.Wetness, 0.5f);
+            controller.ReflexBlinkChance = 0f;
+            Run(7f); // the first drop lands at ~6.7 s when looking ahead
+            Assert.Greater(controller.Wetness, 0f);
             Assert.Greater(controller.ActiveSplashes, 0);
             Assert.IsTrue(WateryEyeState.Visible);
+        }
+
+        [Test]
+        public void DropsAreRare()
+        {
+            controller.ReflexBlinkChance = 0f;
+            Run(3f);
+            Assert.AreEqual(0, controller.ActiveSplashes);
+        }
+
+        [Test]
+        public void SplashesDoNotSlide()
+        {
+            controller.ReflexBlinkChance = 0f;
+            controller.SpawnSplash(new Vector2(0.5f, 0.6f), 0.05f, 1f);
+            Run(0.5f);
+            Assert.AreEqual(1, controller.ActiveSplashes);
+            Assert.AreEqual(0.6f, WateryEyeState.Splashes[0].y);
+        }
+
+        [Test]
+        public void AHitTriggersAReflexBlink()
+        {
+            controller.ReflexBlinkChance = 1f;
+            controller.RainIntensity = 0f;
+            controller.SpawnSplash(new Vector2(0.5f, 0.5f), 0.05f, 2f);
+            bool blinked = false;
+            for (int i = 0; i < 24; i++)
+            {
+                controller.Tick(0.05f);
+                blinked |= controller.IsWiping;
+            }
+            Assert.IsTrue(blinked);
+            Assert.AreEqual(0, controller.ActiveSplashes);
         }
 
         [Test]
@@ -57,7 +92,7 @@ namespace FWF.WateryEyes.Tests
         [Test]
         public void WipeClearsTheScreen()
         {
-            Run(3f);
+            controller.SpawnSplash(new Vector2(0.5f, 0.5f), 0.05f, 5f);
             controller.TriggerBlinkOrWipe();
             controller.RainIntensity = 0f;
             Run(0.6f);
@@ -69,7 +104,7 @@ namespace FWF.WateryEyes.Tests
         [Test]
         public void MenusHideTheWater()
         {
-            Run(2f);
+            controller.SpawnSplash(new Vector2(0.5f, 0.5f), 0.05f, 5f);
             controller.Suppressed = true;
             controller.Tick(0.05f);
             Assert.IsFalse(WateryEyeState.Visible);
