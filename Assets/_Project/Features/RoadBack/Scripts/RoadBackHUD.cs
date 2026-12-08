@@ -33,11 +33,13 @@ namespace FWF.RoadBack
         private VisualElement root;
         private VisualElement hud, note, radio, journal, pause, safety, title, controls, settings, credits, fade, ending;
         private Button bonnetExit;
-        private VisualElement crosshair, stamina, staminaFill, captions, needle;
+        private VisualElement crosshair, stamina, staminaFill, captions, needle, lockFill, walkie;
+        private Label radioFrequency, walkieReadout, walkieHeard;
+        private WalkieTuner tuner;
+        private float tuneHeld;
         private Label objective, fuseBadge, cableBadge, rainBadge, toast, prompt, posture, debug,
             noteTitle, noteLeft, noteRight, lamp, radioCaption, radioStatus, fadeText, endingTitle, endingBody;
         private readonly Label[] captionLabels = new Label[4];
-        private readonly Button[] channelButtons = new Button[3];
 
         private static bool startupCompleted;
         private VideoPlayer startupPlayer;
@@ -114,6 +116,8 @@ namespace FWF.RoadBack
             noteTitle = root.Q<Label>("note-title"); noteLeft = root.Q<Label>("note-left");
             noteRight = root.Q<Label>("note-right"); lamp = root.Q<Label>("lamp");
             radioCaption = root.Q<Label>("radio-caption"); radioStatus = root.Q<Label>("radio-status");
+            radioFrequency = root.Q<Label>("radio-frequency"); lockFill = root.Q("lock-fill");
+            walkie = root.Q("walkie"); walkieReadout = root.Q<Label>("walkie-readout"); walkieHeard = root.Q<Label>("walkie-heard");
             fadeText = root.Q<Label>("fade-text"); endingTitle = root.Q<Label>("ending-title");
             endingBody = root.Q<Label>("ending-body");
             fpsBadge = root.Q<Label>("fps");
@@ -126,16 +130,14 @@ namespace FWF.RoadBack
                 captions.Add(captionLabels[i]);
             }
 
-            for (int i = 0; i < channelButtons.Length; i++)
-            {
-                int channel = i;
-                channelButtons[i] = root.Q<Button>("channel-" + i);
-                channelButtons[i].clicked += () => activeRadioDesk?.SelectChannel(channel);
-            }
+            Click("tune-down-coarse", () => activeRadioDesk?.Nudge(-RadioDeskInteractable.CoarseStep));
+            Click("tune-down", () => activeRadioDesk?.Nudge(-RadioDeskInteractable.FineStep));
+            Click("tune-up", () => activeRadioDesk?.Nudge(RadioDeskInteractable.FineStep));
+            Click("tune-up-coarse", () => activeRadioDesk?.Nudge(RadioDeskInteractable.CoarseStep));
 
             Click("note-close", CloseNotePanel);
             Click("bonnet-exit", () => player?.LeaveWreckBonnet());
-            Click("radio-send", () => activeRadioDesk?.TransmitCurrentChannel());
+            Click("radio-send", () => activeRadioDesk?.Transmit());
             Click("radio-close", CloseRadioPanel);
             Click("journal-close", CloseJournal);
             Click("resume", () => RoadBackState.Instance?.SetPaused(false));
@@ -644,15 +646,37 @@ namespace FWF.RoadBack
             }
             else if (radioOpen && activeRadioDesk != null)
             {
-                if (kb.leftArrowKey.wasPressedThisFrame || kb.aKey.wasPressedThisFrame) activeRadioDesk.StepChannel(-1);
-                else if (kb.rightArrowKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame) activeRadioDesk.StepChannel(1);
-                else if (kb.eKey.wasPressedThisFrame) activeRadioDesk.TransmitCurrentChannel();
+                TuneDesk(kb);
             }
             else if (kb.jKey.wasPressedThisFrame) // Tab belongs to the field kit
             {
                 if (journalOpen) CloseJournal();
                 else if (!state.IsPaused && !state.IsInModalPanel && !state.IsTransitioning && !state.EndingPlayed) OpenJournal();
             }
+        }
+
+        // A/D nudges and then creeps while held, W/S jumps, the wheel does both.
+        private void TuneDesk(Keyboard kb)
+        {
+            int direction = (kb.dKey.isPressed || kb.rightArrowKey.isPressed ? 1 : 0) -
+                            (kb.aKey.isPressed || kb.leftArrowKey.isPressed ? 1 : 0);
+            if (kb.dKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame ||
+                kb.aKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame)
+            {
+                tuneHeld = 0f;
+                activeRadioDesk.Nudge(direction * RadioDeskInteractable.FineStep);
+            }
+            else if (direction != 0)
+            {
+                tuneHeld += Time.unscaledDeltaTime;
+                if (tuneHeld > 0.25f) activeRadioDesk.Nudge(direction * RadioDeskInteractable.SweepPerSecond * Time.unscaledDeltaTime);
+            }
+
+            if (kb.wKey.wasPressedThisFrame) activeRadioDesk.Nudge(RadioDeskInteractable.CoarseStep);
+            if (kb.sKey.wasPressedThisFrame) activeRadioDesk.Nudge(-RadioDeskInteractable.CoarseStep);
+            float wheel = Mouse.current != null ? Mouse.current.scroll.ReadValue().y : 0f;
+            if (wheel != 0f) activeRadioDesk.Nudge(Mathf.Sign(wheel) * WalkieTuner.Step);
+            if (kb.eKey.wasPressedThisFrame) activeRadioDesk.Transmit();
         }
 
         private void Refresh()
@@ -680,6 +704,14 @@ namespace FWF.RoadBack
             objective.text = state.CurrentObjective;
             health.text = $"HEALTH {state.Health}/{RoadBackState.MaxHealth}" + (RoadBackState.LoopCount > 0 ? $"   LOOP {RoadBackState.LoopCount + 1}" : "");
             Show(voice, voiceTimer > 0f);
+            if (tuner == null && player != null) tuner = player.GetComponent<WalkieTuner>();
+            bool listening = tuner != null && tuner.Listening;
+            Show(walkie, listening);
+            if (listening)
+            {
+                walkieReadout.text = tuner.Readout;
+                walkieHeard.text = tuner.Heard;
+            }
             Badge(fuseBadge, state.FuseCollected, state.FuseInstalled ? "FUSE: INSTALLED" : "FUSE: CARRIED");
             Badge(cableBadge, state.CableCollected, state.CableInstalled ? "CABLE: INSTALLED" : "CABLE: CARRIED");
 
@@ -718,13 +750,12 @@ namespace FWF.RoadBack
 
         private void RefreshRadio()
         {
-            for (int i = 0; i < channelButtons.Length; i++)
-                channelButtons[i].EnableInClassList("selected", activeRadioDesk.SelectedChannel == i);
-            needle.style.left = Length.Percent(activeRadioDesk.GetNeedleLevel() * 96f);
-            bool lit = activeRadioDesk.IsSignalLampLit();
-            lamp.EnableInClassList("lamp-on", lit);
-            lamp.text = lit ? "PULSE" : "quiet";
-            radioCaption.text = activeRadioDesk.GetChannelCaption();
+            radioFrequency.text = $"{activeRadioDesk.Frequency:0.000} MHz    signal {WalkieTuner.Meter(activeRadioDesk.Clarity)}";
+            needle.style.left = Length.Percent(activeRadioDesk.Dial01 * 98f);
+            lockFill.style.width = Length.Percent(activeRadioDesk.Lock01 * 100f);
+            lamp.EnableInClassList("lamp-on", activeRadioDesk.Locked);
+            lamp.text = activeRadioDesk.Locked ? "LOCKED" : "no lock";
+            radioCaption.text = activeRadioDesk.Caption;
             radioStatus.text = activeRadioDesk.StatusMessage;
         }
 

@@ -60,14 +60,16 @@ namespace FWF.RoadBack.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator WrongChannelCostsOneHitAndLeavesDispatchAvailable()
+        public IEnumerator MimicCarrierCostsOneHitAndLeavesDispatchAvailable()
         {
             yield return LoadGrayboxScene();
             var state = RoadBackState.Instance;
             var radio = Object.FindAnyObjectByType<RadioDeskInteractable>();
             int health = state.Health;
-            radio.SelectChannel(0);
-            radio.TransmitCurrentChannel();
+            radio.SetFrequency(RadioStations.MimicRescueFrequency);
+            radio.Tick(0f, 0f);
+            radio.Tick(1f, 0f);
+            radio.Transmit();
             Assert.AreEqual(health - 1, state.Health);
             Assert.IsFalse(state.SosAcknowledged);
         }
@@ -469,12 +471,14 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.IsFalse(state.ChaseActive);
             Assert.IsFalse(latch.IsEastUnlocked, "East exit must stay locked before SOS confirmation.");
 
-            // 10. Channel C unlocks the east exit and checkpoint barrier.
+            // 10. A locked rescue carrier unlocks the east exit and checkpoint barrier.
             var radio = Object.FindAnyObjectByType<RadioDeskInteractable>();
-            radio.SelectChannel(2);
-            radio.TransmitCurrentChannel();
+            radio.SetFrequency(RadioStations.RescueFrequency);
+            radio.Tick(0f, 0f);
+            radio.Tick(RadioDeskInteractable.LockSeconds + 0.1f, 0f);
+            radio.Transmit();
             yield return new WaitForSeconds(3.2f);
-            Assert.IsTrue(state.SosAcknowledged, "Channel C should acknowledge SOS.");
+            Assert.IsTrue(state.SosAcknowledged, "The rescue carrier should acknowledge the SOS.");
             Assert.IsTrue(latch.IsEastUnlocked, "SOS confirmation must unlock east exit and checkpoint barrier.");
 
             // 11. Rescue truck finishes run once

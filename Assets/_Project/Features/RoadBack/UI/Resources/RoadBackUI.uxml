@@ -30,7 +30,7 @@
                     <ui:Label text="STAMINA" class="eyebrow" />
                     <ui:VisualElement class="bar"><ui:VisualElement name="stamina-fill" class="bar-fill" /></ui:VisualElement>
                 </ui:VisualElement>
-                <ui:Label text="Tab: Field kit  |  J: Journal  |  Esc: Pause" class="hint" />
+                <ui:Label text="Tab: Field kit  |  R: Walkie  |  M: Phone  |  J: Journal  |  Esc: Pause" class="hint" />
             </ui:VisualElement>
             <ui:VisualElement class="center-band caption-band" picking-mode="Ignore">
                 <ui:VisualElement name="captions" class="captions" />
@@ -39,6 +39,13 @@
                 <ui:VisualElement name="voice" class="voice">
                     <ui:Label name="voice-speaker" class="eyebrow voice-speaker" />
                     <ui:Label name="voice-text" class="body" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="center-band walkie-band" picking-mode="Ignore">
+                <ui:VisualElement name="walkie" class="voice">
+                    <ui:Label name="walkie-readout" class="eyebrow voice-speaker" />
+                    <ui:Label name="walkie-heard" class="body" />
+                    <ui:Label text="Wheel or Z/X: tune (Shift: fast)  |  R: lower" class="hint" />
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:Label name="debug" class="card debug" />
@@ -62,15 +69,18 @@
         <ui:VisualElement name="radio" class="screen dim">
             <ui:VisualElement class="panel wide">
                 <ui:Label text="STATION THREE: EMERGENCY RADIO" class="heading" />
-                <ui:Label text="Channel card: rescue answers on the steady two-note double pulse." class="body" />
-                <ui:VisualElement class="row">
-                    <ui:Button name="channel-0" text="Channel A" class="button channel" />
-                    <ui:Button name="channel-1" text="Channel B" class="button channel" />
-                    <ui:Button name="channel-2" text="Channel C" class="button channel" />
-                </ui:VisualElement>
+                <ui:Label text="A/D tune (hold to creep)  |  W/S jump  |  wheel  |  E send. Hold the carrier until the lock fills." class="body" />
+                <ui:Label name="radio-frequency" class="heading" />
                 <ui:VisualElement class="row">
                     <ui:VisualElement class="dial"><ui:VisualElement name="needle" class="needle" /></ui:VisualElement>
                     <ui:Label name="lamp" class="lamp" />
+                </ui:VisualElement>
+                <ui:VisualElement class="bar lock"><ui:VisualElement name="lock-fill" class="bar-fill" /></ui:VisualElement>
+                <ui:VisualElement class="row">
+                    <ui:Button name="tune-down-coarse" text="&lt;&lt;  0.1" class="button tune" />
+                    <ui:Button name="tune-down" text="&lt;  fine" class="button tune" />
+                    <ui:Button name="tune-up" text="fine  &gt;" class="button tune" />
+                    <ui:Button name="tune-up-coarse" text="0.1  &gt;&gt;" class="button tune" />
                 </ui:VisualElement>
                 <ui:Label name="radio-caption" class="body" />
                 <ui:Label name="radio-status" class="eyebrow" />
@@ -185,6 +195,7 @@
                         <ui:VisualElement class="bind"><ui:VisualElement class="keys"><ui:Label text="Tab" class="key key-wide" /></ui:VisualElement><ui:Label text="Field kit (torch, handset)" class="action" /></ui:VisualElement>
                         <ui:VisualElement class="bind"><ui:VisualElement class="keys"><ui:Label text="J" class="key" /></ui:VisualElement><ui:Label text="Journal" class="action" /></ui:VisualElement>
                         <ui:VisualElement class="bind"><ui:VisualElement class="keys"><ui:Label text="M" class="key" /></ui:VisualElement><ui:Label text="Phone map" class="action" /></ui:VisualElement>
+                        <ui:VisualElement class="bind"><ui:VisualElement class="keys"><ui:Label text="R" class="key" /></ui:VisualElement><ui:Label text="Raise walkie (wheel / Z X: tune)" class="action" /></ui:VisualElement>
                         <ui:VisualElement class="bind"><ui:VisualElement class="keys"><ui:Label text="V" class="key" /></ui:VisualElement><ui:Label text="Wipe your eyes" class="action" /></ui:VisualElement>
                         <ui:VisualElement class="bind"><ui:VisualElement class="keys"><ui:Label text="Esc" class="key" /></ui:VisualElement><ui:Label text="Pause / close" class="action" /></ui:VisualElement>
                         <ui:Label text="MOUSE" class="eyebrow spaced" />

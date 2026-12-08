@@ -21,13 +21,13 @@ namespace FWF.RoadBack
         [SerializeField] AudioClip ringClip;
         [SerializeField] AudioClip[] callVoiceClips = new AudioClip[4];
 
-        static readonly string[] Titles = { "Empty tray", "The far bank", "Pump yard", "Double pulse" };
+        static readonly string[] Titles = { "Empty tray", "The far bank", "Pump yard", "Rescue band" };
         static readonly string[] Messages =
         {
-            "I know what you're looking for. The tray was empty when I got here, too.|Find the station fuse. Dispatch has a transmitter that can reach the road.",
+            "I know what you're looking for. The tray was empty when I got here, too.|Find the station fuse. Raise me with R and roll the dial. Someone is still talking about it.|Nothing out here comes through clean. If a voice does, it isn't us.",
             "When the rain hits the roof, watch the far bank.|He always comes back to the beam. Get to the lookout.",
             "Take the service gate. The pump yard has the generator.|Get power back to dispatch.",
-            "My log is on the desk. Match the double pulse, then send.|If someone else answers, listen to them."
+            "My log on the desk has the front of the rescue band. The rest is on the air.|Hold the needle on the voice that keeps breaking up. The clean one isn't us."
         };
         const string RescueDirectionsText = "Station Three, we hear you. Climb the relay tower past Checkpoint 3 and light the beacon.";
 
@@ -144,6 +144,7 @@ namespace FWF.RoadBack
             motor = GetComponent<CharacterController>();
             driver = GetComponent<RoadBackPlayerController>();
             phoneMap = GetComponent<RoadBackPhoneMap>();
+            if (!GetComponent<WalkieTuner>()) gameObject.AddComponent<WalkieTuner>();
             stalker = StalkerController.FindMain();
             stalkerSearched = true;
 
@@ -295,8 +296,17 @@ namespace FWF.RoadBack
             State?.SetObjective("Jump down into the yard. Check the maintenance bench for a battery.");
         }
 
+        bool phoneWasShown;
+
         void Update()
         {
+            bool phoneShown = phoneMap && phoneMap.Shown;
+            if (phoneShown != phoneWasShown)
+            {
+                phoneWasShown = phoneShown;
+                RefreshHands();
+            }
+
             if (!State) return;
             if (!motor) motor = GetComponent<CharacterController>();
 
@@ -420,6 +430,25 @@ namespace FWF.RoadBack
             }
         }
 
+        /// <summary>The walkie is held up on the left in place of the torch: you can listen or see, not both.</summary>
+        public void ToggleWalkie()
+        {
+            if (activeTool == HeldTool.Handset) StowHandset();
+            else if (HasHandset)
+            {
+                if (phoneMap && phoneMap.Raised) phoneMap.Toggle(); // one thing in the left hand
+                SelectHandset();
+            }
+        }
+
+        public void TogglePhone()
+        {
+            if (!phoneMap) return;
+            phoneMap.Toggle();
+            if (phoneMap.Raised) StowHandset();
+            RefreshHands();
+        }
+
         public bool ProcessInput()
         {
             if (!State) return false;
@@ -431,7 +460,8 @@ namespace FWF.RoadBack
             }
             if (Climbing) return !State.IsPaused;
             if (State.IsPaused || State.IsInModalPanel || State.IsTransitioning || State.EndingPlayed || State.IsInStartFlow) return false;
-            if (kb != null && kb.mKey.wasPressedThisFrame && phoneMap) phoneMap.Toggle();
+            if (kb != null && kb.mKey.wasPressedThisFrame) TogglePhone();
+            if (kb != null && kb.rKey.wasPressedThisFrame) ToggleWalkie();
             if (!IsThreatActive && kb != null && kb.tabKey.wasPressedThisFrame)
             {
                 inventory = true;
@@ -442,8 +472,7 @@ namespace FWF.RoadBack
             {
                 if (activeTool == HeldTool.Handset)
                 {
-                    if (!Answer() && !speaking)
-                        StowHandset();
+                    Answer();
                 }
                 else if (activeTool == HeldTool.Torch)
                 {
@@ -522,7 +551,7 @@ namespace FWF.RoadBack
                 else if (index == 2 && !State.GeneratorRunning && !State.CableInstalled)
                     State.SetObjective("Take the service gate and restore power at the pump yard generator.");
                 else if (index == 3 && !State.SosAcknowledged)
-                    State.SetObjective("Read the dispatch log and transmit on the double pulse.");
+                    State.SetObjective("Read the dispatch log, then tune the desk radio to the rescue band.");
                 SaveCheckpointSnapshot();
             }
 
@@ -549,7 +578,8 @@ namespace FWF.RoadBack
         void RefreshHands()
         {
             bool showTorch = !handsStowed && !Climbing && activeTool == HeldTool.Torch;
-            bool showHandset = !handsStowed && !Climbing && activeTool == HeldTool.Handset;
+            // The phone shares the left hand, so the walkie model hides while the phone is up.
+            bool showHandset = !handsStowed && !Climbing && activeTool == HeldTool.Handset && !(phoneMap && phoneMap.Shown);
             if (torch) torch.SetActive(showTorch);
             if (beam) beam.enabled = showTorch && torchOn;
             if (handset) handset.SetActive(showHandset);
