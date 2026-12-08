@@ -19,7 +19,7 @@ beacon → rescue → loop 2.
 ## 2. Controls
 
 WASD move · mouse look · Shift sprint · C/Ctrl crouch · Space hop · E use · Tab field kit ·
-hold Q sketch the patrol · J journal · M phone map · Esc pause · F3 AI debug view.
+hold Q sketch the patrol · J journal · M phone map · V wipe your eyes · Esc pause · F3 AI debug view.
 
 ## 3. Brief requirements
 
@@ -49,6 +49,8 @@ flowchart LR
     State -->|events| Kit[RoadBackFieldKit, handset calls]
     State -->|damage, checkpoint| FX[RoadBackScreenEffects]
     Rain -->|intensity, shelter| FX
+    FX --> Eyes[WateryEyeController]
+    Eyes --> Pass[URP Render Graph pass, WateryEyeRain shader]
     State <-->|noise, capture| AI[StalkerController x3]
     AI --> Nav[NavMesh]
 ```

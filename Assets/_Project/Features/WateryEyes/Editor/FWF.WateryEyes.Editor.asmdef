@@ -1,0 +1,11 @@
+{
+  "name": "FWF.WateryEyes.Editor",
+  "rootNamespace": "FWF.WateryEyes.EditorTools",
+  "references": [
+    "FWF.WateryEyes",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime"
+  ],
+  "includePlatforms": [ "Editor" ],
+  "autoReferenced": true
+}

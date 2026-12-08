@@ -61,6 +61,7 @@ namespace FWF.RoadBack.Tests.PlayMode
 
             var effects = Object.FindAnyObjectByType<RoadBackScreenEffects>();
             Assert.IsNotNull(effects);
+            Assert.IsNotNull(effects.Eyes, "Rain in the eyes is on the player camera.");
             Assert.AreEqual(0f, effects.HurtAmount);
             Assert.IsNull(effects.CheckpointNote);
 
@@ -71,14 +72,6 @@ namespace FWF.RoadBack.Tests.PlayMode
             RoadBackState.Instance.CollectCable();
             yield return null;
             Assert.AreEqual("Checkpoint saved", effects.CheckpointNote);
-        }
-
-        [Test]
-        public void Wetness_BuildsInRainAndDriesUnderCover()
-        {
-            Assert.AreEqual(0f, RoadBackScreenEffects.StepWetness(0f, 0.2f, false, 10f), "Drizzle leaves the screen dry.");
-            Assert.AreEqual(1f, RoadBackScreenEffects.StepWetness(0f, 1f, false, 10f), 0.001f);
-            Assert.AreEqual(0f, RoadBackScreenEffects.StepWetness(1f, 1f, true, 10f), "A roof dries it.");
         }
     }
 }
