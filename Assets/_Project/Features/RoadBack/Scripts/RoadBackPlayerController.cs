@@ -8,7 +8,7 @@ namespace FWF.RoadBack
     /// 1.8m standing height, 1.05m crouched height, 0.35m radius,
     /// 4 m/s walk, 6.5 m/s sprint (5s stamina, 1s delay, 8s refill),
     /// 2 m/s crouch, 1.2 m/s drainage tube crawl, Space hop for the 0.45m low trunk,
-    /// E interact within 2.4m, Q lookout patrol sketch, and Esc pause/close.
+    /// E interact within 2.4m, and Esc pause/close.
     /// </summary>
     [DefaultExecutionOrder(-20)]
     [RequireComponent(typeof(CharacterController))]
@@ -73,7 +73,6 @@ namespace FWF.RoadBack
         readonly RaycastHit[] interactionHits = new RaycastHit[24];
         readonly Collider[] clearanceHits = new Collider[16];
         private RoadBackInteractable currentTarget;
-        private LookoutObservationZone activeLookoutZone;
         private RoadBackHUD hud;
         private bool hudSearched;
         private RoadBackFieldKit fieldKit;
@@ -100,8 +99,6 @@ namespace FWF.RoadBack
         public bool IsOnWreckBonnet => wreckSeat != null;
         public Camera PlayerCamera => playerCamera;
         public Vector3 UpperBodyPosition => transform.position + Vector3.up * (isCrouched ? 0.72f : 1.32f);
-        public bool IsHoldingObserve { get; private set; }
-        public LookoutObservationZone ActiveLookoutZone => activeLookoutZone;
 
         public void Configure(Transform camRoot)
         {
@@ -179,7 +176,6 @@ namespace FWF.RoadBack
 
             if (state != null && state.IsInStartFlow)
             {
-                IsHoldingObserve = false;
                 return;
             }
 
@@ -193,7 +189,6 @@ namespace FWF.RoadBack
 
             if (state != null && (state.IsPaused || state.IsInModalPanel || state.IsTransitioning || state.EndingPlayed))
             {
-                IsHoldingObserve = false;
                 return;
             }
 
@@ -202,7 +197,6 @@ namespace FWF.RoadBack
             HandleMovementAndAudio(state);
             HandleInteraction();
             if (IsOnWreckBonnet) return;
-            HandleLookoutObservation();
             UpdateCameraHeightAndShake(state);
         }
 
@@ -462,16 +456,6 @@ namespace FWF.RoadBack
             }
         }
 
-        private void HandleLookoutObservation()
-        {
-            var kb = Keyboard.current;
-            IsHoldingObserve = activeLookoutZone != null && kb != null && kb.qKey.isPressed;
-            if (activeLookoutZone != null)
-            {
-                activeLookoutZone.UpdateObservation(this, IsHoldingObserve, Time.deltaTime);
-            }
-        }
-
         internal bool TrySitOnWreck(WreckInteraction seat)
         {
             var state = RoadBackState.Instance;
@@ -494,7 +478,6 @@ namespace FWF.RoadBack
             currentTarget = null;
             isSprinting = false;
             verticalVelocity = 0f;
-            IsHoldingObserve = false;
             if (fieldKit) fieldKit.SetHandsStowed(true);
             seat.StartRadio();
             state.SetModalPanelOpen(true);
@@ -596,8 +579,6 @@ namespace FWF.RoadBack
             stamina = maxStaminaSeconds;
             timeSinceSprint = staminaRecoveryDelay;
             onCreakyBridge = false;
-            activeLookoutZone = null;
-            IsHoldingObserve = false;
             lowClearanceBannerTimer = 0f;
             transform.rotation = Quaternion.Euler(0f, yaw, 0f);
             if (cameraRoot != null)
@@ -629,11 +610,6 @@ namespace FWF.RoadBack
         public void SetOnCreakyBridge(bool onBridge)
         {
             onCreakyBridge = onBridge;
-        }
-
-        public void SetLookoutZone(LookoutObservationZone zone)
-        {
-            activeLookoutZone = zone;
         }
     }
 }

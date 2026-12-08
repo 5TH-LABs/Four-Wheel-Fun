@@ -101,13 +101,6 @@ Label { white-space: normal; color: var(--ink); margin: 0; padding: 0; }
 }
 .bar-fill { height: 100%; background-color: var(--amber); }
 
-.sketch { right: 32px; top: 130px; width: 460px; }
-.sketch.muted { opacity: 0.7; }
-.sketch-map {
-    height: 180px; margin: 6px 0 4px 0;
-    background-image: url("Textures/ui_paper.png");
-    -unity-slice-left: 8; -unity-slice-right: 8; -unity-slice-top: 8; -unity-slice-bottom: 8;
-}
 .warn { color: rgb(255, 130, 100); }
 .debug { left: 32px; top: 230px; font-size: 18px; }
 

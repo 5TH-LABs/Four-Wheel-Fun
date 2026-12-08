@@ -33,8 +33,8 @@ namespace FWF.RoadBack
         private VisualElement root;
         private VisualElement hud, note, radio, journal, pause, safety, title, controls, settings, credits, fade, ending;
         private Button bonnetExit;
-        private VisualElement crosshair, stamina, staminaFill, sketch, sketchBar, sketchFill, captions, needle;
-        private Label objective, fuseBadge, cableBadge, rainBadge, toast, prompt, posture, sketchText, debug,
+        private VisualElement crosshair, stamina, staminaFill, captions, needle;
+        private Label objective, fuseBadge, cableBadge, rainBadge, toast, prompt, posture, debug,
             noteTitle, noteLeft, noteRight, lamp, radioCaption, radioStatus, fadeText, endingTitle, endingBody;
         private readonly Label[] captionLabels = new Label[4];
         private readonly Button[] channelButtons = new Button[3];
@@ -56,20 +56,6 @@ namespace FWF.RoadBack
         private Action onNoteClosed;
         private RadioDeskInteractable activeRadioDesk;
         private VisualElement subScreen; // controls, settings or credits
-
-        // Patrol mini-map: 5 patrol legs, each fades when it hasn't been watched for a while.
-        private float sketchVisibleTimer;
-        private float sketchFillProgress;
-        private string sketchArrowLabel = "No leg observed yet";
-        private bool sketchHasPauseDot;
-        private bool sketchOffPatrol;
-        private bool sketchSightLost;
-        private readonly float[] legFreshness = new float[5];
-        private int lastObservedLegIndex = -1;
-        private float pauseMarkerFreshness;
-        private const float ObservationFadeSeconds = 12f;
-        private VisualElement sketchMap;
-        private Label sketchPause;
 
         // FPS readout, refreshed 4 times a second.
         private Label fpsBadge;
@@ -116,7 +102,6 @@ namespace FWF.RoadBack
             pause = root.Q("pause"); safety = root.Q("safety"); title = root.Q("title"); controls = root.Q("controls");
             settings = root.Q("settings"); credits = root.Q("credits"); fade = root.Q("fade"); ending = root.Q("ending");
             crosshair = root.Q("crosshair"); stamina = root.Q("stamina"); staminaFill = root.Q("stamina-fill");
-            sketch = root.Q("sketch"); sketchBar = root.Q("sketch-bar"); sketchFill = root.Q("sketch-fill");
             captions = root.Q("captions"); needle = root.Q("needle");
             voice = root.Q("voice"); comic = root.Q("comic"); comicImage = root.Q("comic-image");
             voiceSpeaker = root.Q<Label>("voice-speaker"); voiceText = root.Q<Label>("voice-text");
@@ -125,16 +110,14 @@ namespace FWF.RoadBack
             objective = root.Q<Label>("objective-text"); fuseBadge = root.Q<Label>("fuse-badge");
             cableBadge = root.Q<Label>("cable-badge"); rainBadge = root.Q<Label>("rain-badge");
             toast = root.Q<Label>("toast"); prompt = root.Q<Label>("prompt"); posture = root.Q<Label>("posture");
-            sketchText = root.Q<Label>("sketch-text"); debug = root.Q<Label>("debug");
+            debug = root.Q<Label>("debug");
             noteTitle = root.Q<Label>("note-title"); noteLeft = root.Q<Label>("note-left");
             noteRight = root.Q<Label>("note-right"); lamp = root.Q<Label>("lamp");
             radioCaption = root.Q<Label>("radio-caption"); radioStatus = root.Q<Label>("radio-status");
             fadeText = root.Q<Label>("fade-text"); endingTitle = root.Q<Label>("ending-title");
             endingBody = root.Q<Label>("ending-body");
             fpsBadge = root.Q<Label>("fps");
-            presetLabel = root.Q<Label>("preset-label"); sketchPause = root.Q<Label>("sketch-pause");
-            sketchMap = root.Q("sketch-map");
-            sketchMap.generateVisualContent += DrawPatrolMap;
+            presetLabel = root.Q<Label>("preset-label");
 
             for (int i = 0; i < captionLabels.Length; i++)
             {
@@ -175,7 +158,7 @@ namespace FWF.RoadBack
             Click("ending-again", WakeUp);
             Show(root.Q("quit"), Application.platform != RuntimePlatform.WebGLPlayer);
 
-            foreach (var screen in new[] { note, radio, journal, pause, safety, title, controls, settings, credits, fade, ending, sketch, debug, comic, voice, fpsBadge, bonnetExit, root.Q("startup-video") })
+            foreach (var screen in new[] { note, radio, journal, pause, safety, title, controls, settings, credits, fade, ending, debug, comic, voice, fpsBadge, bonnetExit, root.Q("startup-video") })
                 Show(screen, false);
         }
 
@@ -621,34 +604,6 @@ namespace FWF.RoadBack
             return false;
         }
 
-        public void UpdatePatrolSketch(float fill, string arrowLabel, bool pauseDot, bool greyedOut, bool keepVisible)
-        {
-            UpdatePatrolSketch(fill, arrowLabel, -1, pauseDot, false, greyedOut, keepVisible);
-        }
-
-        public void UpdatePatrolSketch(float fill, string arrowLabel, int observedLegIndex, bool pauseDot,
-            bool offPatrol, bool sightLost, bool keepVisible)
-        {
-            sketchFillProgress = fill;
-            if (!string.IsNullOrEmpty(arrowLabel)) sketchArrowLabel = arrowLabel;
-            sketchOffPatrol = offPatrol;
-            sketchSightLost = sightLost;
-            if (observedLegIndex >= 0 && observedLegIndex < legFreshness.Length && !offPatrol && !sightLost)
-            {
-                legFreshness[observedLegIndex] = 1f;
-                lastObservedLegIndex = observedLegIndex;
-            }
-            if (pauseDot)
-            {
-                sketchHasPauseDot = true;
-                pauseMarkerFreshness = 1f;
-            }
-            if (keepVisible) sketchVisibleTimer = 6.5f;
-        }
-
-        public float GetLegFreshness(int legIndex) =>
-            legIndex >= 0 && legIndex < legFreshness.Length ? legFreshness[legIndex] : 0f;
-
         private void Update()
         {
             if (startupPlayer != null && !homeActive && Time.realtimeSinceStartup >= studioTimeout)
@@ -659,9 +614,6 @@ namespace FWF.RoadBack
                 if (comicTimeRemaining <= 0f) ShowComicPage(comicPage + 1);
             }
 
-            bool holdingObserve = player != null && player.IsHoldingObserve;
-            if (sketchVisibleTimer > 0f && !holdingObserve) sketchVisibleTimer -= Time.deltaTime;
-            if (!holdingObserve || sketchSightLost || sketchOffPatrol) FadePatrolLegs(Time.deltaTime / ObservationFadeSeconds);
             if (toastTimer > 0f) toastTimer -= Time.unscaledDeltaTime;
             if (voiceTimer > 0f) voiceTimer -= Time.deltaTime;
             if (graphicsSettings != null && player != null)
@@ -731,7 +683,6 @@ namespace FWF.RoadBack
 
             string promptValue = null;
             if (free && player != null && player.CurrentInteractTarget != null) promptValue = "[E]  " + player.CurrentInteractTarget.Prompt;
-            else if (free && player != null && player.ActiveLookoutZone != null) promptValue = "[Hold Q]  Sketch the patrol";
             Badge(prompt, promptValue != null, promptValue);
 
             bool lowClearance = player != null && player.ShowLowClearanceHint;
@@ -748,19 +699,6 @@ namespace FWF.RoadBack
                 Badge(captionLabels[i], used, used ? state.Captions[i].Text : null);
             }
 
-            bool sketchOpen = !state.ChaseActive && ((player != null && player.IsHoldingObserve) || sketchVisibleTimer > 0f);
-            Show(sketch, sketchOpen);
-            if (sketchOpen)
-            {
-                sketch.EnableInClassList("muted", sketchOffPatrol);
-                sketchText.text = sketchOffPatrol ? "Stalker off patrol. Alert!"
-                    : sketchSightLost ? "Sight lost, the sketch is fading (" + sketchArrowLabel + ")"
-                    : "Observed: " + sketchArrowLabel;
-                Show(sketchPause, sketchHasPauseDot);
-                Show(sketchBar, player != null && player.IsHoldingObserve);
-                sketchFill.style.width = Length.Percent(Mathf.Clamp01(sketchFillProgress) * 100f);
-                sketchMap.MarkDirtyRepaint();
-            }
             Show(fpsBadge, graphicsSettings != null && graphicsSettings.ShowFpsCounter);
 
             Show(debug, state.ShowStalkerDebug);
@@ -890,13 +828,6 @@ namespace FWF.RoadBack
             Focus("ending-again");
         }
 
-        private void FadePatrolLegs(float decay)
-        {
-            for (int i = 0; i < legFreshness.Length; i++)
-                if (legFreshness[i] > 0.14f) legFreshness[i] = Mathf.Max(0.14f, legFreshness[i] - decay);
-            if (pauseMarkerFreshness > 0.25f) pauseMarkerFreshness = Mathf.Max(0.25f, pauseMarkerFreshness - decay * 0.6f);
-        }
-
         private void UpdateFps()
         {
             float dt = Time.unscaledDeltaTime;
@@ -911,91 +842,6 @@ namespace FWF.RoadBack
             fpsBadge.text = $"FPS {Mathf.RoundToInt(fps)}  ({1000f / Mathf.Max(1f, fps):0.0} ms)  {graphicsSettings.CurrentPreset}";
             fpsBadge.EnableInClassList("fps-ok", fps >= 55f);
             fpsBadge.EnableInClassList("fps-low", fps < 30f);
-        }
-
-        // World X 71..107 and Z 57..79 is the ravine seen from the lookout (north is up).
-        private static Vector2 WorldToPatrolMap(Rect map, Vector3 world) =>
-            new Vector2(map.x + Mathf.InverseLerp(71f, 107f, world.x) * map.width,
-                        map.yMax - Mathf.InverseLerp(57f, 79f, world.z) * map.height);
-
-        private static readonly Vector3[] DefaultPatrolPoints =
-        {
-            new Vector3(104, 4, 76), new Vector3(96, 4, 74), new Vector3(95, 3, 63),
-            new Vector3(97, 3.2f, 59), new Vector3(104, 4, 61)
-        };
-
-        // Top-down patrol sketch: ravine, bridge, shed, lookout, the 5 patrol legs and the pause at the beam.
-        private void DrawPatrolMap(MeshGenerationContext context)
-        {
-            var map = sketchMap.contentRect;
-            if (map.width < 4f) return;
-            var painter = context.painter2D;
-            bool muted = sketchOffPatrol;
-
-            void Box(Vector3 world, float half, Color color)
-            {
-                var c = WorldToPatrolMap(map, world);
-                painter.fillColor = color;
-                painter.BeginPath();
-                painter.MoveTo(new Vector2(c.x - half, c.y - half));
-                painter.LineTo(new Vector2(c.x + half, c.y - half));
-                painter.LineTo(new Vector2(c.x + half, c.y + half));
-                painter.LineTo(new Vector2(c.x - half, c.y + half));
-                painter.ClosePath();
-                painter.Fill();
-            }
-
-            void Line(Vector2 a, Vector2 b, float width, Color color)
-            {
-                painter.strokeColor = color;
-                painter.lineWidth = width;
-                painter.BeginPath();
-                painter.MoveTo(a);
-                painter.LineTo(b);
-                painter.Stroke();
-            }
-
-            // River ravine band and the timber bridge.
-            float riverLeft = WorldToPatrolMap(map, new Vector3(81f, 0f, 0f)).x;
-            float riverRight = WorldToPatrolMap(map, new Vector3(94f, 0f, 0f)).x;
-            painter.fillColor = new Color(0.24f, 0.38f, 0.44f, 0.45f);
-            painter.BeginPath();
-            painter.MoveTo(new Vector2(riverLeft, map.y));
-            painter.LineTo(new Vector2(riverRight, map.y));
-            painter.LineTo(new Vector2(riverRight, map.yMax));
-            painter.LineTo(new Vector2(riverLeft, map.yMax));
-            painter.ClosePath();
-            painter.Fill();
-            Line(WorldToPatrolMap(map, new Vector3(79f, 0f, 68f)), WorldToPatrolMap(map, new Vector3(96f, 0f, 68f)), 6f,
-                new Color(0.35f, 0.25f, 0.16f, 0.85f));
-            Box(new Vector3(102f, 0f, 70.5f), 9f, new Color(0.28f, 0.30f, 0.28f, 0.8f)); // cable shed
-            Box(new Vector3(73.5f, 0f, 68f), 7f, new Color(0.18f, 0.44f, 0.34f, 0.92f)); // lookout
-
-            var points = stalker != null && stalker.BridgePatrolPoints != null && stalker.BridgePatrolPoints.Length >= 5
-                ? stalker.BridgePatrolPoints : DefaultPatrolPoints;
-            for (int leg = 0; leg < 5; leg++)
-            {
-                var from = WorldToPatrolMap(map, points[(leg + 4) % 5]);
-                var to = WorldToPatrolMap(map, points[leg]);
-                Line(from, to, 1.5f, new Color(0.22f, 0.25f, 0.22f, 0.3f));
-                float fresh = legFreshness[leg];
-                if (fresh <= 0.02f) continue;
-                var ink = muted ? new Color(0.6f, 0.6f, 0.6f, fresh * 0.65f) : new Color(0.10f, 0.38f, 0.25f, Mathf.Clamp01(fresh));
-                Line(from, to, leg == lastObservedLegIndex ? 3.2f : 2.4f, ink);
-                var dir = (to - from).normalized;
-                var side = new Vector2(-dir.y, dir.x);
-                var tip = Vector2.Lerp(from, to, 0.78f);
-                Line(tip, tip - dir * 6f + side * 4f, 2f, ink);
-                Line(tip, tip - dir * 6f - side * 4f, 2f, ink);
-            }
-
-            // Landmark pins: C fence, B shed, A under the bridge beam.
-            var pin = new Color(0.18f, 0.26f, 0.24f, 0.95f);
-            Box(points[0], 6f, pin);
-            Box(points[1], 6f, pin);
-            Box(points[2], 6f, pin);
-            if (sketchHasPauseDot)
-                Box(points[2], 10f, new Color(0.95f, 0.28f, 0.14f, pauseMarkerFreshness * 0.55f));
         }
 
         private void Click(string name, Action action) => root.Q<Button>(name).clicked += action;

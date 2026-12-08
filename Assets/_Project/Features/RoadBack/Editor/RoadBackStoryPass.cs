@@ -40,7 +40,6 @@ namespace FWF.RoadBack.EditorTools
             // Official assets, the yard gate and ladder, and the handset are placed by Bavindu's yard pass already.
             Physics.SyncTransforms();
             BuildTowerClimb(root);
-            PlaceExtraStalkers(root);
             root.gameObject.AddComponent<WalkieTalkie>();
 
             EditorSceneManager.MarkSceneDirty(scene);
@@ -181,33 +180,6 @@ namespace FWF.RoadBack.EditorTools
                 .Configure("Climb down", foot + new Vector3(0f, 0.05f, -1.4f), 180f, false);
             var button = Block(root, "BeaconSwitch", deck + new Vector3(0f, 0.7f, 0.9f), new Vector3(0.5f, 1.1f, 0.4f), metal);
             button.AddComponent<BeaconInteractable>();
-        }
-
-        static void PlaceExtraStalkers(Transform root)
-        {
-            var main = StalkerController.FindMain();
-            // No camp patrol: Bavindu's yard exit, tube and stalker glimpse use that ground.
-            AddPatrol(root, main, "Stalker_CableShed", new Vector3(112f, 4.8f, 62f), new Vector3(117f, 5.5f, 68f), new Vector3(110f, 4.5f, 72f));
-        }
-
-        static void AddPatrol(Transform root, StalkerController template, string name, params Vector3[] points)
-        {
-            for (int i = 0; i < points.Length; i++)
-            {
-                if (!NavMesh.SamplePosition(points[i], out var hit, 6f, NavMesh.AllAreas))
-                    throw new InvalidOperationException($"{name}: no NavMesh near {points[i]}");
-                points[i] = hit.position;
-            }
-            var extra = UnityEngine.Object.Instantiate(template.gameObject, points[0], Quaternion.identity, root);
-            extra.name = name;
-            var data = new SerializedObject(extra.GetComponent<StalkerController>());
-            data.FindProperty("patrolOnly").boolValue = true;
-            data.FindProperty("maxSightDistance").floatValue = 9f;
-            data.FindProperty("pursueSpeed").floatValue = 4.4f;
-            var patrol = data.FindProperty("bridgePatrolPoints");
-            patrol.arraySize = points.Length;
-            for (int i = 0; i < points.Length; i++) patrol.GetArrayElementAtIndex(i).vector3Value = points[i];
-            data.ApplyModifiedPropertiesWithoutUndo();
         }
 
         static Vector3 OnGround(Vector3 near, float fallbackLift = 0f)

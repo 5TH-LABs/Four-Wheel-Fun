@@ -29,7 +29,7 @@ namespace FWF.RoadBack.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator TowerAndExtraStalkers_ArePlayable()
+        public IEnumerator TowerAndTheButcher_ArePlayable()
         {
             yield return Load();
             var state = RoadBackState.Instance;
@@ -41,8 +41,8 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.IsFalse(up.CanInteract, "Tower is dead until the radio is tuned.");
 
             var stalkers = Object.FindObjectsByType<StalkerController>();
-            Assert.AreEqual(2, stalkers.Length);
-            Assert.AreEqual(1, stalkers.Count(s => s.PatrolOnly));
+            Assert.AreEqual(1, stalkers.Length, "There is exactly one Butcher.");
+            Assert.IsFalse(stalkers[0].PatrolOnly);
             foreach (var stalker in stalkers)
                 Assert.IsTrue(stalker.GetComponent<NavMeshAgent>().isOnNavMesh, stalker.name + " is off the NavMesh.");
 
