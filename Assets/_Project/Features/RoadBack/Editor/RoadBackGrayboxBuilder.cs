@@ -954,6 +954,8 @@ namespace FWF.RoadBack.EditorTools
             cableSlot.AddComponent<GeneratorSlotInteractable>().Configure(genCtrl, GeneratorInteractKind.CableSocket);
             leverHandle.AddComponent<GeneratorSlotInteractable>().Configure(genCtrl, GeneratorInteractKind.StartLever);
 
+            BuildStationCircuitPlate(genRoot, mats["Paper"]);
+
             // Radio Room Desk (Poly Haven metal_office_desk) + MANDATORY OFFICIAL TOURNAMENT ASSET: OC_RadioKit!
             InvisibleBlocker("RadioDeskCol", new Vector3(149f, 8f, 79f), new Vector3(3.4f, 0.85f, 1.15f), propsRoot);
             var deskModel = RoadBackAssetPipeline.SpawnPolyHavenModel("metal_office_desk", "MetalOfficeDeskModel",
@@ -1271,6 +1273,72 @@ namespace FWF.RoadBack.EditorTools
             stepAudio.maxDistance = 30f;
 
             stalkerGo.AddComponent<StalkerController>().Configure(spot, stepAudio);
+        }
+
+        // --- Station Three circuit plate ---
+
+        public const string CircuitPlateName = "StationCircuitPlate";
+
+        private const string WeatheredPaperMaterialPath =
+            "Assets/_Project/Features/RoadBack/Materials/PBR/M_RB_WeatheredPaper.mat";
+
+        /// <summary>
+        /// The weathered distribution plate on the repair panel housing, just under the fuse and
+        /// cable slots. It carries the two facts the yard puzzle needs: the yard ring main is
+        /// faulted, and Dispatch is the line that feeds the radio room. Safe to re-run — it
+        /// clears any plate it already placed first.
+        /// </summary>
+        internal static GameObject BuildStationCircuitPlate(Transform genRoot, Material paper)
+        {
+            foreach (var stale in genRoot.GetComponentsInChildren<Transform>(true))
+            {
+                if (stale == genRoot) continue;
+                if (stale.name == CircuitPlateName || stale.name == "Label_CIRCUIT PLATE")
+                    Object.DestroyImmediate(stale.gameObject);
+            }
+
+            var plate = BoxAtGround(CircuitPlateName, new Vector3(131f, 8.29f, 59.30f),
+                new Vector3(0.56f, 0.42f, 0.05f), paper, genRoot);
+            plate.AddComponent<RoadBackNoteInteractable>().Configure(
+                "station_circuit_plate",
+                "Read Circuit Plate",
+                "STATION THREE — DISTRIBUTION PLATE",
+                "YARD RING MAIN — *** FAULTED ***\n" +
+                "Breaker must be OPEN before any load is applied.\n\n" +
+                "FEED SELECTOR\n" +
+                "  YARD .......... pump yard lighting\n" +
+                "  DISPATCH ...... radio room (Dispatch)\n\n" +
+                "Select DISPATCH, open the yard breaker, then start the set.");
+            WorldLabel("CIRCUIT PLATE", new Vector3(131f, 8.20f, 59.28f), 0f,
+                new Color(0.92f, 0.90f, 0.78f), genRoot, 0.05f);
+            return plate;
+        }
+
+        /// <summary>
+        /// Adds the circuit plate to the scene that is already committed, without rebuilding it.
+        /// Headless: -executeMethod FWF.RoadBack.EditorTools.RoadBackGrayboxBuilder.InstallCircuitPlate
+        /// </summary>
+        [MenuItem("Tools/FWF/RoadBack/Install Station Three circuit plate")]
+        public static void InstallCircuitPlate()
+        {
+            if (Application.isPlaying) throw new System.InvalidOperationException("Leave Play Mode first.");
+            var scene = SceneManager.GetActiveScene();
+            if (scene.path != ScenePath) scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+
+            var genRoot = GameObject.Find("StationGenerator");
+            if (genRoot == null) throw new System.InvalidOperationException("StationGenerator not found in " + ScenePath);
+
+            // Load the paper material straight from disk. Going through CreatePbrMaterials would
+            // rewrite every PBR material asset and give the rest of the team a pointless diff.
+            var paper = AssetDatabase.LoadAssetAtPath<Material>(WeatheredPaperMaterialPath);
+            if (paper == null)
+                throw new System.InvalidOperationException("Material not found: " + WeatheredPaperMaterialPath);
+            BuildStationCircuitPlate(genRoot.transform, paper);
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            if (!EditorSceneManager.SaveScene(scene)) throw new System.InvalidOperationException("Scene save failed.");
+            AssetDatabase.SaveAssets();
+            Debug.Log("[RoadBack] Station Three circuit plate installed.");
         }
 
         // --- Geometry Helpers ---

@@ -3,13 +3,44 @@ using UnityEngine.AI;
 
 namespace FWF.RoadBack
 {
+    /// <summary>
+    /// Mini-game 2 (optional): the cable shed's spring alarm. Winding the sheltered handle
+    /// starts a four-second tick, then rings a bell out on the service fence so the patrolling
+    /// stalker investigates away from the cable. The lure is one of several ways through — the
+    /// natural patrol opening, heavy rain and the tied-back tin tag all still work.
+    /// </summary>
     public sealed class DelayedShedBell : RoadBackInteractable
     {
+        private const float WindUpSeconds = 4f;
+
         private RoadBackState state;
+        private bool hooked;
         private Vector3 ringPoint;
         private float remaining;
+
         public bool Armed => remaining > 0f;
         public override string Prompt => Armed ? "Spring alarm ticking" : "Wind fence bell (4 seconds)";
+
+        /// <summary>
+        /// RoadBackState lives on its own object, so Instance can still be null while the shed
+        /// props run their Start(). Resolve it on demand and hook the cancel events once.
+        /// </summary>
+        private RoadBackState State
+        {
+            get
+            {
+                if (state != null) return state;
+                state = RoadBackState.Instance;
+                if (state != null && !hooked)
+                {
+                    hooked = true;
+                    state.CaptureTriggered += CancelCapture;
+                    state.Died += Cancel;
+                    state.CheckpointRestored += Cancel;
+                }
+                return state;
+            }
+        }
 
         internal static void Install(HangingTinTag tag)
         {
@@ -27,20 +58,15 @@ namespace FWF.RoadBack
                 bell.ringPoint + new Vector3(0f, 0.63f, 0.16f), new Vector3(0.11f, 1.26f, 0.11f), material);
             EncounterFixture.Part(mount, "Service fence bell", PrimitiveType.Cylinder,
                 bell.ringPoint + Vector3.up * 1.15f, new Vector3(0.34f, 0.15f, 0.34f), material);
-            bell.state = RoadBackState.Instance;
-            if (bell.state)
-            {
-                bell.state.CaptureTriggered += bell.CancelCapture;
-                bell.state.Died += bell.Cancel;
-                bell.state.CheckpointRestored += bell.Cancel;
-            }
+            _ = bell.State;
         }
 
         public override void Interact(RoadBackPlayerController player)
         {
-            if (Armed || !state || state.IsTransitioning) return;
-            remaining = 4f;
-            state.AddCaption("[The spring alarm starts ticking.]");
+            var game = State;
+            if (Armed || game == null || game.IsTransitioning) return;
+            remaining = WindUpSeconds;
+            game.AddCaption("[The spring alarm starts ticking.]");
             TickSound();
         }
 
@@ -52,8 +78,9 @@ namespace FWF.RoadBack
 
         void Update()
         {
-            if (!Armed || !state || state.IsPaused) return;
-            if (state.IsTransitioning) { Cancel(); return; }
+            var game = State;
+            if (!Armed || game == null || game.IsPaused) return;
+            if (game.IsTransitioning) { Cancel(); return; }
             int beat = Mathf.CeilToInt(remaining);
             remaining -= Time.deltaTime;
             if (remaining > 0f)
@@ -61,17 +88,20 @@ namespace FWF.RoadBack
                 if (Mathf.CeilToInt(remaining) < beat) TickSound();
                 return;
             }
+            // Armed is now false, so the handle can be wound again straight away.
             var audio = RoadBackAudio.Instance;
             if (audio) audio.PlayAtPoint(audio.TinTagRattleClip, ringPoint + Vector3.up, 1f, 36f);
-            state.AddCaption("[The service fence bell rings.]");
-            state.EmitNoise(ringPoint, 40f, "service fence bell");
+            game.AddCaption("[The service fence bell rings.]");
+            game.EmitNoise(ringPoint, 40f, "service fence bell");
         }
 
         private void Cancel() => remaining = 0f;
         private void CancelCapture(string reason) => Cancel();
+
         void OnDestroy()
         {
-            if (!state) return;
+            if (!hooked || state == null) return;
+            hooked = false;
             state.CaptureTriggered -= CancelCapture;
             state.Died -= Cancel;
             state.CheckpointRestored -= Cancel;
