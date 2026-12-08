@@ -46,7 +46,7 @@ namespace FWF.RoadBack
                     sound.PlayAtPoint(sound.GateSlamClip, restingPosition, .95f, 32, .78f);
                     sound.PlayAtPoint(sound.TinTagRattleClip, restingPosition, .75f, 23, .71f);
                 }
-                if (RoadBackState.Instance) RoadBackState.Instance.AddCaption("[Tyres skid. Metal buckles. A hazard light starts clicking.]");
+                if (RoadBackState.Instance) RoadBackState.Instance.AddCaption("[Up on the cliff road: tyres skid, metal buckles. A hazard light starts clicking.]");
             }
             if (elapsed >= 1.88f) enabled = false;
         }

@@ -32,7 +32,17 @@ namespace FWF.RoadBack.Tests.EditMode
 
             var player = Object.FindAnyObjectByType<RoadBackPlayerController>();
             Assert.IsNotNull(player, "Missing RoadBackPlayerController.");
-            Assert.AreEqual(new Vector3(18f, 2f, 25f), player.transform.position, "Player start should be at (18,2,25).");
+            // The story opens on the shore cove (Tools > FWF > RoadBack > Build shore cove and start): you wake on dry
+            // sand with the sea a few steps west, and an early death sends you back to the same spot.
+            var state = Object.FindAnyObjectByType<RoadBackState>();
+            state.GetCheckpointSpawn(out Vector3 wake, out _);
+            Vector3 start = player.transform.position;
+            Assert.Less(Vector3.Distance(wake, start), 0.5f, "The first spawn and the early-death spawn should both be the shore wake point.");
+            float sea = GameObject.Find("Sea").transform.position.y;
+            Assert.Greater(start.y, sea + 0.2f, "The wake point must be on dry sand, above the sea.");
+            var terrain = Terrain.activeTerrain;
+            Assert.Less(terrain.SampleHeight(start + Vector3.left * 6f) + terrain.transform.position.y, sea,
+                "The sea should be a few steps west of the wake point.");
 
             var cc = player.GetComponent<CharacterController>();
             Assert.AreEqual(1.8f, cc.height, 0.01f, "Standing height must be 1.8m.");
@@ -70,6 +80,7 @@ namespace FWF.RoadBack.Tests.EditMode
             Assert.Greater(canopy.childCount, 0);
             foreach (Transform tree in canopy)
             {
+                if (!tree.gameObject.activeSelf) continue; // hidden trees (e.g. cleared for the shore cove) are not drawn
                 var p = tree.position;
                 Assert.LessOrEqual(p.y, terrain.SampleHeight(p) + terrain.transform.position.y + 0.2f,
                     $"Floating trunk at {p}");

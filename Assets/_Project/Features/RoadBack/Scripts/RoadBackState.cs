@@ -119,7 +119,7 @@ namespace FWF.RoadBack
 
         // Checkpoint & UI state
         public RoadBackCheckpoint ActiveCheckpoint { get; private set; } = RoadBackCheckpoint.Wreck;
-        public string CurrentObjective { get; private set; } = "Find a starter battery. Follow the road from the wreck.";
+        public string CurrentObjective { get; private set; } = "Climb up from the shore to the road. Follow the hazard light.";
         public bool IsPaused { get; private set; }
         public bool IsInModalPanel { get; private set; }
         public bool IsTransitioning { get; private set; }
@@ -307,6 +307,17 @@ namespace FWF.RoadBack
             StateChanged?.Invoke("Objective");
         }
 
+        /// <summary>First time the player comes up from the shore to the wreck on the road.</summary>
+        public void MarkWreckReached()
+        {
+            if (WreckReached) return;
+            WreckReached = true;
+            if (!WashoutReached && !RoadReturned && !FuseCollected)
+                SetObjective("Search the wreck. Then find help along the road.");
+        }
+
+        public bool WreckReached { get; private set; }
+
         public void MarkWashoutReached()
         {
             if (WashoutReached) return;
@@ -480,7 +491,7 @@ namespace FWF.RoadBack
             // In the last-signal loop the beacon stays dark: it is the light that pulls the boat onto the reef.
             if (!SosAcknowledged || BeaconActivated || RescueLoopCompleted) return false;
             BeaconActivated = true;
-            SetObjective("A boat is steering for the beacon. Take the station truck down the cliff road.");
+            SetObjective("A boat is steering for the beacon. Take the station Jeep down the cliff road.");
             StateChanged?.Invoke(nameof(BeaconActivated));
             return true;
         }

@@ -21,12 +21,12 @@
 | Requirement | How we meet it | § |
 |---|---|---|
 | Single-player, playable offline | No network code; packaged Windows build | 13 |
-| Explorable island | The Road Back: a coastal road and compound surrounded by sea | 8 |
+| Explorable island | The Road Back: you wash up in a shore cove, climb to the coast road and explore the compound; sea on the open sides | 8 |
 | Meaningful challenge (puzzle, hazard or enemy) | Three stalkers, wind gate, ravine, crate and radio puzzles | 5 |
 | Item collection and interaction | Walkie-talkie, fuse, power cable | 5 |
 | Survival and resource collection (topic story) | 3-hit health; collect parts to power the station | 5 |
-| Communication-restoration objective | Power the station → tune the radio → light the tower beacon | 4 |
-| Clear, successful ending | "Distress signal sent" end screen, then the loop twist | 4 |
+| Communication-restoration objective | Power the station → tune the radio → loop 2: route the tower relays and transmit to the mainland | 4 |
+| Clear, successful ending | Loop 1 ends "Distress signal sent" with the twist; loop 2 ends "SIGNAL RECEIVED": the coast guard answers, helicopter at dawn | 4 |
 | **Meaningful use of the official organizer asset pack, in the playable game** | `OC_HandRadio` (the walkie-talkie), `OC_Crate`, `OC_PowerCable`, `OC_Radio`, `OC_Bridge` | 8 |
 | Clear controls, start/restart flow, readable feedback | Title, controls screen, pause, restart | 6, 9 |
 | No implementation before the start time | Planning only until Nov 29, 12:00 | 16 |
@@ -61,10 +61,12 @@ The AI rubric also rewards a second creature, and the puzzle rubric rewards zone
 
 
 ## 1. Pitch
-**The Road Back.** A road trip ends with a punctured tyre beside a walled compound. A voice on a found
-walkie-talkie says nothing was an accident and the only way out is a distress beacon on the signal tower.
-Sneak, collect, restore power, send the signal. Then wake up beside the car: it is a time loop, and the
-voice is your own, from an earlier attempt. First-person psychological mystery and stealth. No combat.
+**Last Signal: The Road Back.** A small boat dies in a storm, steers for a light on the cliffs and hits the
+reef. You wake on the island's shore, climb to the coast road and find a crashed station Jeep, hazard light
+still clicking. Its handset speaks in your own voice. Sneak, collect, restore power, light the beacon. Then
+the radio picks up a boat steering for your light: you drove that Jeep, and your beacon wrecked your own boat.
+Wake again. This time leave the beacon dark and send the signal past the island. First-person psychological
+mystery and stealth. No combat.
 
 ## 2. Pillars
 1. Watch, then move. 2. Trust the voice. 3. Unsettling, not supernatural gore.
@@ -73,11 +75,15 @@ voice is your own, from an earlier attempt. First-person psychological mystery a
 10–20 minutes. Believe you are escaping; learn at the end you have been following yourself.
 
 ## 4. Core loop
-1. Comic intro (12 illustrated shots, 42 seconds, skippable). 2. The road bends back to the car. 3. Locked gate with a warning
+1. Intro cards over black (boat, storm, the light on the cliffs, the reef; skippable). Wake on the shore, climb
+to the road and the Jeep wreck. 2. The road bends back to the wreck. 3. Locked gate with a warning
 sign; climb the ladder. 4. Camp: walkie-talkie, symbol crate, fuse. 5. Cross the ravine,
 take the cable. 6. Station: fuse + cable, start the generator, run, latch the door. 7. Tune the radio to
-power the tower. 8. Climb, light the beacon; a second voice says come down. 9. Step outside: the view tilts,
-"Distress signal sent", wake at the car. Next loop the voice is openly your own.
+power the tower. 8. Climb, light the beacon; a second voice says come down. 9. A mayday from a small boat steering for the
+beacon: take the station Jeep down the cliff road; the headlights line up with the beacon and the boat turns in.
+"Distress signal sent", then the twist card; wake on the shore. 10. Loop 2 (last signal): start at the station
+with the parts and handset; the beacon stays dark; route three tower relays and transmit to the mainland. The
+coast guard answers, helicopter at dawn, "SIGNAL RECEIVED".
 
 ## 5. Mechanics
 | Mechanic | Rule |
@@ -152,10 +158,11 @@ Windows build on a clean PC · full run to the ending and into loop 2 · 5-minut
 | D-023 | 12-08 | Rain in the eyes as soft refracting splashes with a blink or V wipe; replaces round screen drops | drops looked like stickers, not water | approved |
 | D-024 | 12-08 | One Butcher only; patrol sketch (hold Q) removed; zone puzzles replace it | the sketch felt unnecessary | approved |
 | D-025 | 12-08 | Remove the unused `Main.unity` (parked island build) and `SampleScene.unity`; build settings hold only `RoadBack_Graybox` | not shipped; keeps the build and smoke tests to the real game (history keeps both) | approved |
+| D-026 | 12-08 | Story follows the PDF: boat crash → wake on the shore → one vehicle (the station Jeep from #24 is also the wreck) → loop 1 ends with the Jeep luring your own boat onto the reef → loop 2 "last signal": beacon dark, 3-relay tower puzzle, mainland reply, "SIGNAL RECEIVED". Shore cove built by Tools > FWF > RoadBack > Build shore cove and start (lowers terrain, trims the west road skirt, replaces the x = 3 road wall with cove bounds). Cut: tally plate, fog fold, Past Self, second ending | the PDF promises an island, a crash, and a rescue signal that gets through | approved |
 
 ### The Road Back playable branch — forestry yard and handset
 
-The driver starts beside the stationary wreck with an inspection torch. At the washout the driver turns around and walks back. The forestry spur leads to a chained yard gate. Inspect the lock, find the recessed maintenance ladder, climb, and drop inside. The empty battery bay holds a receiving handset. The driver carries the fuse and cable through the culvert, lookout and station, then sends the SOS from the powered dispatch desk and follows the reply past Checkpoint 3 to activate the relay beacon, descend, and discover the loop.
+The castaway wakes in the shore cove with an inspection torch and climbs to the stationary Jeep wreck on the road. At the washout the driver turns around and walks back. The forestry spur leads to a chained yard gate. Inspect the lock, find the recessed maintenance ladder, climb, and drop inside. The empty battery bay holds a receiving handset. The driver carries the fuse and cable through the culvert, lookout and station, then sends the SOS from the powered dispatch desk and follows the reply past Checkpoint 3 to activate the relay beacon, descend, and discover the loop.
 
 Tab opens the field kit. Click a tool to equip it and use the primary button to operate it. Pickup, fuse recovery, cable recovery and the west-door latch queue four silent, captioned calls from the player's own voice. The handset keeps its transcript through checkpoint retries. The rescue operator responds on the dispatch set. The Road Back Windows build has its own entry under Tools > FWF > Build.
 

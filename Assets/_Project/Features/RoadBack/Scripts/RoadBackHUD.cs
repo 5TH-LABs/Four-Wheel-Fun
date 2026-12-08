@@ -398,20 +398,16 @@ namespace FWF.RoadBack
             RoadBackState.Instance?.BeginPlayFromTitle();
         }
 
+        // Opening cards: the boat in the storm, the light on the cliffs, the reef. Captions over black until
+        // art exists: drop panel1..panel6 into UI/Resources/Comic/Boat and they show with no code change.
         private static readonly string[] ComicCaptions =
         {
-            "An empty road. Nowhere to be.",
-            "I turned it up for the chorus.",
-            null,
-            "By then the rain was coming in sideways.",
-            "A sharp pop. The steering pulled right.",
-            null,
-            null,
-            "I sat there until the song was over.",
-            null,
-            "A metal rod. Right through the tyre.",
-            "No jack. No wrench. No tools at all. No signal either.",
-            "Just road and trees. I'll have to walk to find tools."
+            "Night. Somewhere off the coast, the engine coughed and died.",
+            "The storm pushed me in toward an island I couldn't see.",
+            "Then a light on the cliffs. A harbour, I thought.",
+            "I steered for it.",
+            "The reef.",
+            null
         };
 
         private void PlayPressed()
@@ -430,8 +426,11 @@ namespace FWF.RoadBack
             comicTimeRemaining = ComicPageSeconds;
             Show(comicText, ComicCaptions[page] != null);
             comicText.text = ComicCaptions[page];
-            var art = Resources.Load<Texture2D>("Comic/panel" + (page + 1));
+            var art = Resources.Load<Texture2D>("Comic/Boat/panel" + (page + 1));
             comicImage.style.backgroundImage = art != null ? new StyleBackground(art) : new StyleBackground(StyleKeyword.None);
+            var audio = RoadBackAudio.Instance;
+            if (audio != null && page == 0) audio.PlayUi(audio.RainHeavyLoop, 0.45f);
+            if (audio != null && page == 4) { audio.PlayUi(audio.GateSlamClip, 0.9f); audio.PlayUi(audio.DoorThudClip, 0.8f); }
         }
 
         public void ShowVoice(string speaker, string text, float duration)
@@ -459,7 +458,7 @@ namespace FWF.RoadBack
         private IEnumerator DeathRoutine()
         {
             RoadBackState.Instance?.SetTransitioning(true);
-            fadeMessage = "Everything goes dark. You wake by the wreck.";
+            fadeMessage = "Everything goes dark. You wake on the shore.";
             yield return Fade(fadeAlpha, 1f, 0.8f);
             yield return new WaitForSecondsRealtime(2f);
             WakeUp();
@@ -833,11 +832,11 @@ namespace FWF.RoadBack
             }
             endingTitle.text = "DISTRESS SIGNAL SENT";
             endingBody.text =
-                "You race the station truck down the cliff road to flash the boat away. On the blind curve your headlights " +
-                "line up with the beacon. To the boat it looks like the harbour mouth, and it turns in. The truck leaves " +
+                "You race the station Jeep down the cliff road to flash the boat away. On the blind curve your headlights " +
+                "line up with the beacon. To the boat it looks like the harbour mouth, and it turns in. The Jeep leaves " +
                 "the road the moment the boat hits the reef.\n\n" +
                 "The mayday was in your voice. The light you lit called your own boat onto the rocks, " +
-                "and the truck you drove is the wreck you woke beside.";
+                "and the Jeep you drove is the wreck on the road above the shore.";
             endingBody.text += $"\n\nClues discovered: {(state != null ? state.DiscoveredClues.Count : 0)}";
             root.Q<Button>("ending-again").text = "Wake up";
             showEndingOverlay = true;

@@ -21,6 +21,26 @@ namespace FWF.RoadBack.EditorTools
             RoadBackState.Instance.RestartRun();
         }
 
+        [MenuItem(Root + "0a Show the intro cards")]
+        private static void ShowIntroCards()
+        {
+            if (!Application.isPlaying || RoadBackState.Instance == null) return;
+            RoadBackState.RescueLoopCompleted = false;
+            RoadBackState.LoopCount = 0;
+            var hud = Object.FindAnyObjectByType<RoadBackHUD>();
+            typeof(RoadBackHUD).GetMethod("PlayPressed", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.Invoke(hud, null);
+        }
+
+        [MenuItem(Root + "0b Next intro card")]
+        private static void NextIntroCard()
+        {
+            var hud = Object.FindAnyObjectByType<RoadBackHUD>();
+            if (hud == null) return;
+            var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            int page = (int)typeof(RoadBackHUD).GetField("comicPage", flags).GetValue(hud);
+            typeof(RoadBackHUD).GetMethod("ShowComicPage", flags).Invoke(hud, new object[] { page + 1 });
+        }
+
         [MenuItem(Root + "1 Skip to the tower (station done)")]
         private static void SkipToTower()
         {

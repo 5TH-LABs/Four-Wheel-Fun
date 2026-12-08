@@ -53,7 +53,37 @@ namespace FWF.RoadBack.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator ThreeHits_EndTheLoopAndWakeAtTheCar()
+        public IEnumerator ShoreStart_WalksUpToTheJeepWreck()
+        {
+            yield return Load();
+            var player = Object.FindAnyObjectByType<RoadBackPlayerController>();
+            var controller = player.GetComponent<CharacterController>();
+            var car = GameObject.Find("Vintage coupe").transform;
+            Assert.IsNotNull(car.Find("Wreck Jeep"), "The wreck on the road is the rescue Jeep.");
+            Assert.IsTrue(car.GetComponentsInChildren<Renderer>().Where(r => r.enabled).All(r => r.transform.IsChildOf(car.Find("Wreck Jeep"))),
+                "Only the Jeep is visible at the wreck, not the old coupe.");
+
+            // Walk the real capsule from the sand, up the ramp, along the road to the wreck (as a player would).
+            var route = new[] { new Vector3(-5f, 0f, 36f), new Vector3(-3f, 0f, 27f), new Vector3(10f, 0f, 25.5f), new Vector3(17f, 0f, 27f) };
+            foreach (var target in route)
+            {
+                float time = 0f;
+                while (true)
+                {
+                    var pos = player.transform.position;
+                    var flat = new Vector3(target.x - pos.x, 0f, target.z - pos.z);
+                    if (flat.magnitude < 1.2f) break;
+                    Assert.Less(time, 15f, $"Stuck at {pos} on the way to {target}.");
+                    controller.Move(flat.normalized * 4f * 0.02f + Vector3.down * 4f * 0.02f);
+                    time += 0.02f;
+                }
+                yield return null;
+            }
+            Assert.Less(Vector3.Distance(player.transform.position, car.position), 10f, "The walk should end beside the wreck.");
+        }
+
+        [UnityTest]
+        public IEnumerator ThreeHits_EndTheLoopAndWakeOnTheShore()
         {
             yield return Load();
             var state = RoadBackState.Instance;

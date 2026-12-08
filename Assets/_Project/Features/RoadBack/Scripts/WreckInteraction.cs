@@ -30,10 +30,13 @@ namespace FWF.RoadBack
         internal static void Install(WreckAmbience wreck, BoxCollider hull)
         {
             var body = hull.transform;
-            var hood = GameObject.Find("Vintage coupe")?.transform.Find("Hood")?.GetComponent<Renderer>();
+            var car = GameObject.Find("Vintage coupe")?.transform;
+            // The wreck is the rescue Jeep (its "Hood" marker); the old coupe's bonnet is the fallback.
+            var jeepHood = car != null ? car.Find("Wreck Jeep/Hood") : null;
+            var hood = car != null ? car.Find("Hood")?.GetComponent<Renderer>() : null;
             Vector3 half = hull.size * 0.5f;
-            Vector3 hoodLocal = hood != null
-                ? body.InverseTransformPoint(hood.bounds.center)
+            Vector3 hoodLocal = jeepHood != null ? body.InverseTransformPoint(jeepHood.position)
+                : hood != null ? body.InverseTransformPoint(hood.bounds.center)
                 : hull.center + new Vector3(0f, half.y * 0.4f, half.z * 0.65f);
             float nose = hoodLocal.z < hull.center.z ? -1f : 1f;
             Vector3 front = hull.center + new Vector3(0f, half.y * 0.32f, (half.z + 0.16f) * nose);

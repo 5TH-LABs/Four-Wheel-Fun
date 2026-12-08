@@ -121,7 +121,7 @@ namespace FWF.RoadBack
                 if (hazardOn && hazardClickSource != null && hazardClickSource.isActiveAndEnabled && hazardClickSource.clip != null)
                 {
                     hazardClickSource.PlayOneShot(hazardClickSource.clip, 0.55f * effectsGain);
-                    TryCaptionNearWreck(state, ref hazardCaptionShown, "[Hazard relay clicks steadily inside the wrecked coupe.]");
+                    TryCaptionNearWreck(state, ref hazardCaptionShown, "[Hazard relay clicks steadily inside the wrecked Jeep. STATION THREE is stencilled on the door.]");
                 }
             }
         }
@@ -136,7 +136,7 @@ namespace FWF.RoadBack
             radioFade = Mathf.MoveTowards(radioFade, CabRadioOn ? 1f : 0f, Time.deltaTime * 5f);
             cabTuneSource.volume = cabVolume * radioFade;
             if (CabRadioOn)
-                TryCaptionNearWreck(state, ref cabCaptionShown, "[Music is still playing from the coupe's cab radio.]");
+                TryCaptionNearWreck(state, ref cabCaptionShown, "[Music is still playing from the Jeep's cab radio.]");
             if (cachedPlayer == null) return 1f;
 
             float distance = Vector3.Distance(cachedPlayer.transform.position, cabTuneSource.transform.position);
@@ -168,6 +168,7 @@ namespace FWF.RoadBack
             {
                 flag = true;
                 state.AddCaption(text, 3.6f);
+                state.MarkWreckReached();
             }
         }
 
