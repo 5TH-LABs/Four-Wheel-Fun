@@ -98,6 +98,10 @@ namespace FWF.RoadBack
         public RoadBackInteractable CurrentInteractTarget => currentTarget;
         public bool IsOnWreckBonnet => wreckSeat != null;
         public Camera PlayerCamera => playerCamera;
+        internal Transform CameraRoot => cameraRoot;
+        internal float StandingEyeHeight => standingEyeHeight;
+        internal float CameraPitch => pitch;
+        private RoadBackWakeUp wakeUp;
         public Vector3 UpperBodyPosition => transform.position + Vector3.up * (isCrouched ? 0.72f : 1.32f);
 
         public void Configure(Transform camRoot)
@@ -131,6 +135,8 @@ namespace FWF.RoadBack
             stamina = maxStaminaSeconds;
             hud = FindAnyObjectByType<RoadBackHUD>();
             hudSearched = hud != null;
+            wakeUp = GetComponent<RoadBackWakeUp>();
+            if (wakeUp == null) wakeUp = gameObject.AddComponent<RoadBackWakeUp>();
         }
 
         private void Start()
@@ -191,6 +197,9 @@ namespace FWF.RoadBack
             {
                 return;
             }
+
+            // Waking up on the shore: the blink and stand own the camera until you're on your feet.
+            if (wakeUp != null && wakeUp.IsPlaying) return;
 
             HandleLook(state);
             HandleCrouchAndClearance();

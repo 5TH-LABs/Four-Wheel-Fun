@@ -107,7 +107,17 @@ namespace FWF.RoadBack
         {
             LoopCount = 0;
             RescueLoopCompleted = false;
+            WakeOnNextLoad = false;
         }
+
+        /// <summary>
+        /// Set by RestartRun (death, loop end, restart): the next load opens with the wake-up blink and stand.
+        /// Tests that load the scene directly leave it false, so they start already standing.
+        /// </summary>
+        public static bool WakeOnNextLoad;
+
+        /// <summary>Raised when Play leaves the title and the intro cards (the first wake of a session).</summary>
+        public event Action PlayStarted;
 
         /// <summary>
         /// True once the player has finished the full first loop (beacon, truck, crash) and woken again.
@@ -571,11 +581,13 @@ namespace FWF.RoadBack
 
         public void BeginPlayFromTitle()
         {
+            bool wasInStartFlow = IsInStartFlow;
             IsShowingSafetyNotice = false;
             IsOnTitleScreen = false;
             IsPaused = false;
             Time.timeScale = 1f;
             UpdateCursorState();
+            if (wasInStartFlow) PlayStarted?.Invoke();
         }
 
         public void ReturnToTitle()
@@ -641,6 +653,7 @@ namespace FWF.RoadBack
         public void RestartRun()
         {
             SkipStartFlowOnNextLoad = true;
+            WakeOnNextLoad = true;
             Time.timeScale = 1f;
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;

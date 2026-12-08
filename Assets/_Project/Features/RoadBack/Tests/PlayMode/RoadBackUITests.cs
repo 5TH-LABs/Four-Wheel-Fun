@@ -68,7 +68,7 @@ namespace FWF.RoadBack.Tests.PlayMode
             Press(hud, "warning-skip");
             yield return null;
             Assert.IsFalse(Visible(hud, "safety"));
-            Assert.That(hud.GetComponent<UnityEngine.Video.VideoPlayer>().url, Does.EndWith("/Startup/studio.mp4"));
+            Assert.IsTrue(Visible(hud, "startup-logo"), "The studio logo follows the warning.");
 
             yield return Load(false);
             hud = Object.FindAnyObjectByType<RoadBackHUD>();
@@ -80,28 +80,28 @@ namespace FWF.RoadBack.Tests.PlayMode
                 yield return null;
             Assert.IsFalse(Visible(hud, "safety"), "The warning must advance without input.");
             yield return null;
-            Assert.IsTrue(Visible(hud, "startup-video"));
+
+            // 1.2 Studio logo, a still that fades in and out by itself.
+            Assert.IsTrue(Visible(hud, "startup"));
+            Assert.IsTrue(Visible(hud, "startup-logo"));
+            Assert.AreEqual("startup_studio", hud.Root.Q("startup-logo").resolvedStyle.backgroundImage.texture?.name);
+            Assert.IsFalse(Visible(hud, "home-enter"));
             Assert.IsFalse(Visible(hud, "title"));
-            var video = hud.GetComponent<UnityEngine.Video.VideoPlayer>();
-            Assert.That(video.url, Does.EndWith("/Startup/studio.mp4"));
-            Assert.IsFalse(video.isLooping);
-            float deadline = Time.realtimeSinceStartup + 32f;
+            Assert.IsNull(hud.GetComponent<UnityEngine.Video.VideoPlayer>(), "The front end no longer plays video.");
+
+            // 2. Press to start: the painted art; the whole screen is the button.
+            float deadline = Time.realtimeSinceStartup + 6f;
             while (!Visible(hud, "home-enter") && Time.realtimeSinceStartup < deadline) yield return null;
-            Assert.IsTrue(Visible(hud, "home-enter"));
-            Assert.That(video.url, Does.EndWith("/Startup/home.mp4"));
-            Assert.IsTrue(video.isLooping);
-            while ((!Visible(hud, "startup-picture") || video.frame < 2) && Time.realtimeSinceStartup < deadline)
-                yield return null;
-            Assert.IsTrue(Visible(hud, "startup-picture"), "Home video should display decoded frames.");
-            Assert.GreaterOrEqual(video.frame, 2);
+            Assert.IsTrue(Visible(hud, "home-enter"), "Press-to-start follows the logo.");
+            Assert.IsFalse(Visible(hud, "startup-logo"));
+            Assert.AreEqual("startup_home", hud.Root.Q("startup-poster").resolvedStyle.backgroundImage.texture?.name);
             var enter = hud.Root.Q("home-enter");
-            Assert.Greater(enter.worldBound.center.x, hud.Root.worldBound.center.x);
-            Assert.That(enter.worldBound.center.y, Is.EqualTo(hud.Root.worldBound.center.y).Within(4f));
-            Assert.AreEqual(Color.white, enter.resolvedStyle.color);
+            Assert.That(enter.worldBound.width, Is.EqualTo(hud.Root.worldBound.width).Within(2f));
+            Assert.That(enter.worldBound.height, Is.EqualTo(hud.Root.worldBound.height).Within(2f));
             Assert.AreSame(hud.Root.Q("home-enter"), hud.Root.focusController.focusedElement);
             Press(hud, "home-enter");
             yield return null;
-            Assert.IsFalse(Visible(hud, "startup-video"));
+            Assert.IsFalse(Visible(hud, "startup"));
             Assert.IsTrue(Visible(hud, "title"));
 
             Press(hud, "play");
@@ -113,6 +113,18 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.IsFalse(RoadBackState.Instance.IsInStartFlow);
             Assert.AreEqual(1f, Time.timeScale);
             Assert.IsTrue(Visible(hud, "hud"));
+
+            // Then you wake: eyes shut at first, under the eyelids; captions stay, the objective waits.
+            yield return null;
+            var wake = RoadBackWakeUp.Current;
+            Assert.IsTrue(wake.IsPlaying, "Leaving the intro cards starts the wake-up.");
+            Assert.IsTrue(Visible(hud, "eyelids"));
+            var objective = hud.Root.Q(className: "objective");
+            Assert.AreEqual(DisplayStyle.None, objective.resolvedStyle.display, "No objective with your eyes shut.");
+            Assert.AreEqual(DisplayStyle.Flex, hud.Root.Q("captions").resolvedStyle.display, "Captions stay readable.");
+            yield return new WaitForSeconds(wake.Duration + 0.3f);
+            Assert.IsFalse(Visible(hud, "eyelids"));
+            Assert.AreEqual(DisplayStyle.Flex, objective.resolvedStyle.display);
         }
 
         [UnityTest]

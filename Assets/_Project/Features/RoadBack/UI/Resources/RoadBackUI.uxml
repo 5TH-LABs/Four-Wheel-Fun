@@ -2,6 +2,13 @@
     <Style src="RoadBackUI.uss" />
     <ui:VisualElement name="root" class="root" picking-mode="Ignore">
 
+        <!-- Waking up: eyelids over the game view, under the HUD so captions stay readable, driven by RoadBackWakeUp -->
+        <ui:VisualElement name="eyelids" class="screen eyelids" picking-mode="Ignore">
+            <ui:VisualElement name="lid-dim" class="layer lid-dim" picking-mode="Ignore" />
+            <ui:VisualElement name="lid-top" class="lid lid-top" picking-mode="Ignore" />
+            <ui:VisualElement name="lid-bottom" class="lid lid-bottom" picking-mode="Ignore" />
+        </ui:VisualElement>
+
         <!-- In-game HUD -->
         <ui:VisualElement name="hud" class="layer" picking-mode="Ignore">
             <ui:VisualElement class="card objective">
@@ -141,10 +148,11 @@
             <ui:VisualElement class="warning-art" picking-mode="Ignore" />
             <ui:Button name="warning-skip" text="Skip" class="startup-text warning-skip" />
         </ui:VisualElement>
-        <ui:VisualElement name="startup-video" class="screen startup-screen">
+        <!-- Cold launch after the warning: studio logo, then the press-to-start art (its text is painted in). -->
+        <ui:VisualElement name="startup" class="screen startup-screen">
+            <ui:VisualElement name="startup-logo" class="layer startup-logo" picking-mode="Ignore" />
             <ui:VisualElement name="startup-poster" class="layer startup-poster" picking-mode="Ignore" />
-            <ui:VisualElement name="startup-picture" class="layer startup-picture" picking-mode="Ignore" />
-            <ui:Button name="home-enter" text="Press Enter to start" class="startup-text home-enter" />
+            <ui:Button name="home-enter" text="" class="layer home-enter" />
         </ui:VisualElement>
 
         <!-- Title -->

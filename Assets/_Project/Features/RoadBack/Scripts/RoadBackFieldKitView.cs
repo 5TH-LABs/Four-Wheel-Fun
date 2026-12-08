@@ -47,7 +47,8 @@ namespace FWF.RoadBack
         {
             if (!BindView()) return;
 
-            bool usable = State && !State.IsTransitioning && !State.EndingPlayed && !State.IsPaused && !State.IsInStartFlow;
+            bool usable = State && !State.IsTransitioning && !State.EndingPlayed && !State.IsPaused && !State.IsInStartFlow
+                && !RoadBackWakeUp.IsWaking;
             bool open = usable && inventory;
             panel.style.display = open ? DisplayStyle.Flex : DisplayStyle.None;
 

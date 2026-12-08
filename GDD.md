@@ -109,7 +109,11 @@ Never run "Build Graybox Scene": it replaces the whole scene.
 
 ## 9. UI / UX
 UI Toolkit: `Features/RoadBack/UI/Resources/` (`RoadBackUI.uxml` layout, `RoadBackUI.uss` look).
-Screens: safety notice · title · comic · HUD · note · radio · journal · pause · controls · settings · credits · ending.
+Screens, in launch order: safety notice (5 s, skippable) · studio logo (still, ~3 s fade) · press to start (any key or
+click) · title · intro cards · wake-up · HUD · note · radio · journal · pause · controls · settings · credits · ending.
+**Wake-up** (D-027): every time you wake on the island (after the intro cards, after a death, at the start of a loop)
+your eyes blink open from black while you lie on your back looking up into the rain, then you sit up and stand
+(~4.4 s, no control, captions stay). Reduce camera motion keeps the blink only, already standing.
 Settings include **Upscaling** (Off / DLSS / FSR): DLSS on NVIDIA RTX cards, FSR on other desktop GPUs, plain lower resolution (On) in the browser. DLSS adds about 55 MB to the Windows build.
 Text ≥ 18 px at 1080p; never colour alone; captions on by default; **Reduce effects** removes camera shake and keeps the rain in the eyes still and gentler.
 Rain gets in the eyes: soft, irregular splashes and an edge film that bend and blur the view, more when looking
@@ -166,6 +170,7 @@ Windows build on a clean PC · full run to the ending and into loop 2 · 5-minut
 | D-031 | 12-09 | The desk radio is a continuous dial: the rescue figures are pieced together from the log and the walkie, and a drifting carrier must be held (replaces channels A/B/C) | tuning now decides the outcome | approved |
 | D-032 | 12-09 | The crate puzzle needs two clues: painted rings and straps, a torn tag and the walkie. Nothing else may tell the crates apart (replaces the named symbols) | the old tag named the answer | approved |
 | D-033 | 12-09 | A felling axe inside the yard breaks the chain on the main gate from the inside in three loud blows; the gate stays open as a second way in and out. The ladder is still the only first way in | the user asked for the axe to open the chained entrance and give a second exit | approved |
+| D-034 | 12-09 | Front end: warning → studio logo still → press-to-start art → title → intro cards (the two startup videos are replaced by stills); every wake opens with an eyelid blink and a stand-up from lying in the wreckage | the team's logo and art; standing up sells "you survived a crash" | approved |
 
 ### The Road Back playable branch — forestry yard and handset
 

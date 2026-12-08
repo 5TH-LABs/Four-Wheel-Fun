@@ -105,10 +105,35 @@ namespace FWF.RoadBack.EditorTools
             Debug.Log($"[StoryDebug] Relays solved: {puzzle.Solved}. Ending: {RoadBackState.Instance?.Ending}");
         }
 
+        static readonly float[] WakePreviewTimes = { 0.3f, 1.2f, 2.05f, 2.4f, 3.1f, 3.6f, 4.4f };
+        static int wakePreview;
+
+        /// <summary>
+        /// Pauses the game and jumps the wake-up to its next preview moment (eyes shut, half-open, sitting up,
+        /// standing), so each pose can be captured even when the editor stalls. Unpause to play on.
+        /// </summary>
+        [MenuItem(Root + "5 Wake-up: pause at next pose")]
+        private static void WakePreview()
+        {
+            var wake = RoadBackWakeUp.Current;
+            if (!Application.isPlaying || wake == null) return;
+            if (!wake.IsPlaying) { wake.Play(); wakePreview = 0; }
+            var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            float time = WakePreviewTimes[wakePreview % WakePreviewTimes.Length];
+            wakePreview++;
+            typeof(RoadBackWakeUp).GetField("elapsed", flags).SetValue(wake, time);
+            typeof(RoadBackWakeUp).GetMethod("Apply", flags).Invoke(wake, null);
+            EditorApplication.isPaused = true;
+            EditorApplication.delayCall += EditorApplication.Step; // after the menu call returns
+            Debug.Log($"[StoryDebug] Wake-up at {time:0.00}s, eyes {wake.Openness:0.00}.");
+        }
+
         [MenuItem(Root + "Capture Game view")]
         private static void Capture()
         {
             ScreenCapture.CaptureScreenshot(CapturePath);
+            // Paused (wake-up preview): run one frame so the capture is written.
+            if (EditorApplication.isPaused) EditorApplication.delayCall += EditorApplication.Step;
             Debug.Log("[StoryDebug] Captured " + CapturePath);
         }
     }
