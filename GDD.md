@@ -152,6 +152,7 @@ Windows build on a clean PC · full run to the ending and into loop 2 · 5-minut
 | D-023 | 12-08 | Rain in the eyes as soft refracting splashes with a blink or V wipe; replaces round screen drops | drops looked like stickers, not water | approved |
 | D-024 | 12-08 | One Butcher only; patrol sketch (hold Q) removed; zone puzzles replace it | the sketch felt unnecessary | approved |
 | D-025 | 12-09 | The forestry compound (front brick wall, locked gate, ladder) is concealed from the first frame: its renderers are off and the fog thickens as the player closes in, so it never resolves at any range. Reveal trigger not yet chosen | the wall sat on the skyline from the wreck and gave the gate away before the road led there | conceal approved, reveal open |
+| D-026 | 12-09 | The Road Back is graded darker (sun and ambient at 0.72) and carries a live storm: lightning strikes on a random interval with a randomised multi-pulse flicker, and one of three recorded claps follows each flash after a random 1.6-9 s gap, its volume set by that gap so distance reads | the scene was flat and the weather was silent; the storm sells "Last Signal" without new art | approved |
 
 ### The Road Back playable branch — forestry yard and handset
 
