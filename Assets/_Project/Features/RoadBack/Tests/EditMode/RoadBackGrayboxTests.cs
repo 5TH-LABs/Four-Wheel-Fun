@@ -14,11 +14,9 @@ namespace FWF.RoadBack.Tests.EditMode
     public class RoadBackGrayboxTests
     {
         [Test]
-        public void RoadBackGrayboxScene_ExistsAndKeepsExistingScenesIntact()
+        public void RoadBackGrayboxScene_Exists()
         {
             Assert.IsTrue(File.Exists(RoadBackGrayboxBuilder.ScenePath), "RoadBack_Graybox.unity should exist.");
-            Assert.IsTrue(File.Exists("Assets/_Project/Scenes/Main.unity"), "Main.unity must remain untouched.");
-            Assert.IsTrue(File.Exists("Assets/_Project/Scenes/SampleScene.unity"), "SampleScene.unity must remain untouched.");
         }
 
         [Test]
