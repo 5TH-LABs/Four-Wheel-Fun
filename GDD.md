@@ -79,7 +79,7 @@ mystery and stealth. No combat.
 to the road and the Jeep wreck. 2. The road bends back to the wreck. 3. Locked gate with a warning
 sign; climb the ladder. 4. Camp: walkie-talkie, symbol crate, fuse. 5. Cross the ravine,
 take the cable. 6. Station: fuse + cable, start the generator, run, latch the door. 7. Tune the radio to
-power the tower. 8. Climb, light the beacon; a second voice says come down. 9. A mayday from a small boat steering for the
+power the tower. 8. Walk up the tower stairs, light the beacon; a second voice says come down. 9. A mayday from a small boat steering for the
 beacon: take the station Jeep down the cliff road; the headlights line up with the beacon and the boat turns in.
 "Distress signal sent", then the twist card; wake on the shore. 10. Loop 2 (last signal): start at the station
 with the parts and handset; the beacon stays dark; route three tower relays and transmit to the mainland. The
@@ -160,6 +160,7 @@ Windows build on a clean PC · full run to the ending and into loop 2 · 5-minut
 | D-025 | 12-08 | Remove the unused `Main.unity` (parked island build) and `SampleScene.unity`; build settings hold only `RoadBack_Graybox` | not shipped; keeps the build and smoke tests to the real game (history keeps both) | approved |
 | D-026 | 12-08 | Story follows the PDF: boat crash → wake on the shore → one vehicle (the station Jeep from #24 is also the wreck) → loop 1 ends with the Jeep luring your own boat onto the reef → loop 2 "last signal": beacon dark, 3-relay tower puzzle, mainland reply, "SIGNAL RECEIVED". Shore cove built by Tools > FWF > RoadBack > Build shore cove and start (lowers terrain, trims the west road skirt, replaces the x = 3 road wall with cove bounds). Cut: tally plate, fog fold, Past Self, second ending | the PDF promises an island, a crash, and a rescue signal that gets through | approved |
 | D-027 | 12-09 | The phone shows SIGNAL FOUND: 1–2 of 4 bars after the SOS, 2–3 when the mainland answers (amends D-021) | the player sees that the radio work reached someone | approved |
+| D-028 | 12-09 | The relay tower stands in a walled annex behind the radio room with a spiral staircase you walk up and down like any ground (Far Cry 3 / Firewatch style); a gate at the foot opens once the SOS is answered. Replaces the fade-and-teleport ladder. Built by Tools > FWF > RoadBack > Build tower stairs | the tower foot could not be reached, and a climb you walk gives the finale its height | approved |
 
 ### The Road Back playable branch — forestry yard and handset
 
