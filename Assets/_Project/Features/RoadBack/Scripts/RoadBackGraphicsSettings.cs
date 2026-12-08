@@ -190,6 +190,20 @@ namespace FWF.RoadBack
 #endif
         }
 
+        // By default DLSS chooses its own, lower render size (about 0.67) and looks softer than FSR.
+        // URP reads these options when it builds the pipeline, so add them before the copy is first used.
+        internal static void AddDlssOptions(UniversalRenderPipelineAsset pipeline)
+        {
+#if ENABLE_UPSCALER_FRAMEWORK && ENABLE_NVIDIA && ENABLE_NVIDIA_MODULE
+            var options = ScriptableObject.CreateInstance<DLSSOptions>();
+            options.hideFlags = HideFlags.HideAndDontSave;
+            options.upscalerName = "Deep Learning Super Sampling 4";
+            options.resolutionMode = UpscalerResolutionMode.CustomScaling;
+            pipeline.upscalerOptions.RemoveAll(existing => existing is DLSSOptions);
+            pipeline.upscalerOptions.Add(options);
+#endif
+        }
+
         private static bool FsrSupported()
         {
 #if ENABLE_UPSCALER_FRAMEWORK
@@ -410,8 +424,9 @@ namespace FWF.RoadBack
                 {
                     reducedUrp = UnityEngine.Object.Instantiate(originalUrp);
                     reducedUrp.hideFlags = HideFlags.HideAndDontSave;
+                    AddDlssOptions(reducedUrp);
                 }
-                // DLSS picks its own render size (Quality mode) and ignores this scale.
+                // DLSS and FSR both start from this scale, so they work from the same number of pixels.
                 reducedUrp.renderScale = originalUrp.renderScale * scaleFactor;
 #if ENABLE_UPSCALER_FRAMEWORK
                 reducedUrp.upscalerName = upscaler == Upscaler.Dlss ? "Deep Learning Super Sampling 4"
@@ -512,6 +527,12 @@ namespace FWF.RoadBack
             QualitySettings.maximumLODLevel = originalMaxLodLevel;
             QualitySettings.globalTextureMipmapLimit = originalMipmapLimit;
             RestoreRenderScale();
+            #if ENABLE_UPSCALER_FRAMEWORK
+            if (reducedUrp != null)
+            {
+                foreach (var options in reducedUrp.upscalerOptions) UnityEngine.Object.Destroy(options);
+            }
+#endif
             if (reducedUrp != null) UnityEngine.Object.Destroy(reducedUrp);
         }
     }

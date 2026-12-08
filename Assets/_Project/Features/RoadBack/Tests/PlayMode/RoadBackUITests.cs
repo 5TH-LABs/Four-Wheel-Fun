@@ -161,6 +161,21 @@ namespace FWF.RoadBack.Tests.PlayMode
         }
 
         [Test]
+        public void Upscaling_DlssUsesTheSameRenderScaleAsFsr()
+        {
+#if ENABLE_UPSCALER_FRAMEWORK && ENABLE_NVIDIA && ENABLE_NVIDIA_MODULE
+            var pipeline = ScriptableObject.CreateInstance<UniversalRenderPipelineAsset>();
+            RoadBackGraphicsSettings.AddDlssOptions(pipeline);
+            var options = (DLSSOptions)pipeline.GetUpscalerOptions("Deep Learning Super Sampling 4");
+            Assert.AreEqual(UpscalerResolutionMode.CustomScaling, options.resolutionMode);
+            Object.DestroyImmediate(options);
+            Object.DestroyImmediate(pipeline);
+#else
+            Assert.Ignore("DLSS is not compiled for this platform.");
+#endif
+        }
+
+        [Test]
         public void Upscaling_FallsBackToWhatThisMachineCanRun()
         {
             var rtx = RoadBackGraphicsSettings.AvailableUpscalers(true, true);
