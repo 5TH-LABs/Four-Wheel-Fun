@@ -466,6 +466,9 @@ namespace FWF.RoadBack.EditorTools
             // 8. Runoff Crossing Kitbash: Replace piled CollapsedBankBoulder_1..11 with storm-washed barriers, bent guardrail & debris
             ReplaceRunoffBouldersWithKitbash(root, allTransforms, log);
 
+            // 9. Stage DistantStalkerGlimpse grounded & active under Lookout lantern (zero pop-in, walks across Bridge into fog)
+            ConfigureButcherGlimpseUnderLookout(allTransforms, log);
+
             Physics.SyncTransforms();
             EditorSceneManager.MarkSceneDirty(scene);
             if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Failed to save RoadBack_Graybox.unity");
@@ -976,6 +979,23 @@ namespace FWF.RoadBack.EditorTools
             }
 
             log.Add($"Runoff Kitbash: Hid {hiddenBoulders} legacy boulders and placed storm-washed barriers, bent guardrail, debris & culvert marker lamp");
+        }
+
+        private static void ConfigureButcherGlimpseUnderLookout(Transform[] all, List<string> log)
+        {
+            var glimpse = all.FirstOrDefault(t => t != null && t.name == "DistantStalkerGlimpse");
+            if (glimpse == null) { log.Add("Butcher Glimpse: DistantStalkerGlimpse not found"); return; }
+
+            // Place grounded under the warm Lookout Pavilion lantern (X=72.6, Y=4.00, Z=67.85), angled in silhouette
+            // facing slightly SE so turning to face the player across the runoff ditch is unmistakable.
+            // Kept active at startup so he is ALREADY standing there when the East Service Door opens (zero pop-in!).
+            glimpse.position = new Vector3(72.60f, 4.00f, 67.85f);
+            glimpse.rotation = Quaternion.Euler(0f, 150f, 0f);
+            glimpse.gameObject.SetActive(true);
+            EditorUtility.SetDirty(glimpse.gameObject);
+            EditorUtility.SetDirty(glimpse);
+
+            log.Add($"Butcher Glimpse: Staged active & grounded under Lookout lantern at {glimpse.position:F2}");
         }
 
         private static GameObject LoadFbx(string packName) =>

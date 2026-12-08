@@ -28,7 +28,33 @@ namespace FWF.RoadBack
             cueKind = kind;
             audioOrigin = soundPoint;
             distantGlimpseSilhouette = glimpseObj;
-            if (distantGlimpseSilhouette != null) distantGlimpseSilhouette.SetActive(false);
+            if (distantGlimpseSilhouette != null)
+            {
+                // Keep CampExitGlimpse active from startup so he is already standing under the
+                // Lookout lantern when the player opens the East Service Door (zero pop-in).
+                distantGlimpseSilhouette.SetActive(kind == AmbientCueKind.CampExitGlimpse);
+            }
+        }
+
+        private void Start()
+        {
+            if (cueKind == AmbientCueKind.CampExitGlimpse && distantGlimpseSilhouette != null && !fired)
+            {
+                Transform t = distantGlimpseSilhouette.transform;
+                Vector3 p = t.position;
+                p.y = SampleGlimpseGround(p, t);
+                t.position = p;
+                distantGlimpseSilhouette.SetActive(true);
+
+                var anim = distantGlimpseSilhouette.GetComponentInChildren<Animator>(true);
+                if (anim != null)
+                {
+                    anim.speed = 1f;
+                    anim.SetFloat("Speed", 0f);
+                    anim.SetBool("IsChasing", false);
+                    anim.SetFloat("MoveAnimSpeed", 1f);
+                }
+            }
         }
 
         private void OnTriggerEnter(Collider other)
@@ -134,17 +160,10 @@ namespace FWF.RoadBack
             start.y = SampleGlimpseGround(start, t);
             t.position = start;
 
-            Vector3 lookTarget = playerTransform != null ? playerTransform.position : transform.position;
-            Vector3 toPlayer = lookTarget - start;
-            toPlayer.y = 0f;
-            Quaternion facePlayerRot = toPlayer.sqrMagnitude > 0.01f
-                ? Quaternion.LookRotation(toPlayer.normalized, Vector3.up)
-                : t.rotation;
-            // Start half-turned away in ominous silhouette before snapping onto the player
-            Quaternion initialSilhouetteRot = facePlayerRot * Quaternion.Euler(0f, 52f, 0f);
-            t.rotation = initialSilhouetteRot;
-
-            distantGlimpseSilhouette.SetActive(true);
+            if (!distantGlimpseSilhouette.activeSelf)
+            {
+                distantGlimpseSilhouette.SetActive(true);
+            }
 
             var anim = distantGlimpseSilhouette.GetComponentInChildren<Animator>(true);
             if (anim != null)
@@ -155,29 +174,59 @@ namespace FWF.RoadBack
                 anim.SetFloat("MoveAnimSpeed", 1f);
             }
 
-            // Beat 1 (0.0s - 1.05s): Watchful silhouette in Idle_Menacing + low metallic scrape
+            // Beat 1: Subtle metallic scrape draws attention; hold still in Idle_Menacing until the player
+            // actually looks toward the Lookout Pavilion (or 2.4s max fallback so it never stalls).
             if (RoadBackState.Instance != null)
             {
                 RoadBackState.Instance.AddCaption("[A heavy scrape cuts through the rain]");
             }
             if (RoadBackAudio.Instance != null)
             {
-                RoadBackAudio.Instance.PlayAtPoint(RoadBackAudio.Instance.BootScrapeClip, start, 0.55f, 30f, 0.78f);
+                RoadBackAudio.Instance.PlayAtPoint(RoadBackAudio.Instance.BootScrapeClip, start, 0.55f, 32f, 0.78f);
             }
-            yield return WaitPausable(1.05f, anim);
 
-            // Beat 2 (1.05s - 2.35s): Smooth turn to face player + Alert head-snap + dread thud + single slow lamp dip
+            float lookWait = 0f;
+            const float maxLookWait = 2.4f;
+            const float minHold = 0.45f;
+            while (lookWait < maxLookWait)
+            {
+                if (IsGamePaused())
+                {
+                    if (anim != null) anim.speed = 0f;
+                    yield return null;
+                    continue;
+                }
+                if (anim != null) anim.speed = 1f;
+                lookWait += Time.deltaTime;
+
+                if (lookWait >= minHold && IsCameraLookingAt(start + Vector3.up * 1.25f, 0.65f))
+                {
+                    break;
+                }
+                yield return null;
+            }
+
+            // Re-sample player direction at the exact moment eyes lock on
+            Vector3 lookTarget = playerTransform != null ? playerTransform.position : transform.position;
+            Vector3 toPlayer = lookTarget - start;
+            toPlayer.y = 0f;
+            Quaternion startRot = t.rotation;
+            Quaternion facePlayerRot = toPlayer.sqrMagnitude > 0.01f
+                ? Quaternion.LookRotation(toPlayer.normalized, Vector3.up)
+                : startRot;
+
+            // Beat 2: Smooth turn to lock onto the player + Alert head-snap + dread bass thud + single gentle lamp dip
             if (RoadBackAudio.Instance != null)
             {
-                RoadBackAudio.Instance.PlayAtPoint(RoadBackAudio.Instance.DoorThudClip, start, 0.65f, 32f, 0.55f);
-                RoadBackAudio.Instance.PlayAtPoint(RoadBackAudio.Instance.GateRattleClip, start, 0.28f, 28f, 0.72f);
+                RoadBackAudio.Instance.PlayAtPoint(RoadBackAudio.Instance.DoorThudClip, start, 0.65f, 34f, 0.55f);
+                RoadBackAudio.Instance.PlayAtPoint(RoadBackAudio.Instance.GateRattleClip, start, 0.28f, 30f, 0.72f);
             }
             if (RoadBackState.Instance == null || !RoadBackState.Instance.ReduceCameraMotion)
             {
                 StartCoroutine(PlaySingleLookoutLampDip());
             }
 
-            float turnDur = 0.42f;
+            const float turnDur = 0.42f;
             float turnElapsed = 0f;
             while (turnElapsed < turnDur)
             {
@@ -189,15 +238,15 @@ namespace FWF.RoadBack
                 }
                 if (anim != null) anim.speed = 1f;
                 turnElapsed += Time.deltaTime;
-                t.rotation = Quaternion.Slerp(initialSilhouetteRot, facePlayerRot, Mathf.SmoothStep(0f, 1f, turnElapsed / turnDur));
+                t.rotation = Quaternion.Slerp(startRot, facePlayerRot, Mathf.SmoothStep(0f, 1f, turnElapsed / turnDur));
                 yield return null;
             }
             t.rotation = facePlayerRot;
 
             if (anim != null) anim.SetTrigger("Alert");
-            yield return WaitPausable(0.95f, anim);
+            yield return WaitPausable(0.85f, anim);
 
-            // Beat 3 (2.35s - 4.00s): Cleaver Threat Taunt while locked onto the player
+            // Beat 3: Cleaver Threat Taunt under the warm Lookout lantern
             if (anim != null) anim.SetTrigger("Taunt");
             if (RoadBackState.Instance != null)
             {
@@ -205,70 +254,87 @@ namespace FWF.RoadBack
             }
             if (RoadBackAudio.Instance != null)
             {
-                RoadBackAudio.Instance.PlayAtPoint(RoadBackAudio.Instance.BootScrapeClip, start, 0.45f, 28f, 0.68f);
+                RoadBackAudio.Instance.PlayAtPoint(RoadBackAudio.Instance.BootScrapeClip, start, 0.45f, 30f, 0.68f);
             }
-            yield return WaitPausable(1.65f, anim);
+            yield return WaitPausable(1.60f, anim);
 
-            // Beat 4 (4.00s - 7.80s): Grounded stalking walk into dark trees behind the Lookout Pavilion
-            Vector3 retreatEnd = start + new Vector3(2.8f, 0f, 5.2f);
-            Vector3 retreatDir = retreatEnd - start;
-            retreatDir.y = 0f;
-            float walkDist = retreatDir.magnitude;
-            Quaternion walkRot = retreatDir.sqrMagnitude > 0.01f
-                ? Quaternion.LookRotation(retreatDir.normalized, Vector3.up)
-                : facePlayerRot;
+            // Beat 4: Unhurried stalking walk East out of the Lookout Pavilion and straight across the
+            // Ravine Maintenance Bridge into thick storm fog (~94% occluded by X=97), then behind the Cable Shed.
+            Vector3[] waypoints =
+            {
+                new Vector3(77.5f, 4.00f, 68.0f), // Exit Lookout east gap onto BridgeWestApron
+                new Vector3(96.5f, 4.00f, 68.0f), // Walk full length of creaking Ravine Bridge into deep fog
+                new Vector3(101.2f, 4.00f, 63.2f) // Step behind dark trees / Cable Shed wall (100% occluded)
+            };
 
-            const float walkSpeed = 1.45f;
-            float walkDuration = Mathf.Max(2.5f, walkDist / walkSpeed);
+            const float walkSpeed = 1.65f;
             if (anim != null)
             {
                 anim.SetFloat("Speed", walkSpeed);
                 anim.SetBool("IsChasing", false);
-                anim.SetFloat("MoveAnimSpeed", 1.15f);
+                anim.SetFloat("MoveAnimSpeed", 1.18f);
             }
 
-            float elapsed = 0f;
-            float stepTimer = 0.20f;
-            bool fadeCaptionShown = false;
-            while (elapsed < walkDuration)
+            Vector3 currentPos = start;
+            float stepTimer = 0.22f;
+            bool bridgeCaptionShown = false;
+
+            for (int w = 0; w < waypoints.Length; w++)
             {
-                if (IsGamePaused())
+                Vector3 segStart = currentPos;
+                Vector3 segEnd = waypoints[w];
+                Vector3 segDelta = segEnd - segStart;
+                segDelta.y = 0f;
+                float segDist = segDelta.magnitude;
+                if (segDist < 0.05f) continue;
+
+                Quaternion segRot = Quaternion.LookRotation(segDelta.normalized, Vector3.up);
+                float segDur = segDist / walkSpeed;
+                float segElapsed = 0f;
+
+                while (segElapsed < segDur)
                 {
-                    if (anim != null) anim.speed = 0f;
+                    if (IsGamePaused())
+                    {
+                        if (anim != null) anim.speed = 0f;
+                        yield return null;
+                        continue;
+                    }
+                    if (anim != null) anim.speed = 1f;
+
+                    float dt = Time.deltaTime;
+                    segElapsed += dt;
+                    float u = Mathf.Clamp01(segElapsed / segDur);
+
+                    currentPos = Vector3.Lerp(segStart, segEnd, u);
+                    currentPos.y = SampleGlimpseGround(currentPos, t);
+                    t.position = currentPos;
+                    t.rotation = Quaternion.Slerp(t.rotation, segRot, Mathf.Clamp01(dt * 5.5f));
+
+                    stepTimer -= dt;
+                    if (stepTimer <= 0f)
+                    {
+                        stepTimer = 0.52f;
+                        if (RoadBackAudio.Instance != null)
+                        {
+                            bool onBridge = currentPos.x >= 79.5f && currentPos.x <= 95.5f;
+                            var clip = onBridge ? RoadBackAudio.Instance.FootstepPlankClip : RoadBackAudio.Instance.FootstepRockClip;
+                            float distFade = 1f - Mathf.InverseLerp(73f, 99f, currentPos.x);
+                            float vol = Mathf.Lerp(0.10f, 0.48f, distFade);
+                            RoadBackAudio.Instance.PlayAtPoint(clip, currentPos, vol, 36f, onBridge ? 0.84f : 0.78f);
+                        }
+                    }
+
+                    if (!bridgeCaptionShown && currentPos.x >= 83.0f)
+                    {
+                        bridgeCaptionShown = true;
+                        if (RoadBackState.Instance != null)
+                        {
+                            RoadBackState.Instance.AddCaption("[Heavy boots creak across the bridge into the fog]");
+                        }
+                    }
                     yield return null;
-                    continue;
                 }
-                if (anim != null) anim.speed = 1f;
-
-                float dt = Time.deltaTime;
-                elapsed += dt;
-                float u = Mathf.Clamp01(elapsed / walkDuration);
-
-                Vector3 posNow = Vector3.Lerp(start, retreatEnd, u);
-                posNow.y = SampleGlimpseGround(posNow, t);
-                t.position = posNow;
-                t.rotation = Quaternion.Slerp(t.rotation, walkRot, Mathf.Clamp01(dt * 6.5f));
-
-                stepTimer -= dt;
-                if (stepTimer <= 0f)
-                {
-                    stepTimer = 0.54f;
-                    if (RoadBackAudio.Instance != null)
-                    {
-                        float vol = Mathf.Lerp(0.46f, 0.14f, u);
-                        RoadBackAudio.Instance.PlayAtPoint(RoadBackAudio.Instance.FootstepRockClip, posNow, vol, 26f, 0.78f);
-                    }
-                }
-
-                if (!fadeCaptionShown && u >= 0.65f)
-                {
-                    fadeCaptionShown = true;
-                    if (RoadBackState.Instance != null)
-                    {
-                        RoadBackState.Instance.AddCaption("[Heavy boots fade into the trees]");
-                    }
-                }
-                yield return null;
             }
 
             if (anim != null)
@@ -277,6 +343,15 @@ namespace FWF.RoadBack
                 anim.SetFloat("MoveAnimSpeed", 1f);
             }
             distantGlimpseSilhouette.SetActive(false);
+        }
+
+        private static bool IsCameraLookingAt(Vector3 worldTarget, float minDot)
+        {
+            var cam = Camera.main;
+            if (cam == null) return true;
+            Vector3 toTarget = worldTarget - cam.transform.position;
+            if (toTarget.sqrMagnitude < 0.01f) return true;
+            return Vector3.Dot(cam.transform.forward, toTarget.normalized) >= minDot;
         }
 
         private static bool IsGamePaused() =>
@@ -306,8 +381,11 @@ namespace FWF.RoadBack
                 ? terrain.SampleHeight(worldPos) + terrain.transform.position.y
                 : worldPos.y;
 
-            float rayStart = Mathf.Max(worldPos.y, terrainY) + 1.2f;
-            var hits = Physics.RaycastAll(new Vector3(worldPos.x, rayStart, worldPos.z), Vector3.down, 4.5f, ~0, QueryTriggerInteraction.Ignore);
+            // Cast from waist/head height (+1.5m above expected deck Y) so overhead roofs (LookoutTinRoof at Y=6.34)
+            // are never hit while BridgeDeck / LookoutPad / CableShedPad at Y=4.00 ARE hit cleanly.
+            float expectedY = Mathf.Max(worldPos.y, terrainY);
+            float rayStart = expectedY + 1.35f;
+            var hits = Physics.RaycastAll(new Vector3(worldPos.x, rayStart, worldPos.z), Vector3.down, 6.0f, ~0, QueryTriggerInteraction.Ignore);
             float bestY = terrainY;
             bool foundWalkable = false;
             for (int i = 0; i < hits.Length; i++)
@@ -318,13 +396,22 @@ namespace FWF.RoadBack
                 if (col.GetComponentInParent<RoadBackPlayerController>() != null) continue;
                 if (col.GetComponentInParent<StalkerController>() != null) continue;
 
+                string cn = col.name;
+                if (cn.IndexOf("Roof", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    cn.IndexOf("Rail", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    cn.IndexOf("Post", System.StringComparison.OrdinalIgnoreCase) >= 0) continue;
+
                 bool walkable = col is TerrainCollider ||
-                    col.name.IndexOf("Ramp", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    col.name.IndexOf("Pad", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    col.name.IndexOf("Ground", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    col.name.IndexOf("Floor", System.StringComparison.OrdinalIgnoreCase) >= 0;
+                    cn.IndexOf("Bridge", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    cn.IndexOf("Deck", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    cn.IndexOf("Plank", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    cn.IndexOf("Apron", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    cn.IndexOf("Ramp", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    cn.IndexOf("Pad", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    cn.IndexOf("Ground", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    cn.IndexOf("Floor", System.StringComparison.OrdinalIgnoreCase) >= 0;
                 if (!walkable) continue;
-                if (hits[i].point.y > terrainY + 1.2f) continue;
+                if (hits[i].point.y > expectedY + 0.9f) continue;
 
                 if (!foundWalkable || hits[i].point.y > bestY)
                 {
