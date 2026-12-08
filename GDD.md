@@ -73,7 +73,7 @@ voice is your own, from an earlier attempt. First-person psychological mystery a
 10–20 minutes. Believe you are escaping; learn at the end you have been following yourself.
 
 ## 4. Core loop
-1. Comic intro (4 panels, skippable). 2. The road bends back to the car. 3. Locked gate with a warning
+1. Comic intro (12 illustrated shots, 42 seconds, skippable). 2. The road bends back to the car. 3. Locked gate with a warning
 sign; climb the ladder. 4. Camp: walkie-talkie, symbol crate, fuse. 5. Cross the ravine, sketch the patrol,
 take the cable. 6. Station: fuse + cable, start the generator, run, latch the door. 7. Tune the radio to
 power the tower. 8. Climb, light the beacon; a second voice says come down. 9. Step outside: the view tilts,

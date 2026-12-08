@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
+using UnityEngine.Video;
 
 namespace FWF.RoadBack
 {
@@ -37,6 +38,15 @@ namespace FWF.RoadBack
         private readonly Label[] captionLabels = new Label[4];
         private readonly Button[] channelButtons = new Button[3];
 
+        private static bool startupCompleted;
+        private VideoPlayer startupPlayer;
+        private RenderTexture startupTexture;
+        private bool homeActive;
+        private float studioTimeout;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStartup() => startupCompleted = false;
+
         private float fadeAlpha;
         private string fadeMessage;
         private bool showEndingOverlay;
@@ -64,7 +74,7 @@ namespace FWF.RoadBack
         private Label fpsBadge;
         private float fpsAccumTime;
         private int fpsAccumFrames;
-        private Toggle safetyEffects;
+        private Coroutine warningTimer;
         private Label presetLabel;
         private readonly (RoadBackGraphicsSettings.Option option, Toggle toggle, bool inverted)[] graphicsToggles =
             new (RoadBackGraphicsSettings.Option, Toggle, bool)[6];
@@ -74,6 +84,8 @@ namespace FWF.RoadBack
         private VisualElement voice, comic, comicImage;
         private Label voiceSpeaker, voiceText, health, comicText;
         private int comicPage;
+        private float comicTimeRemaining;
+        private const float ComicPageSeconds = 3.5f;
 
         private string toastText;
         private float toastTimer;
@@ -117,7 +129,7 @@ namespace FWF.RoadBack
             radioCaption = root.Q<Label>("radio-caption"); radioStatus = root.Q<Label>("radio-status");
             fadeText = root.Q<Label>("fade-text"); endingTitle = root.Q<Label>("ending-title");
             endingBody = root.Q<Label>("ending-body");
-            fpsBadge = root.Q<Label>("fps"); safetyEffects = root.Q<Toggle>("safety-effects");
+            fpsBadge = root.Q<Label>("fps");
             presetLabel = root.Q<Label>("preset-label"); sketchPause = root.Q<Label>("sketch-pause");
             sketchMap = root.Q("sketch-map");
             sketchMap.generateVisualContent += DrawPatrolMap;
@@ -145,7 +157,8 @@ namespace FWF.RoadBack
             Click("pause-settings", () => OpenSub(settings));
             Click("restart", () => RoadBackState.Instance?.RestartRun());
             Click("to-title", BackToTitle);
-            Click("safety-ok", AcceptSafety);
+            Click("warning-skip", () => FinishWarning(true));
+            Click("home-enter", EnterMenu);
             Click("play", PlayPressed);
             Click("comic-next", () => ShowComicPage(comicPage + 1));
             Click("comic-skip", StartGame);
@@ -159,7 +172,7 @@ namespace FWF.RoadBack
             Click("ending-again", WakeUp);
             Show(root.Q("quit"), Application.platform != RuntimePlatform.WebGLPlayer);
 
-            foreach (var screen in new[] { note, radio, journal, pause, safety, title, controls, settings, credits, fade, ending, sketch, debug, comic, voice, fpsBadge })
+            foreach (var screen in new[] { note, radio, journal, pause, safety, title, controls, settings, credits, fade, ending, sketch, debug, comic, voice, fpsBadge, root.Q("startup-video") })
                 Show(screen, false);
         }
 
@@ -183,11 +196,10 @@ namespace FWF.RoadBack
             BindSettings(state);
 
             // RoadBackState decides whether this load starts on the safety notice, the title, or in the game.
-            if (state != null && state.IsShowingSafetyNotice)
+            if (state != null && state.IsInStartFlow && !startupCompleted)
             {
-                safetyEffects.SetValueWithoutNotify(state.ReduceCameraMotion);
                 Show(safety, true);
-                Focus("safety-ok");
+                warningTimer = StartCoroutine(AdvanceWarning());
             }
             else if (state != null && state.IsOnTitleScreen)
             {
@@ -283,15 +295,105 @@ namespace FWF.RoadBack
                 state.EndingTriggered -= HandleEnding;
                 state.Died -= HandleDeath;
             }
+            ReleaseStartupVideo();
             graphicsSettings?.Dispose();
         }
 
-        private void AcceptSafety()
+        private IEnumerator AdvanceWarning()
         {
-            RoadBackState.Instance?.AcceptSafetyNotice(safetyEffects.value);
-            root.Q<Toggle>("effects-toggle").SetValueWithoutNotify(safetyEffects.value);
+            // Give UI Toolkit time to lay out the poster before starting its display timer.
+            do { yield return null; }
+            while (!(safety.layout.width > 0f && safety.layout.height > 0f));
+
+            yield return new WaitForSecondsRealtime(5f);
+            FinishWarning(false);
+        }
+
+        private void FinishWarning(bool playerSkipped)
+        {
+            if (warningTimer == null) return;
+            if (playerSkipped) StopCoroutine(warningTimer);
+            warningTimer = null;
+            var state = RoadBackState.Instance;
+            if (state != null) state.AcceptSafetyNotice(state.ReduceCameraMotion);
             Show(safety, false);
+            Show(root.Q("startup-video"), true);
+            startupTexture = new RenderTexture(1280, 720, 0, RenderTextureFormat.ARGB32);
+            startupPlayer = gameObject.AddComponent<VideoPlayer>();
+            startupPlayer.playOnAwake = false;
+            startupPlayer.source = VideoSource.Url;
+            startupPlayer.renderMode = VideoRenderMode.RenderTexture;
+            startupPlayer.targetTexture = startupTexture;
+            startupPlayer.timeUpdateMode = VideoTimeUpdateMode.UnscaledGameTime;
+            startupPlayer.audioOutputMode = VideoAudioOutputMode.Direct;
+            // Browsers can autoplay the timed reveal silently before the first user gesture.
+            if (Application.platform == RuntimePlatform.WebGLPlayer && !playerSkipped)
+                startupPlayer.SetDirectAudioMute(0, true);
+            startupPlayer.waitForFirstFrame = true;
+            startupPlayer.frameReady += ShowStartupFrame;
+            startupPlayer.loopPointReached += StudioFinished;
+            startupPlayer.errorReceived += StartupVideoFailed;
+            studioTimeout = Time.realtimeSinceStartup + 25f;
+            PlayStartupVideo(false);
+        }
+
+        private void PlayStartupVideo(bool home)
+        {
+            startupPlayer.Stop();
+            homeActive = home;
+            Show(root.Q("startup-poster"), home);
+            Show(root.Q("startup-picture"), false);
+            Show(root.Q("home-enter"), home);
+            if (home) Focus("home-enter");
+            startupPlayer.isLooping = home;
+            startupPlayer.sendFrameReadyEvents = true;
+            startupPlayer.url = Application.streamingAssetsPath + (home ? "/Startup/home.mp4" : "/Startup/studio.mp4");
+            startupPlayer.Play();
+        }
+
+        private void ShowStartupFrame(VideoPlayer source, long frame)
+        {
+            source.sendFrameReadyEvents = false;
+            var picture = root.Q("startup-picture");
+            picture.style.backgroundImage = new StyleBackground(Background.FromRenderTexture(startupTexture));
+            Show(picture, true);
+        }
+
+        private void StudioFinished(VideoPlayer source)
+        {
+            if (!homeActive) PlayStartupVideo(true);
+        }
+
+        private void StartupVideoFailed(VideoPlayer source, string reason)
+        {
+            Debug.LogWarning("Startup video playback failed: " + reason);
+            if (!homeActive) PlayStartupVideo(true);
+            else Show(root.Q("startup-picture"), false);
+        }
+
+        private void EnterMenu()
+        {
+            if (!homeActive) return;
+            startupCompleted = true;
+            ReleaseStartupVideo();
+            Show(root.Q("startup-video"), false);
             ShowTitle();
+        }
+
+        private void ReleaseStartupVideo()
+        {
+            homeActive = false;
+            if (startupPlayer == null) return;
+            startupPlayer.frameReady -= ShowStartupFrame;
+            startupPlayer.loopPointReached -= StudioFinished;
+            startupPlayer.errorReceived -= StartupVideoFailed;
+            startupPlayer.Stop();
+            startupPlayer.targetTexture = null;
+            Destroy(startupPlayer);
+            startupPlayer = null;
+            root.Q("startup-picture").style.backgroundImage = StyleKeyword.None;
+            startupTexture.Release();
+            Destroy(startupTexture);
         }
 
         private void ShowTitle()
@@ -305,16 +407,24 @@ namespace FWF.RoadBack
             Show(safety, false);
             Show(title, false);
             Show(comic, false);
+            comicTimeRemaining = 0f;
             RoadBackState.Instance?.BeginPlayFromTitle();
         }
 
-        // Comic panels: drop images named panel1..panel4 into UI/Resources/Comic to replace the placeholders.
         private static readonly string[] ComicCaptions =
         {
-            "An empty road. Good music, a cold drink, nowhere to be.",
-            "BANG. Something sharp. The front tyre is gone.",
+            "An empty road. Nowhere to be.",
+            "I turned it up for the chorus.",
+            null,
+            "By then the rain was coming in sideways.",
+            "A sharp pop. The steering pulled right.",
+            null,
+            null,
+            "I sat there until the song was over.",
+            null,
+            "A metal rod. Right through the tyre.",
             "No jack. No wrench. No tools at all. No signal either.",
-            "Somewhere out here there has to be a toolbox."
+            "Just road and trees. I'll have to walk to find tools."
         };
 
         private void PlayPressed()
@@ -330,10 +440,11 @@ namespace FWF.RoadBack
         {
             if (page >= ComicCaptions.Length) { StartGame(); return; }
             comicPage = page;
+            comicTimeRemaining = ComicPageSeconds;
+            Show(comicText, ComicCaptions[page] != null);
             comicText.text = ComicCaptions[page];
             var art = Resources.Load<Texture2D>("Comic/panel" + (page + 1));
             comicImage.style.backgroundImage = art != null ? new StyleBackground(art) : new StyleBackground(StyleKeyword.None);
-            root.Q<Label>("comic-number").text = $"{page + 1} / {ComicCaptions.Length}";
         }
 
         public void ShowVoice(string speaker, string text, float duration)
@@ -506,6 +617,14 @@ namespace FWF.RoadBack
 
         private void Update()
         {
+            if (startupPlayer != null && !homeActive && Time.realtimeSinceStartup >= studioTimeout)
+                PlayStartupVideo(true);
+            if (comicTimeRemaining > 0f)
+            {
+                comicTimeRemaining -= Time.unscaledDeltaTime;
+                if (comicTimeRemaining <= 0f) ShowComicPage(comicPage + 1);
+            }
+
             bool holdingObserve = player != null && player.IsHoldingObserve;
             if (sketchVisibleTimer > 0f && !holdingObserve) sketchVisibleTimer -= Time.deltaTime;
             if (!holdingObserve || sketchSightLost || sketchOffPatrol) FadePatrolLegs(Time.deltaTime / ObservationFadeSeconds);
