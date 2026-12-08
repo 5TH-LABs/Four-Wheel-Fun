@@ -19,6 +19,45 @@ namespace FWF.RoadBack
 
         private bool leverPulled;
 
+        public bool YardOpen { get; private set; }
+        public bool DispatchSelected { get; private set; }
+        public string CircuitStatus => !YardOpen ? "Open faulted yard breaker" :
+            !DispatchSelected ? "Select Dispatch feed" : "Dispatch ready";
+
+        private void Start()
+        {
+            if (!installedFuseVisual || !installedCableVisual) return;
+            AddControl(installedFuseVisual, GeneratorInteractKind.YardBreaker, "YARD FAULT");
+            AddControl(installedCableVisual, GeneratorInteractKind.RouteSelector, "DISPATCH FEED");
+        }
+
+        private void AddControl(GameObject slot, GeneratorInteractKind kind, string label)
+        {
+            var control = EncounterFixture.Part(transform, label, PrimitiveType.Cube,
+                slot.transform.position + new Vector3(0f, 0.44f, 0.05f), new Vector3(0.36f, 0.25f, 0.18f),
+                slot.GetComponent<Renderer>().sharedMaterial, true);
+            control.AddComponent<GeneratorSlotInteractable>().Configure(this, kind);
+            var plate = new GameObject(label).AddComponent<TextMesh>();
+            plate.transform.SetParent(transform, false);
+            plate.transform.position = control.transform.position + new Vector3(0f, 0.24f, 0.12f);
+            plate.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+            plate.text = label.Replace(" ", "\n");
+            plate.anchor = TextAnchor.MiddleCenter;
+            plate.characterSize = 0.025f;
+            plate.fontSize = 32;
+            plate.alignment = TextAlignment.Center;
+        }
+
+        public void ToggleCircuit(GeneratorInteractKind kind)
+        {
+            var state = RoadBackState.Instance;
+            if (!state || state.GeneratorRunning || state.RadioRoomLatched) return;
+            if (kind == GeneratorInteractKind.YardBreaker) YardOpen = !YardOpen;
+            else if (kind == GeneratorInteractKind.RouteSelector) DispatchSelected = !DispatchSelected;
+            state.AddCaption(CircuitStatus);
+            UpdateStatusLamp(state);
+        }
+
         public bool IsRunning => leverPulled;
 
         public void Configure(
@@ -116,6 +155,14 @@ namespace FWF.RoadBack
                 return;
             }
 
+            if (!YardOpen || !DispatchSelected)
+            {
+                var audio = RoadBackAudio.Instance;
+                if (audio) audio.PlayAtPoint(audio.DoorLatchClip, transform.position, 0.45f, 8f);
+                hud?.ShowToast(CircuitStatus);
+                state.AddCaption(CircuitStatus);
+                return;
+            }
             if (!state.StartGenerator()) return;
 
             leverPulled = true;
@@ -150,10 +197,8 @@ namespace FWF.RoadBack
         private void UpdateStatusLamp(RoadBackState state)
         {
             if (generatorStatusLight == null) return;
-            if (state.FuseInstalled && state.CableInstalled)
-            {
-                generatorStatusLight.color = new Color(0.95f, 0.72f, 0.18f);
-            }
+            generatorStatusLight.color = state.FuseInstalled && state.CableInstalled && YardOpen && DispatchSelected
+                ? new Color(0.95f, 0.72f, 0.18f) : new Color(0.9f, 0.25f, 0.15f);
         }
     }
 }

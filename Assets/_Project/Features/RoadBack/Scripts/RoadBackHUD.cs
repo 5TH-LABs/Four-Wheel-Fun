@@ -566,10 +566,40 @@ namespace FWF.RoadBack
                 list.Add(Line(clue.Title, "eyebrow"));
                 list.Add(Line(clue.Body, "body"));
             }
+            AddWarningComparison(list, state);
             journalOpen = true;
             Show(journal, true);
             state.SetModalPanelOpen(true);
             Focus("journal-close");
+        }
+
+        private void AddWarningComparison(ScrollView list, RoadBackState state)
+        {
+            ClueRecord camp = default, station = default;
+            foreach (var clue in state.DiscoveredClues)
+            {
+                if (clue.Id == "warning_matched") return;
+                if (clue.Id == "camp_warning") camp = clue;
+                if (clue.Id == "station_handwriting_reveal") station = clue;
+            }
+            if (camp.Id == null || station.Id == null || !state.RadioRoomLatched) return;
+            var pair = new VisualElement();
+            pair.style.flexDirection = FlexDirection.Row;
+            foreach (var text in new[] { camp.Body, station.RightBody ?? station.Body })
+            {
+                var half = Line(text, "body");
+                half.style.width = Length.Percent(50);
+                pair.Add(half);
+            }
+            list.Add(pair);
+            var match = new Button(() =>
+            {
+                const string realization = "The tear fits. The hooked arrow is mine. I sent myself the warning.";
+                state.RecordClue("warning_matched", "My warning", realization);
+                OpenJournal();
+            }) { name = "match-warning", text = "Match the torn edges and hooked pencil marks" };
+            match.AddToClassList("button");
+            list.Add(match);
         }
 
         private void CloseJournal()

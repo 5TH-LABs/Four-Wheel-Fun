@@ -31,6 +31,84 @@ namespace FWF.RoadBack.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator JournalMatchesOnlyAfterBothNotesAreFound()
+        {
+            yield return LoadGrayboxScene();
+            var state = RoadBackState.Instance;
+            state.CollectFuse();
+            state.CollectCable();
+            state.InstallFuse();
+            state.InstallCable();
+            state.StartGenerator();
+            state.LatchRadioRoom();
+            var hud = Object.FindAnyObjectByType<RoadBackHUD>();
+            state.RecordClue("camp_warning", "Camp", "The hooked arrow");
+            hud.SendMessage("OpenJournal");
+            Assert.IsNull(hud.Root.Q<Button>("match-warning"));
+            state.RecordClue("station_handwriting_reveal", "Station", "Torn entry");
+            hud.SendMessage("OpenJournal");
+            var button = hud.Root.Q<Button>("match-warning");
+            Assert.IsNotNull(button);
+            using (var submit = NavigationSubmitEvent.GetPooled())
+            {
+                submit.target = button;
+                button.SendEvent(submit);
+            }
+            yield return null;
+            Assert.IsTrue(state.DiscoveredClues.Any(c => c.Id == "warning_matched"));
+        }
+
+        [UnityTest]
+        public IEnumerator WrongChannelCostsOneHitAndLeavesDispatchAvailable()
+        {
+            yield return LoadGrayboxScene();
+            var state = RoadBackState.Instance;
+            var radio = Object.FindAnyObjectByType<RadioDeskInteractable>();
+            int health = state.Health;
+            radio.SelectChannel(0);
+            radio.TransmitCurrentChannel();
+            Assert.AreEqual(health - 1, state.Health);
+            Assert.IsFalse(state.SosAcknowledged);
+        }
+
+        [UnityTest]
+        public IEnumerator FenceBellCanBeCancelledAndRingsOnceInEitherRainPhase()
+        {
+            yield return LoadGrayboxScene();
+            var state = RoadBackState.Instance;
+            var bell = Object.FindAnyObjectByType<DelayedShedBell>();
+            var rain = Object.FindAnyObjectByType<RainCycleController>();
+            var listener = Object.FindObjectsByType<StalkerController>().First(s => s.PatrolOnly);
+            int pulses = 0;
+            NoisePulse heard = default;
+            state.NoiseEmitted += pulse =>
+            {
+                if (pulse.SourceLabel != "service fence bell") return;
+                pulses++;
+                heard = pulse;
+            };
+            bell.Interact(null);
+            state.NotifyCheckpointRestored();
+            Assert.IsFalse(bell.Armed);
+            foreach (var phase in new[] { RainPhase.Drizzle, RainPhase.Heavy })
+            {
+                int before = pulses;
+                rain.SetPhaseForTest(phase);
+                bell.Interact(null);
+                bell.Interact(null);
+                yield return new WaitForSeconds(3.5f);
+                Assert.AreEqual(before, pulses);
+                yield return new WaitForSeconds(0.7f);
+                Assert.AreEqual(before + 1, pulses);
+                Assert.IsFalse(bell.Armed);
+                var agent = listener.GetComponent<UnityEngine.AI.NavMeshAgent>();
+                var path = new UnityEngine.AI.NavMeshPath();
+                Assert.IsTrue(agent.CalculatePath(heard.Position, path));
+                Assert.AreEqual(UnityEngine.AI.NavMeshPathStatus.PathComplete, path.status);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator WreckRadio_LoopsIn3DAndLowersEffectsWithoutChangingRain()
         {
             yield return LoadGrayboxScene();
@@ -268,11 +346,20 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.IsFalse(kit.Answer());
             Assert.AreEqual(1, kit.Answered);
 
-            // 4. Camp crate puzzle: neutral prompt (no Broken Circle spoiler), reveals Fuse & Warning
+            // 4. Read the crate marks, survive both bad lids and recover the fuse.
             var crates = Object.FindObjectsByType<CampCrateInteractable>(FindObjectsInactive.Exclude);
             Assert.AreEqual(3, crates.Length, "Expected 3 camp crates.");
             var correctCrate = crates.First(c => c.IsCorrectCrate);
-            Assert.IsFalse(correctCrate.Prompt.Contains("Broken Circle"), "Crate prompt must not leak the solution.");
+            StringAssert.Contains("Broken Circle", correctCrate.Prompt);
+            foreach (var wrong in crates.Where(c => !c.IsCorrectCrate))
+            {
+                int health = state.Health;
+                wrong.Interact(player);
+                wrong.Interact(player);
+                yield return new WaitForSeconds(0.4f);
+                Assert.AreEqual(health - 1, state.Health);
+                Assert.IsFalse(wrong.CanInteract);
+            }
             correctCrate.Interact(player);
             yield return null;
 
@@ -325,6 +412,12 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.IsTrue(state.FuseInstalled);
             Assert.IsTrue(state.CableInstalled);
             gen.TryPullLever();
+            Assert.IsFalse(state.GeneratorRunning);
+            gen.ToggleCircuit(GeneratorInteractKind.RouteSelector);
+            gen.TryPullLever();
+            Assert.IsFalse(state.GeneratorRunning);
+            gen.ToggleCircuit(GeneratorInteractKind.YardBreaker);
+            gen.TryPullLever();
             Assert.IsTrue(state.GeneratorRunning);
             Assert.IsTrue(state.ChaseActive);
             Assert.IsFalse(kit.Answer(), "Calls must wait until the chase ends.");
@@ -375,12 +468,8 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.IsFalse(state.ChaseActive);
             Assert.IsFalse(latch.IsEastUnlocked, "East exit must stay locked before SOS confirmation.");
 
-            // 10. Radio tuning: wrong channel A gives no SOS; Channel C unlocks east exit & checkpoint barrier
+            // 10. Channel C unlocks the east exit and checkpoint barrier.
             var radio = Object.FindAnyObjectByType<RadioDeskInteractable>();
-            radio.SelectChannel(0);
-            radio.TransmitCurrentChannel();
-            Assert.IsFalse(state.SosAcknowledged);
-
             radio.SelectChannel(2);
             radio.TransmitCurrentChannel();
             yield return new WaitForSeconds(3.2f);
@@ -393,6 +482,20 @@ namespace FWF.RoadBack.Tests.PlayMode
             truck.Interact(player);
             Assert.IsTrue(state.EndingPlayed);
             Assert.IsFalse(state.TriggerEnding(), "Ending must not play twice.");
+            int previousLoop = RoadBackState.LoopCount;
+            var wake = Object.FindAnyObjectByType<RoadBackHUD>().Root.Q<Button>("ending-again");
+            yield return new WaitForSecondsRealtime(7f);
+            using (var submit = NavigationSubmitEvent.GetPooled())
+            {
+                submit.target = wake;
+                wake.SendEvent(submit);
+            }
+            for (int i = 0; i < 120 && RoadBackState.Instance == state; i++) yield return null;
+            yield return null;
+            Assert.AreEqual(previousLoop + 1, RoadBackState.LoopCount);
+            Assert.AreEqual(RoadBackCheckpoint.Wreck, RoadBackState.Instance.ActiveCheckpoint);
+            Assert.IsFalse(Object.FindObjectsByType<CampCrateInteractable>().Any(c => c.IsOpened));
+            RoadBackState.LoopCount = previousLoop;
 
             LogAssert.NoUnexpectedReceived();
 #else

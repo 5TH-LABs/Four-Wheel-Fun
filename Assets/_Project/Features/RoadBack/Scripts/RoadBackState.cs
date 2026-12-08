@@ -396,7 +396,7 @@ namespace FWF.RoadBack
         {
             if (FuseInstalled && CableInstalled && !GeneratorRunning)
             {
-                CurrentObjective = "Pull the generator lever to restore power.";
+                CurrentObjective = "Check the circuit plate and route power to Dispatch.";
             }
         }
 
