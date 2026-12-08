@@ -2,6 +2,7 @@
   "name": "FWF.RoadBack",
   "rootNamespace": "FWF.RoadBack",
   "references": [
+    "FWF.WateryEyes",
     "Unity.InputSystem",
     "Unity.AI.Navigation",
     "Unity.RenderPipelines.Universal.Runtime"

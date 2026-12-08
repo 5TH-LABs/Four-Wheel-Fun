@@ -90,7 +90,7 @@ power the tower. 8. Climb, light the beacon; a second voice says come down. 9. S
 | Walkie-talkie | Voice lines (text) at each story step; `VoiceLines.cs` |
 
 ## 6. Controls
-WASD move · mouse look · Shift sprint · C/Ctrl crouch · Space hop · E use · hold Q sketch · J journal · M phone map · Esc pause.
+WASD move · mouse look · Shift sprint · C/Ctrl crouch · Space hop · E use · hold Q sketch · J journal · M phone map · V wipe your eyes · Esc pause.
 Keyboard and mouse only.
 
 ## 8. Level
@@ -101,8 +101,9 @@ Never run "Build Graybox Scene": it replaces the whole scene.
 ## 9. UI / UX
 UI Toolkit: `Features/RoadBack/UI/Resources/` (`RoadBackUI.uxml` layout, `RoadBackUI.uss` look).
 Screens: safety notice · title · comic · HUD · note · radio · journal · pause · controls · settings · credits · ending.
-Text ≥ 18 px at 1080p; never colour alone; captions on by default; **Reduce effects** removes camera shake and keeps rain drops still.
-Heavy rain leaves water drops on the screen (none under a roof). A hit darkens the screen edges red in one
+Text ≥ 18 px at 1080p; never colour alone; captions on by default; **Reduce effects** removes camera shake and keeps the rain in the eyes still and gentler.
+Rain gets in the eyes: soft, irregular splashes and an edge film that bend and blur the view, more when looking
+up, none under a roof; a blink (automatic, or V) sweeps them away. A hit darkens the screen edges red in one
 slow fade; a new checkpoint shows "Checkpoint saved".
 
 ## 13. Technical
@@ -143,6 +144,7 @@ Windows build on a clean PC · full run to the ending and into loop 2 · 5-minut
 | D-019 | 11-29 | Keep and use `ModularFirstPersonController` for the player | team choice; risk recorded in §0.3 and §17 | approved |
 | D-020 | 12-07 | Ship "The Road Back" (time-loop story) instead of the island build | it has a playable route; 2 days left | approved |
 | D-021 | 12-08 | M raises a left-hand phone with a heading-up map: paths, player as a blue dot, "NO SIGNAL"; no place names, no objective marker | orientation without pointing the way | approved |
+| D-023 | 12-08 | Rain in the eyes as soft refracting splashes with a blink or V wipe; replaces round screen drops | drops looked like stickers, not water | approved |
 
 ### The Road Back playable branch — forestry yard and handset
 

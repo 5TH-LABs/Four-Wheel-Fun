@@ -3,6 +3,7 @@
   "rootNamespace": "FWF.RoadBack.Tests.PlayMode",
   "references": [
     "FWF.RoadBack",
+    "FWF.WateryEyes",
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner"
   ],

@@ -1,40 +1,29 @@
+using FWF.WateryEyes;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace FWF.RoadBack
 {
     /// <summary>
-    /// Screen feedback drawn behind the HUD text: water drops in rain, a dark red edge after a hit,
-    /// and a "Checkpoint saved" note. Everything is built in code, with no layout or scene changes.
+    /// Screen feedback: rain in the player's eyes (see Features/WateryEyes), a dark red edge after a hit,
+    /// and a "Checkpoint saved" note. Everything is set up in code, with no layout or scene changes.
     /// </summary>
     [RequireComponent(typeof(RoadBackHUD))]
     public class RoadBackScreenEffects : MonoBehaviour
     {
-        const int DropCount = 36;
-        const float DrizzleIntensity = 0.2f; // RainCycleController's calm phase: no drops then
-        const float WetSeconds = 4f, DrySeconds = 3f;
         const float HurtSeconds = 3.5f, SavedSeconds = 3f;
 
-        public float Wetness { get; private set; }
+        public WateryEyeController Eyes { get; private set; }
         public float HurtAmount => Mathf.Clamp01(hurtTimer / HurtSeconds);
         public string CheckpointNote => savedTimer > 0f ? saved.text : null;
 
-        readonly VisualElement[] drops = new VisualElement[DropCount];
-        readonly float[] dropY = new float[DropCount], dropSpeed = new float[DropCount];
-        VisualElement rainLayer, hurtLayer;
+        VisualElement hurtLayer;
         Label saved, health;
-        Texture2D dropTexture, edgeTexture;
+        Texture2D edgeTexture;
         RoadBackState state;
         RainCycleController rain;
         RoadBackCheckpoint checkpoint;
         float hurtTimer, savedTimer;
-
-        /// <summary>How wet the screen is after dt seconds: builds in rain, dries when it eases or under a roof.</summary>
-        public static float StepWetness(float wetness, float intensity, bool underRoof, float dt)
-        {
-            float target = underRoof ? 0f : Mathf.InverseLerp(DrizzleIntensity, 1f, intensity);
-            return Mathf.MoveTowards(wetness, target, dt / (target > wetness ? WetSeconds : DrySeconds));
-        }
 
         void Start()
         {
@@ -43,35 +32,20 @@ namespace FWF.RoadBack
             var root = GetComponent<RoadBackHUD>().Root;
             if (state == null || root == null) { enabled = false; return; }
 
-            dropTexture = DropTexture();
             edgeTexture = EdgeTexture();
 
-            rainLayer = Layer("rain-drops");
-            var random = new System.Random(7);
-            for (int i = 0; i < DropCount; i++)
+            var player = FindAnyObjectByType<RoadBackPlayerController>();
+            if (player != null && player.PlayerCamera != null)
             {
-                var drop = new VisualElement { pickingMode = PickingMode.Ignore };
-                float size = 14f + (float)random.NextDouble() * 34f;
-                float x = (float)random.NextDouble();
-                x = x < 0.5f ? x * x * 2f : 1f - (1f - x) * (1f - x) * 2f; // keep the middle clearer
-                dropY[i] = (float)random.NextDouble() * 100f;
-                dropSpeed[i] = i % 3 == 0 ? 3f + (float)random.NextDouble() * 9f : 0f; // percent per second
-                drop.style.position = Position.Absolute;
-                drop.style.left = Length.Percent(x * 98f);
-                drop.style.top = Length.Percent(dropY[i]);
-                drop.style.width = size;
-                drop.style.height = size * 1.25f;
-                drop.style.backgroundImage = dropTexture;
-                rainLayer.Add(drop);
-                drops[i] = drop;
+                Eyes = player.PlayerCamera.GetComponent<WateryEyeController>();
+                if (Eyes == null) Eyes = player.PlayerCamera.gameObject.AddComponent<WateryEyeController>();
             }
 
             hurtLayer = Layer("hurt-edge");
             hurtLayer.style.backgroundImage = edgeTexture;
 
             // Behind every HUD element and menu, so text always stays on top.
-            root.Insert(0, rainLayer);
-            root.Insert(1, hurtLayer);
+            root.Insert(0, hurtLayer);
 
             saved = new Label { name = "checkpoint-saved", pickingMode = PickingMode.Ignore };
             saved.AddToClassList("pill");
@@ -102,13 +76,15 @@ namespace FWF.RoadBack
             if (state == null) return;
             bool covered = state.IsPaused || state.IsInModalPanel || state.IsInStartFlow || state.EndingPlayed;
 
-            if (rain != null)
-                Wetness = StepWetness(Wetness, rain.Intensity, rain.UnderRoof, Time.deltaTime);
-            Show(rainLayer, !covered && Wetness > 0.01f);
-            if (rainLayer.style.display == DisplayStyle.Flex)
+            if (Eyes != null)
             {
-                rainLayer.style.opacity = Wetness;
-                if (!state.ReduceCameraMotion) SlideDrops();
+                if (rain != null)
+                {
+                    Eyes.RainIntensity = rain.Intensity;
+                    Eyes.ForceSheltered = rain.UnderRoof;
+                }
+                Eyes.Suppressed = covered;
+                Eyes.ReduceMotion = state.ReduceCameraMotion;
             }
 
             hurtTimer = Mathf.Max(0f, hurtTimer - Time.deltaTime);
@@ -127,35 +103,8 @@ namespace FWF.RoadBack
             Show(saved, savedTimer > 0f);
         }
 
-        void SlideDrops()
-        {
-            for (int i = 0; i < DropCount; i++)
-            {
-                if (dropSpeed[i] <= 0f) continue;
-                dropY[i] += dropSpeed[i] * Time.deltaTime;
-                if (dropY[i] > 100f) dropY[i] = -6f;
-                drops[i].style.top = Length.Percent(dropY[i]);
-            }
-        }
-
         static void Show(VisualElement element, bool show) =>
             element.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
-
-        // A clear bead: faint body, darker rim and a highlight near the top.
-        static Texture2D DropTexture()
-        {
-            return Paint(48, (x, y) =>
-            {
-                float d = Mathf.Sqrt(x * x + y * y);
-                if (d >= 1f) return Color.clear;
-                float rim = Mathf.SmoothStep(0.55f, 1f, d);
-                var colour = Color.Lerp(new Color(0.75f, 0.82f, 0.88f, 0.12f), new Color(0.05f, 0.08f, 0.1f, 0.45f), rim);
-                float glint = Mathf.Clamp01(1f - new Vector2(x + 0.25f, y - 0.4f).magnitude / 0.28f);
-                colour = Color.Lerp(colour, new Color(1f, 1f, 1f, 0.75f), glint);
-                colour.a *= Mathf.Clamp01((1f - d) * 8f);
-                return colour;
-            });
-        }
 
         static Texture2D EdgeTexture()
         {
@@ -182,7 +131,6 @@ namespace FWF.RoadBack
         void OnDestroy()
         {
             if (state != null) state.Damaged -= HandleDamaged;
-            Destroy(dropTexture);
             Destroy(edgeTexture);
         }
     }
