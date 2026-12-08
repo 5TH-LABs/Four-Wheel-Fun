@@ -396,7 +396,7 @@ namespace FWF.RoadBack
         {
             if (FuseInstalled && CableInstalled && !GeneratorRunning)
             {
-                CurrentObjective = "Check the circuit plate and route power to Dispatch.";
+                SetObjective("Check the circuit plate and route power to Dispatch.");
             }
         }
 
@@ -422,7 +422,7 @@ namespace FWF.RoadBack
             if (RadioRoomLatched) return;
             GeneratorRunning = false;
             ChaseActive = false;
-            CurrentObjective = "Pull the generator lever and reach the radio room.";
+            SetObjective("Pull the generator lever and reach the radio room.");
             StateChanged?.Invoke("GeneratorRetry");
         }
 

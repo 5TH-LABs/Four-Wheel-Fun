@@ -190,5 +190,30 @@ namespace FWF.RoadBack.Tests.EditMode
             // 6. Ravine Lookout oil-lamp light present
             Assert.IsNotNull(GameObject.Find("LookoutOilLampLight"), "Ravine Lookout must have its warm oil-lamp Light.");
         }
+
+        [Test]
+        public void StationThree_CircuitPlateIsReadableBesideTheGenerator()
+        {
+            EditorSceneManager.OpenScene(RoadBackGrayboxBuilder.ScenePath, OpenSceneMode.Single);
+
+            var plate = GameObject.Find(RoadBackGrayboxBuilder.CircuitPlateName);
+            Assert.IsNotNull(plate, "Run Tools > FWF > RoadBack > Install Station Three circuit plate.");
+            Assert.IsNotNull(plate.GetComponent<RoadBackNoteInteractable>(),
+                "The circuit plate must be an inspectable note.");
+            var collider = plate.GetComponent<Collider>();
+            Assert.IsNotNull(collider, "The plate needs a collider for the interaction ray.");
+            Assert.IsFalse(collider.isTrigger, "A readable card should block the ray like the other notes.");
+
+            var panel = Object.FindAnyObjectByType<GeneratorPanelController>();
+            Assert.IsNotNull(panel, "Missing GeneratorPanelController.");
+            Assert.Less(Vector3.Distance(plate.transform.position, panel.transform.position), 3f,
+                "The plate must sit beside the generator panel, where the routing is decided.");
+
+            // Reachable: the player must be able to stand on the yard side and see the card.
+            Vector3 eye = plate.transform.position + new Vector3(0f, 0.55f, 1.1f);
+            Assert.IsFalse(Physics.Linecast(eye, plate.transform.position + Vector3.forward * 0.1f,
+                    ~0, QueryTriggerInteraction.Ignore),
+                "Sightline from the yard to the circuit plate must be unobstructed.");
+        }
     }
 }

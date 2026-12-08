@@ -40,7 +40,9 @@ namespace FWF.RoadBack
             var plate = new GameObject(label).AddComponent<TextMesh>();
             plate.transform.SetParent(transform, false);
             plate.transform.position = control.transform.position + new Vector3(0f, 0.24f, 0.12f);
-            plate.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+            // The panel face, its slots and the player all sit on the +Z side, so the
+            // label must face +Z (TextMesh default) rather than into the housing.
+            plate.transform.rotation = Quaternion.identity;
             plate.text = label.Replace(" ", "\n");
             plate.anchor = TextAnchor.MiddleCenter;
             plate.characterSize = 0.025f;
