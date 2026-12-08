@@ -81,20 +81,23 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.IsFalse(Visible(hud, "safety"), "The warning must advance without input.");
             yield return null;
 
-            // 1.2 Studio logo, a still that fades in and out by itself.
+            // 1.2 Studio logo, a video that finishes by itself.
             Assert.IsTrue(Visible(hud, "startup"));
             Assert.IsTrue(Visible(hud, "startup-logo"));
-            Assert.AreEqual("startup_studio", hud.Root.Q("startup-logo").resolvedStyle.backgroundImage.texture?.name);
             Assert.IsFalse(Visible(hud, "home-enter"));
             Assert.IsFalse(Visible(hud, "title"));
-            Assert.IsNull(hud.GetComponent<UnityEngine.Video.VideoPlayer>(), "The front end no longer plays video.");
+            var video = hud.GetComponent<UnityEngine.Video.VideoPlayer>();
+            Assert.IsNotNull(video, "The studio logo is a video.");
+            StringAssert.EndsWith("/Startup/studio.webm", video.url);
 
-            // 2. Press to start: the painted art; the whole screen is the button.
-            float deadline = Time.realtimeSinceStartup + 6f;
+            // 2. Press to start: the art with a blinking prompt; the whole screen is the button.
+            float deadline = Time.realtimeSinceStartup + 25f;
             while (!Visible(hud, "home-enter") && Time.realtimeSinceStartup < deadline) yield return null;
             Assert.IsTrue(Visible(hud, "home-enter"), "Press-to-start follows the logo.");
             Assert.IsFalse(Visible(hud, "startup-logo"));
             Assert.AreEqual("startup_home", hud.Root.Q("startup-poster").resolvedStyle.backgroundImage.texture?.name);
+            Assert.IsTrue(Visible(hud, "start-prompt"));
+            Assert.IsTrue(hud.GetComponent<UnityEngine.Video.VideoPlayer>() == null, "The logo video is released.");
             var enter = hud.Root.Q("home-enter");
             Assert.That(enter.worldBound.width, Is.EqualTo(hud.Root.worldBound.width).Within(2f));
             Assert.That(enter.worldBound.height, Is.EqualTo(hud.Root.worldBound.height).Within(2f));

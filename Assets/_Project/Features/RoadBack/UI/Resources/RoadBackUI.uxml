@@ -148,10 +148,15 @@
             <ui:VisualElement class="warning-art" picking-mode="Ignore" />
             <ui:Button name="warning-skip" text="Skip" class="startup-text warning-skip" />
         </ui:VisualElement>
-        <!-- Cold launch after the warning: studio logo, then the press-to-start art (its text is painted in). -->
+        <!-- Cold launch after the warning: studio logo, then the press-to-start art with a blinking prompt. -->
         <ui:VisualElement name="startup" class="screen startup-screen">
             <ui:VisualElement name="startup-logo" class="layer startup-logo" picking-mode="Ignore" />
             <ui:VisualElement name="startup-poster" class="layer startup-poster" picking-mode="Ignore" />
+            <ui:VisualElement name="start-prompt" class="start-prompt" picking-mode="Ignore">
+                <ui:Label text="CLICK TO START" class="start-text start-ghost start-ghost-red" picking-mode="Ignore" />
+                <ui:Label text="CLICK TO START" class="start-text start-ghost start-ghost-cyan" picking-mode="Ignore" />
+                <ui:Label text="CLICK TO START" class="start-text start-main" picking-mode="Ignore" />
+            </ui:VisualElement>
             <ui:Button name="home-enter" text="" class="layer home-enter" />
         </ui:VisualElement>
 

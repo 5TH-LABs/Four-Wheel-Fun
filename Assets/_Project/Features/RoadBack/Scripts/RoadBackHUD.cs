@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
+using UnityEngine.Video;
 
 namespace FWF.RoadBack
 {
@@ -46,8 +47,13 @@ namespace FWF.RoadBack
         private int homeShownFrame;
         private VisualElement eyelids, lidTop, lidBottom, lidDim;
 
-        // Studio logo: fade in, hold, fade out (seconds, unscaled). Any key or click skips to press-to-start.
-        private const float LogoFadeIn = 0.7f, LogoHold = 2.0f, LogoFadeOut = 0.6f;
+        private VideoPlayer logoPlayer;
+        private RenderTexture logoTexture;
+        private bool logoEnded;
+        private RoadBackStartPrompt startPrompt;
+
+        // Studio logo video: fade in and out (seconds), and how long to wait for a video that never starts or ends.
+        private const float LogoFadeIn = 0.4f, LogoFadeOut = 0.6f, LogoStartTimeout = 6f, LogoTimeout = 20f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStartup() => startupCompleted = false;
@@ -310,26 +316,72 @@ namespace FWF.RoadBack
             if (state != null) state.AcceptSafetyNotice(state.ReduceCameraMotion);
             Show(safety, false);
             Show(root.Q("startup"), true);
-            startupRoutine = StartCoroutine(StudioLogo());
+            startupRoutine = StartCoroutine(StudioLogo(playerSkipped));
         }
 
-        private IEnumerator StudioLogo()
+        private IEnumerator StudioLogo(bool playerSkipped)
         {
             var logo = root.Q("startup-logo");
+            logo.style.opacity = 0f;
             Show(logo, true);
             Show(root.Q("startup-poster"), false);
+            Show(root.Q("start-prompt"), false);
             Show(root.Q("home-enter"), false);
+
+            logoTexture = new RenderTexture(1280, 720, 0, RenderTextureFormat.ARGB32);
+            logo.style.backgroundImage = new StyleBackground(Background.FromRenderTexture(logoTexture));
+            logoPlayer = gameObject.AddComponent<VideoPlayer>();
+            logoPlayer.playOnAwake = false;
+            logoPlayer.source = VideoSource.Url; // the only source WebGL supports
+            logoPlayer.url = Application.streamingAssetsPath + "/Startup/studio.webm";
+            logoPlayer.renderMode = VideoRenderMode.RenderTexture;
+            logoPlayer.targetTexture = logoTexture;
+            logoPlayer.timeUpdateMode = VideoTimeUpdateMode.UnscaledGameTime;
+            logoPlayer.audioOutputMode = VideoAudioOutputMode.Direct;
+            // Browsers only autoplay silently until the first user gesture.
+            if (Application.platform == RuntimePlatform.WebGLPlayer && !playerSkipped)
+                logoPlayer.SetDirectAudioMute(0, true);
+            logoEnded = false;
+            logoPlayer.loopPointReached += LogoFinished;
+            logoPlayer.errorReceived += LogoFailed;
+            logoPlayer.Play();
+
             int startFrame = Time.frameCount;
-            float total = LogoFadeIn + LogoHold + LogoFadeOut;
-            // Capped step: one long hitch (tab switch, loading) must not swallow the whole logo.
-            for (float t = 0f; t < total; t += Mathf.Min(Time.unscaledDeltaTime, 0.1f))
+            // Capped step: one long hitch (tab switch, loading) must not trip the timeouts.
+            for (float t = 0f; t < LogoTimeout && !logoEnded; t += Mathf.Min(Time.unscaledDeltaTime, 0.1f))
             {
-                float alpha = t < LogoFadeIn ? t / LogoFadeIn : t > LogoFadeIn + LogoHold ? (total - t) / LogoFadeOut : 1f;
-                logo.style.opacity = Mathf.Clamp01(alpha);
+                bool playing = logoPlayer.frame >= 0;
+                if (!playing && t > LogoStartTimeout) break;
+                float time = (float)logoPlayer.time;
+                float left = (float)logoPlayer.length - time;
+                logo.style.opacity = playing ? Mathf.Clamp01(Mathf.Min(time / LogoFadeIn, left / LogoFadeOut)) : 0f;
                 if (Time.frameCount > startFrame + 1 && AnyStartInput()) break;
                 yield return null;
             }
             ShowPressToStart();
+        }
+
+        private void LogoFinished(VideoPlayer source) => logoEnded = true;
+
+        private void LogoFailed(VideoPlayer source, string reason)
+        {
+            Debug.LogWarning("Studio logo video failed: " + reason);
+            logoEnded = true;
+        }
+
+        private void ReleaseLogoVideo()
+        {
+            if (logoPlayer == null) return;
+            logoPlayer.loopPointReached -= LogoFinished;
+            logoPlayer.errorReceived -= LogoFailed;
+            logoPlayer.Stop();
+            logoPlayer.targetTexture = null;
+            Destroy(logoPlayer);
+            logoPlayer = null;
+            var logo = root.Q("startup-logo");
+            if (logo != null) logo.style.backgroundImage = StyleKeyword.None;
+            logoTexture.Release();
+            Destroy(logoTexture);
         }
 
         private void ShowPressToStart()
@@ -337,13 +389,17 @@ namespace FWF.RoadBack
             startupRoutine = null;
             homeActive = true;
             homeShownFrame = Time.frameCount;
+            ReleaseLogoVideo();
             Show(root.Q("startup-logo"), false);
             Show(root.Q("startup-poster"), true);
+            var prompt = root.Q("start-prompt");
+            Show(prompt, true);
+            startPrompt = new RoadBackStartPrompt(prompt);
             Show(root.Q("home-enter"), true);
             Focus("home-enter");
         }
 
-        /// <summary>The press-to-start art says "press to start": any key or click counts, not only Enter.</summary>
+        /// <summary>The screen says "click to start", but any key counts too.</summary>
         private static bool AnyStartInput()
         {
             var kb = Keyboard.current;
@@ -384,6 +440,7 @@ namespace FWF.RoadBack
             homeActive = false;
             if (startupRoutine != null) StopCoroutine(startupRoutine);
             startupRoutine = null;
+            ReleaseLogoVideo();
         }
 
         private void ShowTitle()
@@ -620,6 +677,11 @@ namespace FWF.RoadBack
         {
             // Press-to-start: any key or click (the frame it appeared is ignored, so a skip doesn't also start).
             if (homeActive && Time.frameCount > homeShownFrame + 1 && AnyStartInput()) EnterMenu();
+            if (homeActive)
+            {
+                var state = RoadBackState.Instance;
+                startPrompt.Tick(Time.unscaledTime, state == null || !state.ReduceCameraMotion);
+            }
             RefreshEyelids();
             if (comicTimeRemaining > 0f)
             {
