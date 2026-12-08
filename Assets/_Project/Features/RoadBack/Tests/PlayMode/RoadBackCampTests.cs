@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -90,6 +91,48 @@ namespace FWF.RoadBack.Tests.PlayMode
             kit.RestoreCheckpointSnapshot();
             Assert.IsTrue(chain.IsOpen, "A checkpoint retry keeps the gate open.");
             Assert.IsTrue(kit.HasAxe);
+        }
+
+        [UnityTest]
+        public IEnumerator AxeAndChain_CanBeAimedAtByThePlayer()
+        {
+            yield return Load();
+            var player = Object.FindAnyObjectByType<RoadBackPlayerController>();
+            var pickup = Object.FindAnyObjectByType<AxePickupInteractable>();
+            var chain = Object.FindAnyObjectByType<YardChainInteractable>();
+
+            // Walk round the stump: at least one side must give a clear aim at the axe.
+            bool aimed = false;
+            for (int degrees = 0; degrees < 360 && !aimed; degrees += 45)
+            {
+                var from = pickup.transform.position + Quaternion.Euler(0f, degrees, 0f) * new Vector3(0f, 0f, 1.5f);
+                yield return Aim(player, from, pickup.transform.position);
+                aimed = player.CurrentInteractTarget == pickup;
+            }
+            Assert.IsTrue(aimed, "The axe can be targeted and taken.");
+
+            yield return Aim(player, chain.transform.position + Vector3.forward * 1.3f, chain.transform.position);
+            Assert.AreEqual(chain, player.CurrentInteractTarget, "The chain can be targeted from inside.");
+        }
+
+        private static IEnumerator Aim(RoadBackPlayerController player, Vector3 from, Vector3 at)
+        {
+            var body = player.GetComponent<CharacterController>();
+            var eye = Camera.main.transform;
+            body.enabled = false;
+            var flat = at - from;
+            flat.y = 0f;
+            player.transform.SetPositionAndRotation(new Vector3(from.x, 3.1f, from.z), Quaternion.LookRotation(flat));
+            body.enabled = true;
+            yield return new WaitForSeconds(0.4f);
+            // Pitch the head down or up to the target, as the mouse would.
+            float pitch = -Mathf.Asin((at - eye.position).normalized.y) * Mathf.Rad2Deg;
+            const BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic;
+            typeof(RoadBackPlayerController).GetField("pitch", hidden).SetValue(player, pitch);
+            var head = (Transform)typeof(RoadBackPlayerController).GetField("cameraRoot", hidden).GetValue(player);
+            head.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+            yield return null;
+            yield return null;
         }
 
         // A person-sized sweep from the yard out through the gateway.
