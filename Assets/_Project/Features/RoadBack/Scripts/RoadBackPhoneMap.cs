@@ -22,11 +22,10 @@ namespace FWF.RoadBack
         [SerializeField] MeshRenderer screen, dot;
         [SerializeField] Transform walkable;
         [SerializeField] Vector2 screenSize = new Vector2(0.085f, 0.15f);
-        [SerializeField] string[] placeNames;
-        [SerializeField] Vector2[] placePositions; // world X/Z
 
         readonly Vector2[] uv = new Vector2[4];
-        Transform[] labels;
+        Material panelMaterial, signalMaterial;
+        readonly System.Collections.Generic.List<Mesh> signalMeshes = new System.Collections.Generic.List<Mesh>();
         Mesh screenMesh, dotMesh;
         Material screenMaterial;
         Texture2D map;
@@ -39,15 +38,13 @@ namespace FWF.RoadBack
         public Texture2D Map => map;
 
         public void Configure(Transform body, MeshRenderer mapScreen, MeshRenderer playerDot, Transform walkRoot,
-            Vector2 size, string[] names, Vector2[] positions)
+            Vector2 size)
         {
             phone = body;
             screen = mapScreen;
             dot = playerDot;
             walkable = walkRoot;
             screenSize = size;
-            placeNames = names;
-            placePositions = positions;
         }
 
         public void Toggle() => Raised = !Raised;
@@ -67,7 +64,7 @@ namespace FWF.RoadBack
             dotMesh = Disc(screenSize.x * 0.045f, 20);
             dot.GetComponent<MeshFilter>().sharedMesh = dotMesh;
 
-            BuildLabels();
+            BuildNoSignal();
             phone.gameObject.SetActive(false);
         }
 
@@ -98,15 +95,6 @@ namespace FWF.RoadBack
             uv[2] = MapUv(here, yaw, new Vector2(halfWidth, halfHeight));
             uv[3] = MapUv(here, yaw, new Vector2(halfWidth, -halfHeight));
             screenMesh.uv = uv;
-
-            float metresToScreen = screenSize.x / MetresAcross;
-            for (int i = 0; i < labels.Length; i++)
-            {
-                Vector2 offset = ToScreen(placePositions[i] - here, yaw);
-                bool onScreen = Mathf.Abs(offset.x) < halfWidth * 0.6f && Mathf.Abs(offset.y) < halfHeight * 0.8f;
-                if (labels[i].gameObject.activeSelf != onScreen) labels[i].gameObject.SetActive(onScreen);
-                if (onScreen) labels[i].localPosition = new Vector3(offset.x * metresToScreen, offset.y * metresToScreen + screenSize.x * 0.05f, -0.001f);
-            }
         }
 
         /// <summary>World X/Z offset from the player → metres right of / ahead of the player.</summary>
@@ -171,24 +159,50 @@ namespace FWF.RoadBack
                 }
         }
 
-        void BuildLabels()
+        // A strip across the top: signal bars struck through, and the only words on the phone.
+        // No signal is why the player has to rely on the radio.
+        void BuildNoSignal()
         {
-            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            int count = Mathf.Min(placeNames?.Length ?? 0, placePositions?.Length ?? 0);
-            labels = new Transform[count];
-            for (int i = 0; i < count; i++)
+            float w = screenSize.x, top = screenSize.y * 0.5f;
+            panelMaterial = new Material(dot.sharedMaterial) { color = new Color(0.03f, 0.04f, 0.05f) };
+            signalMaterial = new Material(dot.sharedMaterial) { color = new Color(1f, 0.85f, 0.5f) };
+
+            float stripY = top - w * 0.12f;
+            Block("Signal strip", panelMaterial, new Vector2(0f, stripY), new Vector2(w, w * 0.24f), 0f, -0.0008f);
+            for (int i = 0; i < 4; i++)
             {
-                var label = new GameObject(placeNames[i]).AddComponent<TextMesh>();
-                label.transform.SetParent(screen.transform, false);
-                label.font = font;
-                label.text = placeNames[i];
-                label.fontSize = 64;
-                label.characterSize = screenSize.x * 0.018f; // keeps names at about 18 px or more at 1080p
-                label.anchor = TextAnchor.LowerCenter; // sits above its place, clear of the blue dot
-                label.color = new Color(1f, 0.85f, 0.5f);
-                label.GetComponent<MeshRenderer>().sharedMaterial = font.material;
-                labels[i] = label.transform;
+                float height = w * (0.035f + 0.028f * i);
+                var centre = new Vector2(-w * 0.38f + i * w * 0.045f, stripY - w * 0.065f + height * 0.5f);
+                Block("Signal bar", signalMaterial, centre, new Vector2(w * 0.028f, height), 0f, -0.0012f);
             }
+            Block("Signal cross", signalMaterial, new Vector2(-w * 0.31f, stripY), new Vector2(w * 0.02f, w * 0.21f), -50f, -0.0016f);
+
+            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            var label = new GameObject("NO SIGNAL").AddComponent<TextMesh>();
+            label.transform.SetParent(screen.transform, false);
+            label.transform.localPosition = new Vector3(w * 0.12f, stripY, -0.0016f);
+            label.font = font;
+            label.text = "NO SIGNAL";
+            label.fontSize = 64;
+            label.characterSize = w * 0.018f; // about 18 px or more at 1080p
+            label.anchor = TextAnchor.MiddleCenter;
+            label.color = signalMaterial.color;
+            label.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+        }
+
+        void Block(string name, Material material, Vector2 centre, Vector2 size, float roll, float depth)
+        {
+            var block = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+            block.transform.SetParent(screen.transform, false);
+            block.transform.localPosition = new Vector3(centre.x, centre.y, depth);
+            block.transform.localRotation = Quaternion.Euler(0f, 0f, roll);
+            var mesh = Quad(size * 0.5f);
+            signalMeshes.Add(mesh);
+            block.GetComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = block.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
         }
 
         static Mesh Quad(Vector2 half)
@@ -227,6 +241,9 @@ namespace FWF.RoadBack
             Destroy(screenMaterial);
             Destroy(screenMesh);
             Destroy(dotMesh);
+            Destroy(panelMaterial);
+            Destroy(signalMaterial);
+            foreach (var mesh in signalMeshes) Destroy(mesh);
         }
     }
 }

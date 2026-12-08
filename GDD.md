@@ -101,14 +101,16 @@ Never run "Build Graybox Scene": it replaces the whole scene.
 ## 9. UI / UX
 UI Toolkit: `Features/RoadBack/UI/Resources/` (`RoadBackUI.uxml` layout, `RoadBackUI.uss` look).
 Screens: safety notice · title · comic · HUD · note · radio · journal · pause · controls · settings · credits · ending.
-Text ≥ 18 px at 1080p; never colour alone; captions on by default; **Reduce effects** removes camera shake.
+Text ≥ 18 px at 1080p; never colour alone; captions on by default; **Reduce effects** removes camera shake and keeps rain drops still.
+Heavy rain leaves water drops on the screen (none under a roof). A hit darkens the screen edges red in one
+slow fade; a new checkpoint shows "Checkpoint saved".
 
 ## 13. Technical
 Unity 6000.6.10f1, URP, Input System. Windows64 offline build is the submission; WebGL is secondary.
 
 ## 14. Scope
-In: the loop above. Only if supplied by Dec 8 18:00: Labrador easter egg, comic art, voice audio.
-Out: combat, more mini-games, gamepad, save slots. Code freeze Dec 8 18:00; upload by Dec 9 18:00.
+In: the loop above. Only if supplied: Labrador easter egg, comic art, voice audio.
+Out: combat, more mini-games, gamepad, save slots.
 
 ## 15. Team
 Anyone may work anywhere; say so in chat before editing the scene. The island build (`Main.unity`) is parked.
@@ -140,7 +142,7 @@ Windows build on a clean PC · full run to the ending and into loop 2 · 5-minut
 | D-018 | 11-29 | Official pack is complete as supplied; no questions to the organizers | the four linked assets are in the repo | approved |
 | D-019 | 11-29 | Keep and use `ModularFirstPersonController` for the player | team choice; risk recorded in §0.3 and §17 | approved |
 | D-020 | 12-07 | Ship "The Road Back" (time-loop story) instead of the island build | it has a playable route; 2 days left | approved |
-| D-021 | 12-08 | M raises a left-hand phone with a heading-up map: paths, five place names, player as a blue dot; no objective marker | orientation without pointing the way | approved |
+| D-021 | 12-08 | M raises a left-hand phone with a heading-up map: paths, player as a blue dot, "NO SIGNAL"; no place names, no objective marker | orientation without pointing the way | approved |
 
 ### The Road Back playable branch — forestry yard and handset
 
@@ -148,4 +150,4 @@ The driver starts beside the stationary wreck with an inspection torch. At the w
 
 Tab opens the field kit. Click a tool to equip it and use the primary button to operate it. Pickup, fuse recovery, cable recovery and the west-door latch queue four silent, captioned calls from the player's own voice. The handset keeps its transcript through checkpoint retries. The rescue operator responds on the dispatch set. The Road Back Windows build has its own entry under Tools > FWF > Build.
 
-M raises or lowers the phone in the left hand. The map shows only on its screen: walkable paths, the names Wreck, Camp, Lookout, Cable shed and Station, and the player as a centred blue dot, turned to face the way the player is looking. It is put away while a menu or panel is open and while climbing.
+M raises or lowers the phone in the left hand. The map shows only on its screen: walkable paths and the player as a centred blue dot, turned to face the way the player is looking, under a crossed-out signal icon reading NO SIGNAL (which is why the player relies on the radio). It shows no place names. It is put away while a menu or panel is open and while climbing.

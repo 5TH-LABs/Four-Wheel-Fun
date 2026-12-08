@@ -96,6 +96,7 @@ namespace FWF.RoadBack
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => LoopCount = 0;
         public event Action Died;
+        public event System.Action Damaged; // a hit the player survives
 
         // Checkpoint & UI state
         public RoadBackCheckpoint ActiveCheckpoint { get; private set; } = RoadBackCheckpoint.Wreck;
@@ -467,7 +468,11 @@ namespace FWF.RoadBack
             if (Health <= 0) return false;
             if (EndingPlayed) return true;
             Health--;
-            if (Health > 0) return true;
+            if (Health > 0)
+            {
+                Damaged?.Invoke();
+                return true;
+            }
             Died?.Invoke();
             return false;
         }

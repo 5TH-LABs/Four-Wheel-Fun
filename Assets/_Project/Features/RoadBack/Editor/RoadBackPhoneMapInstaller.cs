@@ -45,13 +45,7 @@ namespace FWF.RoadBack.EditorTools
 
             var map = player.GetComponent<RoadBackPhoneMap>();
             if (!map) map = player.gameObject.AddComponent<RoadBackPhoneMap>();
-            map.Configure(phone, screen, dot, walkable, ScreenSize,
-                new[] { "Wreck", "Camp", "Lookout", "Cable shed", "Station" },
-                new[]
-                {
-                    new Vector2(18f, 25f), new Vector2(48f, 61f), new Vector2(73f, 68f),
-                    new Vector2(101f, 70f), new Vector2(141.5f, 69.5f)
-                });
+            map.Configure(phone, screen, dot, walkable, ScreenSize);
             phone.gameObject.SetActive(false);
 
             EditorUtility.SetDirty(map);
