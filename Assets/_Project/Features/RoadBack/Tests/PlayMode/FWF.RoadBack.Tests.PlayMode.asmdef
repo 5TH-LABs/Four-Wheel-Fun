@@ -5,6 +5,7 @@
     "Unity.RenderPipelines.Universal.Runtime",
     "FWF.RoadBack",
     "FWF.WateryEyes",
+    "Unity.RenderPipelines.Core.Runtime",
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner"
   ],
@@ -19,6 +20,8 @@
   "defineConstraints": [
     "UNITY_INCLUDE_TESTS"
   ],
-  "versionDefines": [],
+  "versionDefines": [
+    { "name": "com.unity.modules.nvidia", "expression": "1.0.0", "define": "ENABLE_NVIDIA_MODULE" }
+  ],
   "noEngineReferences": false
 }
