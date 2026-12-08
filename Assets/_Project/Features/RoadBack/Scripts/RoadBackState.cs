@@ -13,6 +13,14 @@ namespace FWF.RoadBack
         Generator
     }
 
+    /// <summary>How the run ended. LoopReset wakes you again; SignalReceived is the escape.</summary>
+    public enum RoadBackEnding
+    {
+        None,
+        LoopReset,
+        SignalReceived
+    }
+
     public struct NoisePulse
     {
         public Vector3 Position;
@@ -86,15 +94,26 @@ namespace FWF.RoadBack
         public bool SosAcknowledged { get; private set; }
         public bool WarningCopied { get; private set; }
         public bool EndingPlayed { get; private set; }
+        public RoadBackEnding Ending { get; private set; }
 
         // Story layer
         public const int MaxHealth = 3;
         public bool BeaconActivated { get; private set; }
         public int Health { get; private set; } = MaxHealth;
-        /// <summary>How many times the player has woken at the car. Survives scene reloads.</summary>
+        /// <summary>How many times the player has woken again (deaths included). Survives scene reloads.</summary>
         public static int LoopCount { get; set; }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => LoopCount = 0;
+        static void ResetStatics()
+        {
+            LoopCount = 0;
+            RescueLoopCompleted = false;
+        }
+
+        /// <summary>
+        /// True once the player has finished the full first loop (beacon, truck, crash) and woken again.
+        /// Dying never sets it. This is "loop 2, the last signal". Survives scene reloads, cleared on Title.
+        /// </summary>
+        public static bool RescueLoopCompleted { get; set; }
         public event Action Died;
         public event System.Action Damaged; // a hit the player survives
 
@@ -174,6 +193,7 @@ namespace FWF.RoadBack
             }
 
             Instance = this;
+            if (GetComponent<RoadBackLastSignalLoop>() == null) gameObject.AddComponent<RoadBackLastSignalLoop>();
             rainController = FindAnyObjectByType<RainCycleController>();
             Time.timeScale = 1f;
 
@@ -441,7 +461,9 @@ namespace FWF.RoadBack
             if (!RadioRoomLatched || SosAcknowledged) return false;
             SosAcknowledged = true;
             ChaseActive = false;
-            SetObjective("Climb the signal tower and light the beacon.");
+            SetObjective(RescueLoopCompleted
+                ? "Climb the tower. Route the relays to the mainland and leave the beacon dark."
+                : "Climb the signal tower and light the beacon.");
             StateChanged?.Invoke(nameof(SosAcknowledged));
             return true;
         }
@@ -455,9 +477,10 @@ namespace FWF.RoadBack
 
         public bool ActivateBeacon()
         {
-            if (!SosAcknowledged || BeaconActivated) return false;
+            // In the last-signal loop the beacon stays dark: it is the light that pulls the boat onto the reef.
+            if (!SosAcknowledged || BeaconActivated || RescueLoopCompleted) return false;
             BeaconActivated = true;
-            SetObjective("Climb down and leave by the lit road through Checkpoint 3.");
+            SetObjective("A boat is steering for the beacon. Take the station truck down the cliff road.");
             StateChanged?.Invoke(nameof(BeaconActivated));
             return true;
         }
@@ -481,10 +504,41 @@ namespace FWF.RoadBack
         {
             if (!BeaconActivated || EndingPlayed) return false;
             EndingPlayed = true;
-            SetObjective("Rescued.");
+            Ending = RoadBackEnding.LoopReset;
+            SetObjective("The cliff road.");
             StateChanged?.Invoke(nameof(EndingPlayed));
             EndingTriggered?.Invoke();
             return true;
+        }
+
+        /// <summary>
+        /// Last-signal loop only: the tower relays send the mayday to the mainland instead of lighting the beacon.
+        /// This is the real escape.
+        /// </summary>
+        public bool TransmitToMainland()
+        {
+            if (!RescueLoopCompleted || !SosAcknowledged || EndingPlayed) return false;
+            EndingPlayed = true;
+            Ending = RoadBackEnding.SignalReceived;
+            SetObjective("Signal received. Hold at the station until first light.");
+            StateChanged?.Invoke("SignalReceived");
+            EndingTriggered?.Invoke();
+            return true;
+        }
+
+        /// <summary>
+        /// Start of the last-signal loop: you already know the route, so the fuse and cable are already in
+        /// hand and the run starts at the generator checkpoint. Installing them is left to the generator panel.
+        /// </summary>
+        public void BeginLastSignalLoop()
+        {
+            if (!RescueLoopCompleted) return;
+            FuseCollected = true;
+            CableCollected = true;
+            ActiveCheckpoint = RoadBackCheckpoint.Generator;
+            SetObjective("Start the generator and reach the radio room.");
+            StateChanged?.Invoke("LastSignalLoop");
+            CheckpointReached?.Invoke(ActiveCheckpoint);
         }
 
         public void NotifyCaptured(string reason)

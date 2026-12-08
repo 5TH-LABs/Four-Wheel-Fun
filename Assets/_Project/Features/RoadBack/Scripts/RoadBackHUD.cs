@@ -155,7 +155,7 @@ namespace FWF.RoadBack
             Click("controls-back", CloseSub);
             Click("settings-back", CloseSub);
             Click("credits-back", CloseSub);
-            Click("ending-again", WakeUp);
+            Click("ending-again", EndingButtonPressed);
             Show(root.Q("quit"), Application.platform != RuntimePlatform.WebGLPlayer);
 
             foreach (var screen in new[] { note, radio, journal, pause, safety, title, controls, settings, credits, fade, ending, debug, comic, voice, fpsBadge, bonnetExit, root.Q("startup-video") })
@@ -459,15 +459,25 @@ namespace FWF.RoadBack
         private IEnumerator DeathRoutine()
         {
             RoadBackState.Instance?.SetTransitioning(true);
-            fadeMessage = "Everything goes dark. You wake beside the car.";
+            fadeMessage = "Everything goes dark. You wake by the wreck.";
             yield return Fade(fadeAlpha, 1f, 0.8f);
             yield return new WaitForSecondsRealtime(2f);
+            WakeUp();
+        }
+
+        // Loop 1 ending: "Wake up" starts the last-signal loop. The escape ending goes back to the title.
+        private void EndingButtonPressed()
+        {
+            var ending = RoadBackState.Instance != null ? RoadBackState.Instance.Ending : RoadBackEnding.None;
+            if (ending == RoadBackEnding.SignalReceived) { BackToTitle(); return; }
+            if (ending == RoadBackEnding.LoopReset) RoadBackState.RescueLoopCompleted = true;
             WakeUp();
         }
 
         private void BackToTitle()
         {
             RoadBackState.LoopCount = 0;
+            RoadBackState.RescueLoopCompleted = false;
             RoadBackState.Instance?.ReturnToTitle();
         }
 
@@ -807,6 +817,11 @@ namespace FWF.RoadBack
             bool shake = view != null && (state == null || !state.ReduceCameraMotion);
             var rest = view != null ? view.localRotation : Quaternion.identity;
             fadeMessage = null;
+            if (state != null && state.Ending == RoadBackEnding.SignalReceived)
+            {
+                yield return SignalReceivedRoutine(state);
+                yield break;
+            }
             // Give the player time to read the last call before the view goes.
             yield return new WaitForSecondsRealtime(3.0f);
             for (float t = 0f; t < 3.5f; t += Time.unscaledDeltaTime)
@@ -817,14 +832,42 @@ namespace FWF.RoadBack
                 yield return null;
             }
             endingTitle.text = "DISTRESS SIGNAL SENT";
-            endingBody.text = RoadBackState.LoopCount == 0
-                ? "You step outside. The ground tilts. The voice on the handset sounded so familiar...\n\nYou wake up beside your car."
-                : $"Signal number {RoadBackState.LoopCount + 1} is out there. The voice was always yours.\n\nYou wake up beside your car.";
-            endingBody.text += $"\nClues discovered: {(state != null ? state.DiscoveredClues.Count : 0)}";
+            endingBody.text =
+                "You race the station truck down the cliff road to flash the boat away. On the blind curve your headlights " +
+                "line up with the beacon. To the boat it looks like the harbour mouth, and it turns in. The truck leaves " +
+                "the road the moment the boat hits the reef.\n\n" +
+                "The mayday was in your voice. The light you lit called your own boat onto the rocks, " +
+                "and the truck you drove is the wreck you woke beside.";
+            endingBody.text += $"\n\nClues discovered: {(state != null ? state.DiscoveredClues.Count : 0)}";
             root.Q<Button>("ending-again").text = "Wake up";
             showEndingOverlay = true;
             fadeAlpha = 0f;
             state?.UpdateCursorState();
+            Focus("ending-again");
+        }
+
+        // The escape: the coast guard answers, the storm eases, and a helicopter comes at first light. No shaking.
+        private IEnumerator SignalReceivedRoutine(RoadBackState state)
+        {
+            // Let the handset finish, coast guard reply included (WalkieTalkie queues it on "SignalReceived").
+            var walkie = FindAnyObjectByType<WalkieTalkie>();
+            yield return new WaitForSecondsRealtime(1f);
+            for (float waited = 0f; walkie != null && !walkie.IsIdle && waited < 30f; waited += Time.unscaledDeltaTime)
+                yield return null;
+            yield return new WaitForSecondsRealtime(1f);
+            state.AddCaption("[The rain thins. Far off over the sea, rotor blades, getting closer.]", 4.5f);
+            yield return new WaitForSecondsRealtime(2.5f);
+            yield return Fade(0f, 1f, 2.5f);
+            endingTitle.text = "SIGNAL RECEIVED";
+            endingBody.text =
+                "The beacon stays dark. Your mayday reaches the mainland, and the small boat turns back before the reef.\n\n" +
+                "At first light the rain stops and a helicopter lifts you off the island. " +
+                "The boat never hits the reef, so the loop has nowhere left to begin.";
+            endingBody.text += $"\n\nClues discovered: {state.DiscoveredClues.Count}";
+            root.Q<Button>("ending-again").text = "Play again";
+            showEndingOverlay = true;
+            fadeAlpha = 0f;
+            state.UpdateCursorState();
             Focus("ending-again");
         }
 
