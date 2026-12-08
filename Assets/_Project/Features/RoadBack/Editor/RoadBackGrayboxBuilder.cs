@@ -15,7 +15,7 @@ namespace FWF.RoadBack.EditorTools
     /// strictly preserving all Last Signal: The Road Back coordinates, colliders, triggers, NavMesh, and gameplay mechanisms.
     /// Integrates all 4 Official Organizer Assets, Poly Haven CC0 3D models/PBR textures/HDRI, Realistic Trees,
     /// Terrain Sample foliage/layers, Simple Water Shader, Particle Pack FX, and Free Scavenger Stalker.
-    /// Touches no other scene.
+    /// Leaves Main.unity and SampleScene.unity completely untouched.
     /// </summary>
     public static class RoadBackGrayboxBuilder
     {

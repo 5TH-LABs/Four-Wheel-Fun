@@ -16,7 +16,7 @@ If the GDD is silent, vague, or your task contradicts it: **stop and ask the use
 
 ## Default workflow (run this for every request, unless the user says otherwise)
 1. **Headless first.** Edit code/assets with files + scripts. Run tests with `./scripts/unity-test.sh` (EditMode + PlayMode, batchmode). It refuses to run if the editor is open.
-2. **Visual check with the editor (when the change is visual or scene-based).** Use Unity MCP (Tools > MCP Unity). If the editor is closed, ask the user to open it; don't guess how it looks.
+2. **Visual check with the editor (when the change is visual or scene-based).** Use Unity MCP (Tools > MCP Unity > Server Window). If the editor is closed, ask the user to open it; don't guess how it looks.
 3. **Test thoroughly.** Add/extend EditMode + PlayMode tests for what you built. Console must show **0 errors and 0 new warnings**.
 4. **Ship a review-ready PR.** `gh pr create` using `.github/pull_request_template.md`, filled in honestly (what was tested, how, what is untested).
 If a faster, leaner path reaches the same verified result, take it — but don't skip verification.
@@ -69,7 +69,7 @@ Known benign (documented, not fixed):
 - Quality: Standalone uses the `PC` URP asset, WebGL uses `Mobile`.
 
 ## Unity MCP
-Installed as a package (`com.gamelovers.mcp-unity`, pinned). Open **Tools > MCP Unity**, click the button for **your** AI (Claude Code, Codex CLI, Google Antigravity, Cursor, Copilot…).
+Installed as a package (`com.gamelovers.mcp-unity`, pinned). Open **Tools > MCP Unity > Server Window**, then click the button for **your** AI inside that window (Claude Code, Codex CLI, Cursor, GitHub Copilot, Google Antigravity, Windsurf). The window is the only menu item the package adds; every AI target is a button in it.
 Those buttons write per-machine config with absolute paths (`.mcp.json`, `.codex/`, …): they are **git-ignored — never commit them**.
 Port/settings live in `ProjectSettings/McpUnitySettings.json` (shared).
 
@@ -84,7 +84,7 @@ Port/settings live in `ProjectSettings/McpUnitySettings.json` (shared).
 `AGENTS.md` is **Codex's native instruction file** (Codex has no `@import`, so there is no separate Codex file to drift out of sync). Claude and Gemini have thin wrappers (`CLAUDE.md`, `GEMINI.md`) that import this file. The rules above apply identically to all of them.
 
 ### Codex CLI
-- MCP: in Unity use **Tools > MCP Unity > Codex CLI (Project)** → writes `.codex/config.toml` (git-ignored, per machine). ("Codex CLI" without "(Project)" writes your user-level `~/.codex/config.toml` instead.)
+- MCP: in Unity open **Tools > MCP Unity > Server Window**, then click **Codex CLI (Project)** → writes `.codex/config.toml` (git-ignored, per machine). ("Codex CLI" without "(Project)" writes your user-level `~/.codex/config.toml` instead.)
 - Codex only loads project-level config after the project is **trusted**: run `codex` once from the repo root and approve the trust prompt.
 - Codex adds no co-author trailers by default; keep it that way. Never add "Co-authored-by" or "Generated with Codex" lines to commits or PR bodies.
 - Use `./scripts/unity-test.sh` for headless tests; if the sandbox blocks the Unity binary, ask the user to approve/allow it rather than skipping tests.

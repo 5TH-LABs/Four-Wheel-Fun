@@ -118,7 +118,7 @@ In: the loop above. Only if supplied: Labrador easter egg, comic art, voice audi
 Out: combat, more mini-games, gamepad, save slots.
 
 ## 15. Team
-Anyone may work anywhere; say so in chat before editing the scene. The island build's `Main.unity` was removed (D-025); `RoadBack_Graybox` is the only game scene.
+Anyone may work anywhere; say so in chat before editing the scene. The island build (`Main.unity`) is parked.
 
 ## 18. Playtest and submission
 Windows build on a clean PC · full run to the ending and into loop 2 · 5-minute video · supporting document
@@ -151,7 +151,7 @@ Windows build on a clean PC · full run to the ending and into loop 2 · 5-minut
 | D-022 | 12-08 | The wreck has a cab radio switch and an optional bonnet seat | give the player a quiet moment before continuing down the road | approved |
 | D-023 | 12-08 | Rain in the eyes as soft refracting splashes with a blink or V wipe; replaces round screen drops | drops looked like stickers, not water | approved |
 | D-024 | 12-08 | One Butcher only; patrol sketch (hold Q) removed; zone puzzles replace it | the sketch felt unnecessary | approved |
-| D-025 | 12-08 | Remove the unused `Main.unity` (parked island build) and `SampleScene.unity`; build settings hold only `RoadBack_Graybox` | not shipped; keeps the build and smoke tests to the real game (history keeps both) | approved |
+| D-025 | 12-09 | The forestry compound (front brick wall, locked gate, ladder) is concealed from the first frame: its renderers are off and the fog thickens as the player closes in, so it never resolves at any range. Reveal trigger not yet chosen | the wall sat on the skyline from the wreck and gave the gate away before the road led there | conceal approved, reveal open |
 
 ### The Road Back playable branch — forestry yard and handset
 
