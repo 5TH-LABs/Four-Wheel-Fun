@@ -260,14 +260,33 @@ Label { white-space: normal; color: var(--ink); margin: 0; padding: 0; }
     background-image: url("Textures/startup_warning.jpg");
     -unity-background-scale-mode: scale-to-fit;
 }
+.startup-logo {
+    background-image: url("Textures/startup_studio.jpg");
+    -unity-background-scale-mode: scale-to-fit;
+}
 .startup-poster {
     background-image: url("Textures/startup_home.jpg");
     -unity-background-scale-mode: scale-and-crop;
 }
-.startup-picture { -unity-background-scale-mode: scale-and-crop; }
 .startup-text, .startup-text:hover, .startup-text:focus, .startup-text:active {
     position: absolute; color: white; background-color: transparent; background-image: none;
     border-width: 0; padding: 10px 16px; margin: 0;
 }
 .warning-skip { right: 3%; bottom: 3%; font-size: 22px; }
-.home-enter { right: 8%; top: 50%; translate: 0 -50%; font-size: 31px; }
+/* The whole press-to-start screen is the button: click, Enter or Space. No text, it is painted in the art. */
+.home-enter, .home-enter:hover, .home-enter:focus, .home-enter:active {
+    background-color: transparent; background-image: none; border-width: 0; margin: 0; padding: 0;
+}
+
+/* Eyelids for the wake-up blink. Each lid is a full-screen image with a curved soft edge (open in the middle);
+   RoadBackHUD.RefreshEyelids slides them apart. Shut, the two edges overlap past the middle. */
+.eyelids { background-color: transparent; }
+.lid-dim { background-color: black; opacity: 0; }
+.lid {
+    position: absolute; left: 0; top: 0; right: 0; bottom: 0;
+    background-image: url("Textures/eyelid.png");
+    -unity-background-scale-mode: stretch-to-fill;
+}
+.lid-bottom { rotate: 180deg; }
+.hud-waking > .card, .hud-waking > .top-right, .hud-waking > .bottom-left,
+.hud-waking > .prompt-band, .hud-waking > .toast-band, .hud-waking > .debug { display: none; }

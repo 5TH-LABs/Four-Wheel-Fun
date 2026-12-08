@@ -4,7 +4,6 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
-using UnityEngine.Video;
 
 namespace FWF.RoadBack
 {
@@ -42,10 +41,13 @@ namespace FWF.RoadBack
         private readonly Label[] captionLabels = new Label[4];
 
         private static bool startupCompleted;
-        private VideoPlayer startupPlayer;
-        private RenderTexture startupTexture;
+        private Coroutine startupRoutine;
         private bool homeActive;
-        private float studioTimeout;
+        private int homeShownFrame;
+        private VisualElement eyelids, lidTop, lidBottom, lidDim;
+
+        // Studio logo: fade in, hold, fade out (seconds, unscaled). Any key or click skips to press-to-start.
+        private const float LogoFadeIn = 0.7f, LogoHold = 2.0f, LogoFadeOut = 0.6f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStartup() => startupCompleted = false;
@@ -105,6 +107,7 @@ namespace FWF.RoadBack
             settings = root.Q("settings"); credits = root.Q("credits"); fade = root.Q("fade"); ending = root.Q("ending");
             crosshair = root.Q("crosshair"); stamina = root.Q("stamina"); staminaFill = root.Q("stamina-fill");
             captions = root.Q("captions"); needle = root.Q("needle");
+            eyelids = root.Q("eyelids"); lidTop = root.Q("lid-top"); lidBottom = root.Q("lid-bottom"); lidDim = root.Q("lid-dim");
             voice = root.Q("voice"); comic = root.Q("comic"); comicImage = root.Q("comic-image");
             voiceSpeaker = root.Q<Label>("voice-speaker"); voiceText = root.Q<Label>("voice-text");
             health = root.Q<Label>("health"); comicText = root.Q<Label>("comic-text");
@@ -160,7 +163,7 @@ namespace FWF.RoadBack
             Click("ending-again", EndingButtonPressed);
             Show(root.Q("quit"), Application.platform != RuntimePlatform.WebGLPlayer);
 
-            foreach (var screen in new[] { note, radio, journal, pause, safety, title, controls, settings, credits, fade, ending, debug, comic, voice, fpsBadge, bonnetExit, root.Q("startup-video") })
+            foreach (var screen in new[] { note, radio, journal, pause, safety, title, controls, settings, credits, fade, ending, debug, comic, voice, fpsBadge, bonnetExit, root.Q("startup"), root.Q("eyelids") })
                 Show(screen, false);
         }
 
@@ -284,7 +287,7 @@ namespace FWF.RoadBack
                 state.EndingTriggered -= HandleEnding;
                 state.Died -= HandleDeath;
             }
-            ReleaseStartupVideo();
+            StopStartup();
             graphicsSettings?.Dispose();
         }
 
@@ -306,83 +309,81 @@ namespace FWF.RoadBack
             var state = RoadBackState.Instance;
             if (state != null) state.AcceptSafetyNotice(state.ReduceCameraMotion);
             Show(safety, false);
-            Show(root.Q("startup-video"), true);
-            startupTexture = new RenderTexture(1280, 720, 0, RenderTextureFormat.ARGB32);
-            startupPlayer = gameObject.AddComponent<VideoPlayer>();
-            startupPlayer.playOnAwake = false;
-            startupPlayer.source = VideoSource.Url;
-            startupPlayer.renderMode = VideoRenderMode.RenderTexture;
-            startupPlayer.targetTexture = startupTexture;
-            startupPlayer.timeUpdateMode = VideoTimeUpdateMode.UnscaledGameTime;
-            startupPlayer.audioOutputMode = VideoAudioOutputMode.Direct;
-            // Browsers can autoplay the timed reveal silently before the first user gesture.
-            if (Application.platform == RuntimePlatform.WebGLPlayer && !playerSkipped)
-                startupPlayer.SetDirectAudioMute(0, true);
-            startupPlayer.waitForFirstFrame = true;
-            startupPlayer.frameReady += ShowStartupFrame;
-            startupPlayer.loopPointReached += StudioFinished;
-            startupPlayer.errorReceived += StartupVideoFailed;
-            studioTimeout = Time.realtimeSinceStartup + 25f;
-            PlayStartupVideo(false);
+            Show(root.Q("startup"), true);
+            startupRoutine = StartCoroutine(StudioLogo());
         }
 
-        private void PlayStartupVideo(bool home)
+        private IEnumerator StudioLogo()
         {
-            startupPlayer.Stop();
-            homeActive = home;
-            Show(root.Q("startup-poster"), home);
-            Show(root.Q("startup-picture"), false);
-            Show(root.Q("home-enter"), home);
-            if (home) Focus("home-enter");
-            startupPlayer.isLooping = home;
-            startupPlayer.sendFrameReadyEvents = true;
-            startupPlayer.url = Application.streamingAssetsPath + (home ? "/Startup/home.mp4" : "/Startup/studio.mp4");
-            startupPlayer.Play();
+            var logo = root.Q("startup-logo");
+            Show(logo, true);
+            Show(root.Q("startup-poster"), false);
+            Show(root.Q("home-enter"), false);
+            int startFrame = Time.frameCount;
+            float total = LogoFadeIn + LogoHold + LogoFadeOut;
+            // Capped step: one long hitch (tab switch, loading) must not swallow the whole logo.
+            for (float t = 0f; t < total; t += Mathf.Min(Time.unscaledDeltaTime, 0.1f))
+            {
+                float alpha = t < LogoFadeIn ? t / LogoFadeIn : t > LogoFadeIn + LogoHold ? (total - t) / LogoFadeOut : 1f;
+                logo.style.opacity = Mathf.Clamp01(alpha);
+                if (Time.frameCount > startFrame + 1 && AnyStartInput()) break;
+                yield return null;
+            }
+            ShowPressToStart();
         }
 
-        private void ShowStartupFrame(VideoPlayer source, long frame)
+        private void ShowPressToStart()
         {
-            source.sendFrameReadyEvents = false;
-            var picture = root.Q("startup-picture");
-            picture.style.backgroundImage = new StyleBackground(Background.FromRenderTexture(startupTexture));
-            Show(picture, true);
+            startupRoutine = null;
+            homeActive = true;
+            homeShownFrame = Time.frameCount;
+            Show(root.Q("startup-logo"), false);
+            Show(root.Q("startup-poster"), true);
+            Show(root.Q("home-enter"), true);
+            Focus("home-enter");
         }
 
-        private void StudioFinished(VideoPlayer source)
+        /// <summary>The press-to-start art says "press to start": any key or click counts, not only Enter.</summary>
+        private static bool AnyStartInput()
         {
-            if (!homeActive) PlayStartupVideo(true);
+            var kb = Keyboard.current;
+            var mouse = Mouse.current;
+            return (kb != null && kb.anyKey.wasPressedThisFrame) || (mouse != null && mouse.leftButton.wasPressedThisFrame);
         }
 
-        private void StartupVideoFailed(VideoPlayer source, string reason)
+        /// <summary>
+        /// Eyelids for the wake-up (RoadBackWakeUp.Openness: 0 shut, 1 open). The lids are curved images that slide
+        /// apart; a dark layer deepens the first half-open looks.
+        /// </summary>
+        private void RefreshEyelids()
         {
-            Debug.LogWarning("Startup video playback failed: " + reason);
-            if (!homeActive) PlayStartupVideo(true);
-            else Show(root.Q("startup-picture"), false);
+            if (eyelids == null) return;
+            var wake = RoadBackWakeUp.Current;
+            bool active = RoadBackWakeUp.IsWaking;
+            Show(eyelids, active);
+            if (!active) return;
+            float open = wake.Openness;
+            // Shut: lids at rest overlap (edge at 59% in the middle). Open: slid 76% away, clear of the screen.
+            float slide = 76f * open;
+            lidTop.style.translate = new Translate(0, new Length(-slide, LengthUnit.Percent));
+            lidBottom.style.translate = new Translate(0, new Length(slide, LengthUnit.Percent));
+            lidDim.style.opacity = Mathf.Clamp01(1f - open) * 0.7f;
         }
 
         private void EnterMenu()
         {
             if (!homeActive) return;
             startupCompleted = true;
-            ReleaseStartupVideo();
-            Show(root.Q("startup-video"), false);
+            StopStartup();
+            Show(root.Q("startup"), false);
             ShowTitle();
         }
 
-        private void ReleaseStartupVideo()
+        private void StopStartup()
         {
             homeActive = false;
-            if (startupPlayer == null) return;
-            startupPlayer.frameReady -= ShowStartupFrame;
-            startupPlayer.loopPointReached -= StudioFinished;
-            startupPlayer.errorReceived -= StartupVideoFailed;
-            startupPlayer.Stop();
-            startupPlayer.targetTexture = null;
-            Destroy(startupPlayer);
-            startupPlayer = null;
-            root.Q("startup-picture").style.backgroundImage = StyleKeyword.None;
-            startupTexture.Release();
-            Destroy(startupTexture);
+            if (startupRoutine != null) StopCoroutine(startupRoutine);
+            startupRoutine = null;
         }
 
         private void ShowTitle()
@@ -617,8 +618,9 @@ namespace FWF.RoadBack
 
         private void Update()
         {
-            if (startupPlayer != null && !homeActive && Time.realtimeSinceStartup >= studioTimeout)
-                PlayStartupVideo(true);
+            // Press-to-start: any key or click (the frame it appeared is ignored, so a skip doesn't also start).
+            if (homeActive && Time.frameCount > homeShownFrame + 1 && AnyStartInput()) EnterMenu();
+            RefreshEyelids();
             if (comicTimeRemaining > 0f)
             {
                 comicTimeRemaining -= Time.unscaledDeltaTime;
@@ -695,6 +697,8 @@ namespace FWF.RoadBack
 
             bool seated = player != null && player.IsOnWreckBonnet;
             bool showGameplay = !FrontEndOpen && !showEndingOverlay && fadeAlpha < 0.95f;
+            // Waking up: keep captions (you hear the crash with your eyes shut), hide the rest until you stand.
+            hud.EnableInClassList("hud-waking", RoadBackWakeUp.IsWaking);
             bool showHud = showGameplay && !seated;
             Show(bonnetExit, showGameplay && seated && !paused && !state.IsTransitioning);
             Show(hud, showHud);
@@ -720,7 +724,7 @@ namespace FWF.RoadBack
                 rainBadge.text = state.PermanentHeavyRain || rain.IsHeavyRainActive ? "HEAVY RAIN: steps masked" : "LIGHT RAIN: steps heard";
 
             bool free = !paused && !state.IsInModalPanel && !state.IsTransitioning;
-            Show(crosshair, free);
+            Show(crosshair, free && !RoadBackWakeUp.IsWaking);
 
             string promptValue = null;
             if (free && player != null && player.CurrentInteractTarget != null) promptValue = "[E]  " + player.CurrentInteractTarget.Prompt;

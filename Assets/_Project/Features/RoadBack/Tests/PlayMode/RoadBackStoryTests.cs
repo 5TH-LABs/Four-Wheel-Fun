@@ -23,6 +23,7 @@ namespace FWF.RoadBack.Tests.PlayMode
         [TearDown]
         public void Restore()
         {
+            RoadBackState.WakeOnNextLoad = false;
             RoadBackHUD.SkipFrontEnd = false;
             RoadBackState.LoopCount = 0;
             Time.timeScale = 1f;
@@ -45,6 +46,29 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.IsFalse(stalkers[0].PatrolOnly);
             foreach (var stalker in stalkers)
                 Assert.IsTrue(stalker.GetComponent<NavMeshAgent>().isOnNavMesh, stalker.name + " is off the NavMesh.");
+        }
+
+        [UnityTest]
+        public IEnumerator WakeUp_BlinksOpenAndStandsBeforeControlReturns()
+        {
+            RoadBackState.WakeOnNextLoad = true; // as RestartRun sets it after a death or a loop
+            yield return Load();
+            var wake = RoadBackWakeUp.Current;
+            var player = Object.FindAnyObjectByType<RoadBackPlayerController>();
+            var cam = player.PlayerCamera.transform;
+            Assert.IsNotNull(wake);
+            Assert.IsTrue(wake.IsPlaying, "A wake reload opens with the wake-up.");
+            Assert.Less(wake.Openness, 0.05f, "Eyes start shut.");
+            Assert.Less(cam.localPosition.y, 0.6f, "You start lying down.");
+            Assert.Less(cam.localEulerAngles.x > 180f ? cam.localEulerAngles.x - 360f : cam.localEulerAngles.x, -40f, "Looking up at the sky.");
+
+            Vector3 start = player.transform.position;
+            yield return new WaitForSeconds(wake.Duration + 0.3f);
+            Assert.IsFalse(wake.IsPlaying);
+            Assert.AreEqual(1f, wake.Openness, 0.001f);
+            Assert.AreEqual(1.62f, cam.localPosition.y, 0.1f, "On your feet at eye height.");
+            Assert.Less(Quaternion.Angle(cam.localRotation, Quaternion.identity), 2f, "Level view, no roll left over.");
+            Assert.Less(Vector3.Distance(start, player.transform.position), 0.3f, "Waking up doesn't move you.");
         }
 
         [UnityTest]
