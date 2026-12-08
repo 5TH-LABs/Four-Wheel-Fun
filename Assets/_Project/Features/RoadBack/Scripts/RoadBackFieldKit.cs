@@ -8,7 +8,8 @@ namespace FWF.RoadBack
     {
         None,
         Torch,
-        Handset
+        Handset,
+        Axe
     }
 
     public sealed partial class RoadBackFieldKit : MonoBehaviour
@@ -16,6 +17,7 @@ namespace FWF.RoadBack
         [SerializeField] GameObject torch, handset;
         [SerializeField] Light beam;
         [SerializeField] Renderer receiveLed;
+        [SerializeField] HeldAxe heldAxe;
 
         [Header("Optional Handset Audio (leave empty for silent captioned mode)")]
         [SerializeField] AudioClip ringClip;
@@ -41,6 +43,8 @@ namespace FWF.RoadBack
             public int answeredMask;
             public HeldTool activeTool;
             public bool torchOn;
+            public bool hasAxe;
+            public bool gateOpened;
         }
 
         RoadBackState State => RoadBackState.Instance;
@@ -51,6 +55,9 @@ namespace FWF.RoadBack
         public bool AwaitingDescent => awaitingDescent;
         public bool ClearedCulvert { get; private set; }
         public HeldTool ActiveTool => activeTool;
+        public bool HasAxe { get; private set; }
+        /// <summary>The chain on the main gate has been cut: it is a second way in and out.</summary>
+        public bool YardGateOpened { get; private set; }
         public bool TorchOn => torchOn;
         public bool IsInventoryOpen => inventory;
         public bool IsSpeaking => speaking;
@@ -218,7 +225,9 @@ namespace FWF.RoadBack
                 clearedCulvert = ClearedCulvert,
                 answeredMask = answeredMask,
                 activeTool = speaking ? toolBeforeHandset : activeTool,
-                torchOn = speaking ? torchOnBeforeHandset : torchOn
+                torchOn = speaking ? torchOnBeforeHandset : torchOn,
+                hasAxe = HasAxe,
+                gateOpened = YardGateOpened
             };
         }
 
@@ -245,7 +254,11 @@ namespace FWF.RoadBack
                 answeredMask = snapshot.answeredMask;
                 activeTool = snapshot.activeTool;
                 torchOn = snapshot.torchOn;
+                HasAxe = snapshot.hasAxe;
+                YardGateOpened = snapshot.gateOpened;
                 if (shelfHandsetObject) shelfHandsetObject.SetActive(!HasHandset);
+                foreach (var pickup in FindObjectsByType<AxePickupInteractable>(FindObjectsInactive.Include)) pickup.SetTaken(HasAxe);
+                foreach (var chain in FindObjectsByType<YardChainInteractable>(FindObjectsInactive.Include)) chain.SetOpen(YardGateOpened);
             }
             RefreshHands();
         }
@@ -382,6 +395,42 @@ namespace FWF.RoadBack
             SaveCheckpointSnapshot();
         }
 
+        public void ConfigureAxe(HeldAxe axe) => heldAxe = axe;
+
+        public void TakeAxe()
+        {
+            HasAxe = true;
+            foreach (var pickup in FindObjectsByType<AxePickupInteractable>(FindObjectsInactive.Include)) pickup.SetTaken(true);
+            EquipAxe();
+            SaveCheckpointSnapshot();
+        }
+
+        public void EquipAxe()
+        {
+            if (!HasAxe) return;
+            activeTool = HeldTool.Axe;
+            RefreshHands();
+        }
+
+        /// <summary>One blow. It lands on the yard chain if you are close to it and facing it.</summary>
+        public bool SwingAxe()
+        {
+            if (activeTool != HeldTool.Axe || !heldAxe || Climbing) return false;
+            return heldAxe.Play(() =>
+            {
+                var eye = Camera.main;
+                var chain = FindAnyObjectByType<YardChainInteractable>();
+                if (eye && chain && !chain.IsOpen && chain.InReach(eye.transform)) chain.Strike();
+            });
+        }
+
+        public void OpenYardGate()
+        {
+            YardGateOpened = true;
+            EquipTorch(); // the job is done, so the torch comes back up
+            SaveCheckpointSnapshot();
+        }
+
         public void EquipTorch()
         {
             activeTool = HeldTool.Torch;
@@ -474,6 +523,10 @@ namespace FWF.RoadBack
                 {
                     Answer();
                 }
+                else if (activeTool == HeldTool.Axe)
+                {
+                    SwingAxe();
+                }
                 else if (activeTool == HeldTool.Torch)
                 {
                     torchOn = !torchOn;
@@ -545,7 +598,7 @@ namespace FWF.RoadBack
             if (!isReplay && State != null)
             {
                 if (index == 0 && !State.FuseCollected)
-                    State.SetObjective("Match the maintenance tag to a camp crate and recover the fuse.");
+                    State.SetObjective("Find the right camp crate for the fuse: the torn tag and the walkie.");
                 else if (index == 1 && !State.CableCollected)
                     State.SetObjective("Observe the far bank from the lookout. Reach the cable store.");
                 else if (index == 2 && !State.GeneratorRunning && !State.CableInstalled)
@@ -580,8 +633,11 @@ namespace FWF.RoadBack
             bool showTorch = !handsStowed && !Climbing && activeTool == HeldTool.Torch;
             // The phone shares the left hand, so the walkie model hides while the phone is up.
             bool showHandset = !handsStowed && !Climbing && activeTool == HeldTool.Handset && !(phoneMap && phoneMap.Shown);
+            bool showAxe = !handsStowed && !Climbing && activeTool == HeldTool.Axe;
             if (torch) torch.SetActive(showTorch);
-            if (beam) beam.enabled = showTorch && torchOn;
+            if (heldAxe) heldAxe.gameObject.SetActive(showAxe);
+            // The torch clips to your collar while both hands swing the axe; only the walkie takes the light away.
+            if (beam) beam.enabled = (showTorch || showAxe) && torchOn;
             if (handset) handset.SetActive(showHandset);
         }
 

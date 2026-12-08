@@ -97,7 +97,7 @@ namespace FWF.RoadBack
 
             if (!state.FuseCollected)
             {
-                if (hud != null) hud.ShowToast("Missing Fuse — match the broken-circle crate back at Camp.");
+                if (hud != null) hud.ShowToast("Missing Fuse: it is in one of the crates back at camp.");
                 return;
             }
 

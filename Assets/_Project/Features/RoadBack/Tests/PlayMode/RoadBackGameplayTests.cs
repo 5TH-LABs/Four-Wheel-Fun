@@ -353,7 +353,7 @@ namespace FWF.RoadBack.Tests.PlayMode
             var crates = Object.FindObjectsByType<CampCrateInteractable>(FindObjectsInactive.Exclude);
             Assert.AreEqual(3, crates.Length, "Expected 3 camp crates.");
             var correctCrate = crates.First(c => c.IsCorrectCrate);
-            StringAssert.Contains("Broken Circle", correctCrate.Prompt);
+            StringAssert.Contains("blue strap, ring broken at the top", correctCrate.Prompt);
             foreach (var wrong in crates.Where(c => !c.IsCorrectCrate))
             {
                 int health = state.Health;

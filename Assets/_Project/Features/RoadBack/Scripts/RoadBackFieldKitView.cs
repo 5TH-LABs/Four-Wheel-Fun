@@ -10,7 +10,7 @@ namespace FWF.RoadBack
     /// </summary>
     public sealed partial class RoadBackFieldKit
     {
-        enum Item { Torch, Handset, Fuse, Cable }
+        enum Item { Torch, Handset, Axe, Fuse, Cable }
 
         const int EmptySlots = 5;
 
@@ -78,6 +78,7 @@ namespace FWF.RoadBack
             string text = calling
                 ? (blink ? "●  INCOMING CALL   [Tab]" : "○  INCOMING CALL   [Tab]")
                 : activeTool == HeldTool.Handset ? "[Tab]  Field kit  ·  Handset"
+                : activeTool == HeldTool.Axe ? "[Tab]  Field kit  ·  Axe"
                 : activeTool == HeldTool.Torch ? (torchOn ? "[Tab]  Field kit  ·  Torch ON" : "[Tab]  Field kit  ·  Torch OFF")
                 : "[Tab]  Field kit  ·  Hands free";
             if (badge.text != text) badge.text = text;
@@ -126,6 +127,7 @@ namespace FWF.RoadBack
         {
             Item.Torch => true,
             Item.Handset => HasHandset,
+            Item.Axe => HasAxe,
             Item.Fuse => State.FuseCollected && !State.FuseInstalled,
             _ => State.CableCollected && !State.CableInstalled
         };
@@ -134,7 +136,7 @@ namespace FWF.RoadBack
         {
             if (!Carries(pickedItem)) pickedItem = Item.Torch;
             int used = 0;
-            foreach (Item item in new[] { Item.Torch, Item.Handset, Item.Fuse, Item.Cable })
+            foreach (Item item in new[] { Item.Torch, Item.Handset, Item.Axe, Item.Fuse, Item.Cable })
             {
                 if (!Carries(item)) continue;
                 var it = item;
@@ -146,7 +148,8 @@ namespace FWF.RoadBack
                 icon.AddToClassList("icon-" + item.ToString().ToLowerInvariant());
                 slot.Add(icon);
                 bool held = (item == Item.Torch && activeTool == HeldTool.Torch) ||
-                            (item == Item.Handset && activeTool == HeldTool.Handset);
+                            (item == Item.Handset && activeTool == HeldTool.Handset) ||
+                            (item == Item.Axe && activeTool == HeldTool.Axe);
                 var label = new Label(item + (held ? " (held)" : item == Item.Handset && Pending ? " ●" : ""));
                 label.AddToClassList("slot-name");
                 slot.Add(label);
@@ -176,6 +179,11 @@ namespace FWF.RoadBack
                     if (Pending && !speaking) Action("Answer the call", () => Answer(), true);
                     if (activeTool == HeldTool.Handset) Action("Stow", () => { StowHandset(); Close(); });
                     else Action("Select", () => SelectHandset());
+                    break;
+                case Item.Axe:
+                    Detail("Felling axe", "Heavy enough for an old chain. Click in the world to swing it.");
+                    if (activeTool == HeldTool.Axe) Action("Stow", () => { EquipTorch(); Close(); });
+                    else Action("Equip", () => { EquipAxe(); Close(); }, true);
                     break;
                 case Item.Fuse:
                     Detail("Station fuse", "Fits the generator panel at the pump yard.");
