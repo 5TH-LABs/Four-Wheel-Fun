@@ -51,7 +51,7 @@ namespace FWF.RoadBack
                 RoadBackAudio.Instance.PlayUi(RoadBackAudio.Instance.CabTuneClip, 0.55f);
                 RoadBackAudio.Instance.PlayUi(RoadBackAudio.Instance.TruckAccelerateClip, 0.72f);
             }
-            state.AddCaption("Cab radio  ·  \"...steering for the light on the cliffs...\" [The truck pulls away. Headlights swing over the sea below the curve.]", 6.2f);
+            state.AddCaption("Cab radio  ·  \"...steering for the light on the cliffs...\" [The Jeep pulls away. Headlights swing over the sea below the curve.]", 6.2f);
         }
     }
 }
