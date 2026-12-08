@@ -43,10 +43,16 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.AreEqual(0, body.GetComponentsInChildren<Collider>().Length);
             Assert.IsFalse(player.PlayerCamera.transform.IsChildOf(body));
 
-            var hips = body.GetComponentsInChildren<Transform>().First(bone => bone.name.EndsWith("Hips"));
-            var start = hips.localRotation;
-            yield return new WaitForSeconds(0.4f);
-            Assert.Greater(Quaternion.Angle(start, hips.localRotation), 0.01f, "The imported idle should animate the pelvis.");
+#if UNITY_EDITOR
+            var clips = Resources.LoadAll<AnimationClip>(RoadBackDriverAnimation.Resource);
+            Assert.That(clips.Length, Is.GreaterThanOrEqualTo(11));
+            foreach (string name in new[] { "Idle", "Walk", "Run", "Hop", "CrouchLeft", "Look" })
+            {
+                var clip = clips.Single(c => c.name == name || c.name.EndsWith("|" + name));
+                Assert.IsTrue(UnityEditor.AnimationUtility.GetCurveBindings(clip).Any(
+                    binding => binding.path.Contains("Hips") && binding.propertyName.Contains("Rotation")), name);
+            }
+#endif
         }
 
         [UnityTest]

@@ -38,7 +38,7 @@ namespace FWF.RoadBack
             kit = fieldKit;
             body = Instantiate(prefab, owner.transform, false);
             body.name = "First-person driver legs";
-            body.transform.localPosition = Vector3.back * 0.13f;
+            body.transform.localPosition = Vector3.back * 0.30f;
             var shader = Shader.Find("Universal Render Pipeline/Lit");
             if (shader)
             {
