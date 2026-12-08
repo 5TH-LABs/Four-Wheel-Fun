@@ -63,6 +63,7 @@ namespace FWF.RoadBack
         private readonly RoadBackGrassField[] grass;
         private readonly (RoadBackVegetationGrid grid, bool originallyEnabled)[] vegetationGrids;
         private readonly (Renderer renderer, bool originallyHidden)[] rain;
+        private readonly (Renderer renderer, bool originallyHidden)[] distantStarterTrees;
         private readonly (GameObject group, bool originallyActive)[] extraFoliageGroups;
         private readonly (Terrain terrain, float trees, float billboards, float details, int maxFullLod)[] terrainDistances;
         private readonly Camera mainCamera;
@@ -126,6 +127,9 @@ namespace FWF.RoadBack
                 .Distinct()
                 .Select(renderer => (renderer, renderer.forceRenderingOff))
                 .ToArray();
+            distantStarterTrees = FindDistantStarterTrees(sceneObjects)
+                .Select(renderer => (renderer, renderer.forceRenderingOff))
+                .ToArray();
 
             // Redundant dense fern/undergrowth groups that overlap RoadBackGrassField & Terrain details;
             // disabled on Low (WebGL) to keep FPS locked >= 60 near dense areas like Forestry Camp.
@@ -179,6 +183,30 @@ namespace FWF.RoadBack
             upscaler = ResolveUpscaler((Upscaler)PlayerPrefs.GetInt(UpscalerPreferenceKey, (int)upscalers[0]), upscalers);
             if (!Application.isEditor) Debug.Log($"[FWF] upscalers: {string.Join(", ", upscalers)} on {SystemInfo.graphicsDeviceName} ({SystemInfo.graphicsDeviceType})");
             Apply();
+        }
+
+        private static Renderer[] FindDistantStarterTrees(Transform[] sceneObjects)
+        {
+            var canopy = sceneObjects.FirstOrDefault(node => node.name == "Canopy" &&
+                node.parent != null && node.parent.name == "Woodland Art" &&
+                node.parent.parent != null && node.parent.parent.name == "VisualDressing");
+            if (canopy == null) return Array.Empty<Renderer>();
+
+            return canopy.GetComponentsInChildren<LODGroup>(true)
+                .Where(group =>
+                {
+                    Vector3 position = group.transform.position;
+                    // The west approach from the shoreline through the Jeep bend.
+                    return position.x > -11f && position.x < 42f &&
+                        position.z > 13f && position.z < 43f;
+                })
+                .Select(group => group.GetLODs())
+                .Where(levels => levels.Length >= 4)
+                .SelectMany(levels => levels[levels.Length - 1].renderers.Except(
+                    levels.Take(levels.Length - 1).SelectMany(level => level.renderers)))
+                .Where(renderer => renderer != null)
+                .Distinct()
+                .ToArray();
         }
 
         // Best first. Plain bilinear scaling is only offered where neither upscaler runs (WebGL).
@@ -520,6 +548,11 @@ namespace FWF.RoadBack
             foreach (var (group, originallyActive) in extraFoliageGroups)
             {
                 if (group != null) group.SetActive(originallyActive && !isLow);
+            }
+            // At Low's earlier transition, the coarsest roadside meshes read as disconnected foliage.
+            foreach (var (renderer, originallyHidden) in distantStarterTrees)
+            {
+                if (renderer != null) renderer.forceRenderingOff = originallyHidden || (isLow && !full);
             }
             // Note: PC QualitySettings.lodBias is 2.0, so target explicit absolute values on Low/Medium.
             // Below ~0.8 trees switch to flat billboard LODs right next to the road.

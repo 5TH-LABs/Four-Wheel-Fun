@@ -85,6 +85,43 @@ namespace FWF.RoadBack.Tests.EditMode
         }
 
         [Test]
+        public void StarterShore_WestRoadAndMarkingsEndOnDryLand()
+        {
+            EditorSceneManager.OpenScene(RoadBackGrayboxBuilder.ScenePath, OpenSceneMode.Single);
+            var road = GameObject.Find("West approach");
+            var paint = GameObject.Find("West approach paint").GetComponent<MeshFilter>().sharedMesh;
+            var pavement = road.GetComponent<MeshFilter>().sharedMesh;
+            var collider = road.GetComponent<MeshCollider>();
+            var terrain = Terrain.activeTerrain;
+            float sea = GameObject.Find("Sea").transform.position.y;
+
+            Assert.IsNotNull(GameObject.Find("FWF_Story/ShoreStart/Storm washout"));
+            Assert.AreSame(pavement, collider.sharedMesh, "The visible road and its collider must have the same cutoff.");
+            Assert.That(pavement.bounds.min.x, Is.InRange(-15f, -13f));
+            Assert.Greater(paint.bounds.min.x, pavement.bounds.min.x + 2f);
+            Assert.Greater(terrain.SampleHeight(new Vector3(-14f, 0f, 25f)) + terrain.GetPosition().y, sea);
+            Assert.IsFalse(collider.Raycast(new Ray(new Vector3(-19f, 6f, 25f), Vector3.down), out _, 12f));
+        }
+
+        [Test]
+        public void StarterRoad_HasNoOrphanedReflectorsOrRedundantWreckPost()
+        {
+            EditorSceneManager.OpenScene(RoadBackGrayboxBuilder.ScenePath, OpenSceneMode.Single);
+            var highway = GameObject.Find("Scenic highway").transform;
+            var props = highway.Cast<Transform>().ToArray();
+            var visiblePosts = props.Where(prop => prop.name == "Highway delineator" &&
+                prop.gameObject.activeInHierarchy && prop.GetComponent<Renderer>().enabled).ToArray();
+
+            Assert.IsNull(GameObject.Find("CrookedReflector_Wreck"));
+            Assert.IsNotNull(GameObject.Find("FWF_Story/ShoreStart/Storm washout/Washout reflector"));
+            foreach (var cap in props.Where(prop => prop.name == "Reflective cap" && prop.gameObject.activeInHierarchy))
+            {
+                Assert.IsTrue(visiblePosts.Any(post => Mathf.Abs(post.position.x - cap.position.x) < .05f &&
+                    Mathf.Abs(post.position.z - cap.position.z) < .05f), $"Unsupported reflector at {cap.position}");
+            }
+        }
+
+        [Test]
         public void WoodlandArt_SitsOnTerrainAndKeepsTheHairpinAndLookoutClear()
         {
             EditorSceneManager.OpenScene(RoadBackGrayboxBuilder.ScenePath, OpenSceneMode.Single);

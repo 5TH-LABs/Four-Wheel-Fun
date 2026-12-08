@@ -48,7 +48,7 @@ namespace FWF.RoadBack.EditorTools
             Part(14,"Prop_Generator_Switchgear",P(131,8,58.96f),180,P(1.38f,1.58f,.48f));
             Match(14,"Prop_Hanging_Tin_Tag","TagPanel");
             var can=Part(14,"Prop_Trap_Rusted_Can",P(99.5f,4.81f,68.88f));Attach(can,Find("TagPanel").parent);
-            Match(14,"Prop_Crooked_Reflector_Post","CrookedReflector_Wreck");Hide("ReflectorStripRed","ReflectorStripWhite");
+            Find("CrookedReflector_Wreck").gameObject.SetActive(false);
             Match(14,"Prop_Surveyor_Trail_Stake","SpurMarkerPost");Hide("SpurSurveyorTape");
             var slip=Find("RoadClue_DeliverySlip");var clip=Part(14,"Prop_Delivery_Clipboard",Vector3.zero);
             var cb=BoundsOf(clip);clip.position-=cb.center;var mounted=RoadBackNightRoad.Child(root,"Dashboard clipboard");

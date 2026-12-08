@@ -44,7 +44,6 @@ namespace FWF.RoadBack.EditorTools
             int trees = ClearTrees(terrain);
             int hidden = HideDressing();
             int dropped = GroundPlants(terrain);
-            int skirt = TrimRoadSkirtNorth(out int roadTrees);
 
             var old = story.transform.Find(RootName);
             if (old != null) UnityEngine.Object.DestroyImmediate(old.gameObject);
@@ -54,6 +53,7 @@ namespace FWF.RoadBack.EditorTools
             PlaceBoats(terrain, root, waterX);
             PlaceRocks(terrain, root, waterX);
             FenceCove(root);
+            PolishStarterArea(terrain, root);
             var surf = new GameObject("Shore surf", typeof(AudioSource), typeof(ShoreSurfAudio));
             surf.transform.SetParent(root, false);
             surf.transform.position = new Vector3(waterX, SeaLevel, WakeXZ.z);
@@ -68,7 +68,7 @@ namespace FWF.RoadBack.EditorTools
 
             EditorSceneManager.MarkSceneDirty(player.gameObject.scene);
             AssetDatabase.SaveAssets(); // terrain data and the road mesh are assets, not scene data
-            Debug.Log($"[ShoreStart] Cove built. Wake {wake}, waterline x {waterX:0.0}, {trees} trees removed, {hidden} dressing objects hidden, {dropped} plants set back on the ground, {skirt} skirt vertices trimmed, {roadTrees} roadside trees hidden.");
+            Debug.Log($"[ShoreStart] Cove built. Wake {wake}, waterline x {waterX:0.0}, {trees} trees removed, {hidden} dressing objects hidden, {dropped} plants set back on the ground.");
         }
 
         // 0 outside the cove, 1 inside, smooth over Blend metres so the cove meets the woods without a step.
@@ -224,57 +224,177 @@ namespace FWF.RoadBack.EditorTools
             Debug.Log(sb.ToString());
         }
 
-        // Past the terrain's west edge the "West approach" road (RoadBackScenicHighway) lies on a 24 m mud skirt with
-        // trees on both sides, which hid the sea. Narrow its north skirt to the 3.7 m verge used on the island and hide
-        // the roadside trees north of it, so the cove opens onto the water. The road and its south side stay as built.
-        const float SkirtStartX = -17f, VergeWidth = 3.7f, KerbWidth = 3.08f;
-
-        static int TrimRoadSkirtNorth(out int hiddenTrees)
+        [MenuItem("Tools/FWF/RoadBack/Polish starter shore and wreck")]
+        public static void PolishStarterArea()
         {
-            hiddenTrees = 0;
-            var road = GameObject.Find("West approach");
-            var filter = road != null ? road.GetComponent<MeshFilter>() : null;
-            if (filter == null || filter.sharedMesh == null) return 0;
-            var mesh = filter.sharedMesh;
-            Undo.RecordObject(mesh, "Shore cove");
-            var v = mesh.vertices;
-            int trimmed = 0;
-            // The ribbon writes six vertices per metre: north skirt edge is the last of each six, its kerb the one before.
-            for (int k = 5; k < v.Length; k += 6)
-            {
-                if (v[k].x >= SkirtStartX) continue;
-                float z = v[k - 1].z + (VergeWidth - KerbWidth);
-                if (Mathf.Abs(v[k].z - z) < 0.01f) continue;
-                v[k].z = z;
-                trimmed++;
-            }
-            if (trimmed > 0)
-            {
-                mesh.vertices = v;
-                mesh.RecalculateNormals();
-                mesh.RecalculateTangents();
-                mesh.RecalculateBounds();
-                EditorUtility.SetDirty(mesh);
-                var collider = road.GetComponent<MeshCollider>();
-                if (collider != null) { collider.sharedMesh = null; collider.sharedMesh = mesh; }
-            }
+            var terrain = Terrain.activeTerrain;
+            var root = GameObject.Find("FWF_Story/" + RootName)?.transform;
+            if (EditorApplication.isPlaying || terrain == null || root == null)
+                throw new InvalidOperationException("Open the authored RoadBack starter cove in Edit Mode first.");
 
-            // Roadside trees the highway pass planted beyond the edge: hide those north of the road.
-            var group = road.transform.parent;
-            foreach (Transform child in group)
-            {
-                if (!child.gameObject.activeSelf || child.GetComponentInChildren<LODGroup>() == null) continue;
-                var q = child.position;
-                if (q.x >= SkirtStartX || q.z < RoadCentreZ(q.x) + 4f) continue;
-                Undo.RecordObject(child.gameObject, "Shore cove");
-                child.gameObject.SetActive(false);
-                hiddenTrees++;
-            }
-            return trimmed;
+            PolishStarterArea(terrain, root);
+            EditorSceneManager.MarkSceneDirty(root.gameObject.scene);
+            AssetDatabase.SaveAssets();
         }
 
-        // Same curve as RoadBackScenicHighway.Center, west of the bend.
-        static float RoadCentreZ(float x) => 25f + 10f * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((-x - 8f) / 72f));
+        static void PolishStarterArea(Terrain terrain, Transform root)
+        {
+            RoadBackScenicHighway.RebuildWestApproach(terrain);
+            var old = root.Find("Storm washout");
+            if (old != null) Undo.DestroyObjectImmediate(old.gameObject);
+            var washout = new GameObject("Storm washout").transform;
+            washout.SetParent(root, false);
+            Undo.RegisterCreatedObjectUndo(washout.gameObject, "Storm washout");
+            const float x = RoadBackScenicHighway.WestEndX;
+            float z = RoadBackScenicHighway.Center(x);
+            var wood = RoadBackRoadWorks.Surface("WetPlanks");
+            var reflector = RoadBackGroundCover.MaterialAsset("RB_AgedReflector");
+            var roadBreak = Ground(terrain, new Vector3(x + .48f, 0f, z));
+            RoadBackRoadWorks.Board(washout, "Broken closure rail", roadBreak + new Vector3(0f, .49f, -.75f),
+                new Vector3(.12f, .20f, 4.55f), wood, -9f);
+            RoadBackRoadWorks.Board(washout, "Fallen closure rail", roadBreak + new Vector3(-.62f, .15f, 1.81f),
+                new Vector3(.16f, .17f, 2.16f), wood, 18f);
+            foreach (float side in new[] { -1f, 1f })
+            {
+                var post = Ground(terrain, new Vector3(x + .47f, 0f, z + side * 2.7f));
+                RoadBackRoadWorks.Board(washout, "Washout post", post + Vector3.up * .44f,
+                    new Vector3(.15f, .88f, .15f), wood);
+                RoadBackRoadWorks.Board(washout, "Washout reflector", post + new Vector3(.085f, .70f, 0f),
+                    new Vector3(.03f, .14f, .14f), reflector);
+                RoadBackAssetPipeline.SpawnPolyHavenModel("boulder_01", "Washed-up stone",
+                    Ground(terrain, new Vector3(x - .94f, 0f, z + side * 2.5f)), side * 37f,
+                    .64f, washout, true, false, .45f);
+            }
+
+            FixStarterPlants(terrain);
+            PolishRoadsideDetails();
+            RoadBackWreckJeep.SeatExistingWreck();
+            EditorSceneManager.MarkSceneDirty(root.gameObject.scene);
+        }
+
+        [MenuItem("Tools/FWF/RoadBack/Polish starter roadside details")]
+        public static void PolishRoadsideDetails()
+        {
+            var highway = GameObject.Find("Scenic highway")?.transform;
+            if (EditorApplication.isPlaying || highway == null)
+                throw new InvalidOperationException("Open RoadBack in Edit Mode first.");
+
+            // The bent guardrail already shows the impact. The old reflector post beside the Jeep
+            // has no interaction; disabling its root also removes its collider and attached mesh.
+            var crashPost = GameObject.Find("CrookedReflector_Wreck");
+            if (crashPost != null)
+            {
+                Undo.RecordObject(crashPost, "Remove redundant wreck post");
+                crashPost.SetActive(false);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(crashPost);
+            }
+
+            var markers = new List<Transform>();
+            foreach (Transform item in highway)
+            {
+                if (item.name != "Highway delineator" || !item.gameObject.activeInHierarchy) continue;
+                var renderer = item.GetComponent<Renderer>();
+                if (renderer != null && renderer.enabled) markers.Add(item);
+            }
+
+            foreach (Transform cap in highway)
+            {
+                if (cap.name != "Reflective cap" || !cap.gameObject.activeSelf) continue;
+                Vector3 position = cap.position;
+                if (markers.Exists(post => Mathf.Abs(post.position.x - position.x) < .05f &&
+                    Mathf.Abs(post.position.z - position.z) < .05f)) continue;
+                Undo.RecordObject(cap.gameObject, "Remove unsupported reflector");
+                cap.gameObject.SetActive(false);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(cap.gameObject);
+            }
+            EditorSceneManager.MarkSceneDirty(highway.gameObject.scene);
+        }
+
+        static bool StarterEdge(Vector3 p) => p.x < 4f && p.z >= 16f && p.z <= 62f;
+
+        static bool HasDryGround(Terrain terrain, Vector3 p) =>
+            p.x >= terrain.GetPosition().x && Ground(terrain, p).y > SeaLevel + .12f;
+
+        static bool OnWestAsphalt(Vector3 p) =>
+            p.x > RoadBackScenicHighway.WestEndX + 1f && p.x < 4f &&
+            Mathf.Abs(p.z - RoadBackScenicHighway.Center(p.x)) < 2.72f;
+
+        static void FixStarterPlants(Terrain terrain)
+        {
+            var dressing = GameObject.Find("VisualDressing");
+            if (dressing != null)
+            {
+                foreach (var plant in dressing.GetComponentsInChildren<Transform>())
+                {
+                    if (!plant.gameObject.activeInHierarchy || !StarterEdge(plant.position) ||
+                        !NameIsPlant(plant.name) || (plant.parent != null && IsPlant(plant.parent)))
+                        continue;
+                    if (!HasDryGround(terrain, plant.position) || OnWestAsphalt(plant.position))
+                    {
+                        Undo.RecordObject(plant.gameObject, "Ground starter vegetation");
+                        plant.gameObject.SetActive(false);
+                    }
+                    else
+                    {
+                        var grounded = Ground(terrain, plant.position) - Vector3.up * .03f;
+                        if (plant.position.y <= grounded.y + .12f) continue;
+                        Undo.RecordObject(plant, "Ground starter vegetation");
+                        plant.position = grounded;
+                        PrefabUtility.RecordPrefabInstancePropertyModifications(plant);
+                    }
+                }
+            }
+
+            var grass = UnityEngine.Object.FindAnyObjectByType<RoadBackGrassField>();
+            if (grass != null)
+            {
+                Undo.RecordObject(grass, "Ground starter grass");
+                grass.RefitGround(p => !StarterEdge(p) ||
+                        (HasDryGround(terrain, p) && !OnWestAsphalt(p)),
+                    p => StarterEdge(p) ? Ground(terrain, p).y - .018f : p.y);
+                EditorUtility.SetDirty(grass);
+            }
+
+            var data = terrain.terrainData;
+            var origin = terrain.GetPosition();
+            var treeInstances = data.treeInstances;
+            var trees = new List<TreeInstance>(treeInstances.Length);
+            foreach (var tree in treeInstances)
+            {
+                var world = Vector3.Scale(tree.position, data.size) + origin;
+                if (!StarterEdge(world) || (HasDryGround(terrain, world) && !OnWestAsphalt(world)))
+                    trees.Add(tree);
+            }
+            Undo.RegisterCompleteObjectUndo(data, "Ground starter terrain vegetation");
+            if (trees.Count != treeInstances.Length) data.treeInstances = trees.ToArray();
+
+            int width = data.detailWidth, height = data.detailHeight;
+            if (width > 0 && height > 0)
+            {
+                int left = Mathf.Clamp(Mathf.FloorToInt((RoadBackScenicHighway.WestEndX - 8f - origin.x) / data.size.x * width), 0, width - 1);
+                int right = Mathf.Clamp(Mathf.CeilToInt((4f - origin.x) / data.size.x * width), left + 1, width);
+                int bottom = Mathf.Clamp(Mathf.FloorToInt((16f - origin.z) / data.size.z * height), 0, height - 1);
+                int top = Mathf.Clamp(Mathf.CeilToInt((62f - origin.z) / data.size.z * height), bottom + 1, height);
+                for (int layer = 0; layer < data.detailPrototypes.Length; layer++)
+                {
+                    var details = data.GetDetailLayer(left, bottom, right - left, top - bottom, layer);
+                    bool changed = false;
+                    for (int z = 0; z < top - bottom; z++)
+                    for (int x = 0; x < right - left; x++)
+                    {
+                        if (details[z, x] == 0) continue;
+                        var p = origin + new Vector3((left + x + .5f) * data.size.x / width, 0f,
+                            (bottom + z + .5f) * data.size.z / height);
+                        if (!StarterEdge(p) || (HasDryGround(terrain, p) && !OnWestAsphalt(p))) continue;
+                        details[z, x] = 0;
+                        changed = true;
+                    }
+                    if (changed) data.SetDetailLayer(left, bottom, layer, details);
+                }
+            }
+            EditorUtility.SetDirty(data);
+            terrain.Flush();
+        }
 
         // The highway pass closed the road west with an invisible bank at x = 3 (BendBankWestEnd). The cove lies west
         // of it and the wreck east, so that wall would trap you on the beach. Turn it off and fence the cove instead:

@@ -8,7 +8,10 @@ namespace FWF.RoadBack.EditorTools
 {
     internal static class RoadBackScenicHighway
     {
-        static float Center(float x)
+        internal const int WestEndX = -14;
+        const string WestRoad = "West approach";
+
+        internal static float Center(float x)
         {
             if(x<4)return 25+10*Mathf.SmoothStep(0,1,Mathf.Clamp01((-x-8)/72));
             return 25-10*Mathf.SmoothStep(0,1,Mathf.Clamp01((x-31)/56));
@@ -20,13 +23,13 @@ namespace FWF.RoadBack.EditorTools
             float crossing=Mathf.Max(0,1-Mathf.Abs(x-43.5f)/8.5f);
             return 2.007f+.013f*Mathf.Max(0,x-36)+.33f*Mathf.SmoothStep(0,1,crossing);
         }
-        static bool InCut(float x,float z,float halfWidth)=>(x<=4.25f || x>=29 && x<=105) && Mathf.Abs(z-Center(x))<halfWidth;
+        static bool InCut(float x,float z,float halfWidth)=>(x>=WestEndX && x<=4.25f || x>=29 && x<=105) && Mathf.Abs(z-Center(x))<halfWidth;
 
         internal static void Build(Transform root,Terrain terrain)
         {
             var group=RoadBackNightRoad.Child(root,"Scenic highway");
             ShapeCorridor(terrain);
-            Ribbon(group,-96,4,"West approach");
+            Ribbon(group, WestEndX, 4, WestRoad, terrain);
             Ribbon(group,29,105,"Old through road");
             var west=GameObject.Find("BendBankWestEnd").GetComponent<BoxCollider>();
             west.size=new Vector3(1.5f,8,19);west.transform.position=new Vector3(3,4,25);
@@ -35,7 +38,7 @@ namespace FWF.RoadBack.EditorTools
             east.gameObject.AddComponent<BoxCollider>().size=new Vector3(.8f,7,6.4f);
             var shoulder=RoadBackRoadWorks.Surface("WetPlanks");
             var faded=RoadBackGroundCover.MaterialAsset("RB_AgedReflector");
-            for(int x=-84;x<98;x+=12){
+            for(int x=-12;x<98;x+=12){
                 if(x>3 && x<34)continue;
                 foreach(int side in new[]{-1,1}){
                     var p=new Vector3(x,Grade(x),Center(x)+side*3.43f);
@@ -47,14 +50,24 @@ namespace FWF.RoadBack.EditorTools
             for(int i=-3;i<=3;i++){
                 Vector3 p=closure.transform.position+closure.transform.forward*(i*.48f)-closure.transform.right*.052f;
                 RoadBackRoadWorks.Board(group,"Faded closure reflector",p,new Vector3(.015f,.141f,.20f),faded,9);}
-            var origin=terrain.GetPosition();
-            var rng=new System.Random(658);var source=GameObject.Find("VisualDressing/Woodland Art/Canopy").transform;
-            var sample=source.Cast<Transform>().Where(t=>t.gameObject.activeSelf && t.GetComponentInChildren<LODGroup>()).Take(15).ToArray();
-            for(int x=-90;sample.Length>0 && x<origin.x+1;x+=4){
-                foreach(int side in new[]{-1,1}){
-                    float z=Center(x)+side*(7+(float)rng.NextDouble()*11);
-                    var tree=UnityEngine.Object.Instantiate(sample[rng.Next(sample.Length)].gameObject,group).transform;
-                    tree.SetPositionAndRotation(new Vector3(x,Grade(x)-.61f,z),Quaternion.Euler(0,rng.Next(360),0));}}
+        }
+
+        internal static void RebuildWestApproach(Terrain terrain)
+        {
+            var road = GameObject.Find(WestRoad);
+            if (road == null) throw new System.InvalidOperationException("The west approach is missing.");
+            var group = road.transform.parent;
+            foreach (Transform child in group.Cast<Transform>().ToArray())
+            {
+                bool westRoad = child.name == WestRoad || child.name == WestRoad + " paint";
+                bool offshoreDressing = child.position.x < WestEndX &&
+                    (child.name == "Highway delineator" || child.name == "Reflective cap" ||
+                     child.GetComponentInChildren<LODGroup>(true) != null);
+                if (westRoad && child.TryGetComponent<MeshFilter>(out var filter) && filter.sharedMesh != null)
+                    Undo.RegisterCompleteObjectUndo(filter.sharedMesh, "Trim west approach");
+                if (westRoad || offshoreDressing) Undo.DestroyObjectImmediate(child.gameObject);
+            }
+            Ribbon(group, WestEndX, 4, WestRoad, terrain);
         }
 
         static void ShapeCorridor(Terrain t)
@@ -86,20 +99,39 @@ namespace FWF.RoadBack.EditorTools
             EditorUtility.SetDirty(td);t.Flush();
         }
 
-        static void Ribbon(Transform root,int start,int end,string name)
+        static void Ribbon(Transform root,int start,int end,string name, Terrain washoutTerrain = null)
         {
             var v=new List<Vector3>();var uv=new List<Vector2>();var road=new List<int>();var soil=new List<int>();
             var left=new List<Vector3>();var right=new List<Vector3>();
+            float[] brokenEdge = { -.18f, .28f, -.32f, .34f, -.22f, .06f };
+            bool isWashout = washoutTerrain != null;
+            int paintStart = isWashout ? start + 3 : start;
             for(int x=start;x<=end;x++){
                 float center=Center(x),y=Grade(x);
-                float skirt=x< -17?24f:3.7f;
+                const float skirt = 3.7f;
                 float[] widths={-skirt,-3.08f,-2.60f,2.60f,3.08f,skirt};
                 for(int j=0;j<widths.Length;j++){
                     float lift=j==0||j==5?-.51f:j==1||j==4?-.065f:0;
-                    var pos=new Vector3(x,y+lift,center+widths[j]);v.Add(pos);uv.Add(new Vector2(x*.25f,widths[j]*.25f));
-                    if(j==2)left.Add(pos);if(j==3)right.Add(pos);
-                    if(x==start||j==0)continue;int n=v.Count-1;
-                    (j==3?road:soil).AddRange(new[]{n-7,n-6,n,n-7,n,n-1});}}
+                    var pos = new Vector3(x, y + lift, center + widths[j]);
+                    if (isWashout && x == start)
+                    {
+                        pos.x += brokenEdge[j];
+                        pos.y = washoutTerrain.GetPosition().y + washoutTerrain.SampleHeight(pos) + 0.025f;
+                    }
+                    v.Add(pos);
+                    uv.Add(new Vector2(pos.x * .25f, widths[j] * .25f));
+                    if (x >= paintStart)
+                    {
+                        if (j == 2) left.Add(pos);
+                        if (j == 3) right.Add(pos);
+                    }
+                    if (x == start || j == 0) continue;
+                    int n = v.Count - 1;
+                    // The last metre of the west road is exposed wet gravel.
+                    (j == 3 && (!isWashout || x > start + 1) ? road : soil)
+                        .AddRange(new[] { n - 7, n - 6, n, n - 7, n, n - 1 });
+                }
+            }
             var mesh=RoadBackGroundCover.MeshAsset(name);mesh.SetVertices(v);mesh.SetUVs(0,uv);mesh.subMeshCount=2;
             mesh.SetTriangles(road,0);mesh.SetTriangles(soil,1);mesh.RecalculateNormals();mesh.RecalculateTangents();mesh.RecalculateBounds();EditorUtility.SetDirty(mesh);
             var obj=RoadBackNightRoad.Child(root,name).gameObject;

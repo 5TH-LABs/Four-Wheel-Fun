@@ -655,18 +655,31 @@ namespace FWF.RoadBack.Tests.PlayMode
                 Assert.IsNotNull(grass);
                 Assert.IsNotNull(audio);
 
+                var roadsideTree = GameObject.Find("VisualDressing/Woodland Art/Canopy")
+                    .GetComponentsInChildren<LODGroup>()
+                    .First(tree => Vector3.Distance(tree.transform.position, new Vector3(16f, 3f, 25f)) < 10f &&
+                        tree.GetLODs().Length >= 4);
+                var treeLevels = roadsideTree.GetLODs();
+                var nearbyTreeMesh = treeLevels[1].renderers.First(renderer => renderer != null && !renderer.forceRenderingOff);
+                var distantTreeMesh = treeLevels[treeLevels.Length - 1].renderers
+                    .Except(treeLevels.Take(treeLevels.Length - 1).SelectMany(level => level.renderers))
+                    .First(renderer => renderer != null && !renderer.forceRenderingOff);
+
                 // Low (WebGL) preset reduces grass range & density and disables directional + local shadows
                 options.ApplyPreset(RoadBackGraphicsSettings.Preset.Low);
                 Assert.AreEqual(RoadBackGraphicsSettings.Preset.Low, options.CurrentPreset);
                 Assert.Less(grass.MaxDrawDistance, 30f);
                 Assert.Less(grass.DensityRatio, 0.5f);
                 Assert.IsFalse(options.IsEnabled(RoadBackGraphicsSettings.Option.LocalShadows));
+                Assert.IsTrue(distantTreeMesh.forceRenderingOff);
+                Assert.IsFalse(nearbyTreeMesh.forceRenderingOff);
 
                 // Medium preset balances grass and restores local shadows
                 options.ApplyPreset(RoadBackGraphicsSettings.Preset.Medium);
                 Assert.AreEqual(RoadBackGraphicsSettings.Preset.Medium, options.CurrentPreset);
                 Assert.Greater(grass.MaxDrawDistance, 30f);
                 Assert.IsTrue(options.IsEnabled(RoadBackGraphicsSettings.Option.LocalShadows));
+                Assert.IsFalse(distantTreeMesh.forceRenderingOff);
 
                 // High (PC) preset restores full quality
                 options.ApplyPreset(RoadBackGraphicsSettings.Preset.High);
