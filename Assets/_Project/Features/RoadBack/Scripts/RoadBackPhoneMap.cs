@@ -17,6 +17,9 @@ namespace FWF.RoadBack
 
         static readonly Color32 Ground = new Color32(22, 32, 30, 255);
         static readonly Color32 PathColour = new Color32(92, 106, 102, 255);
+        static readonly Color SearchingColour = new Color(1f, 0.85f, 0.5f);
+        static readonly Color FoundColour = new Color(0.55f, 1f, 0.65f);
+        static readonly Color UnlitColour = new Color(0.16f, 0.2f, 0.2f);
 
         [SerializeField] Transform phone;
         [SerializeField] MeshRenderer screen, dot;
@@ -24,7 +27,10 @@ namespace FWF.RoadBack
         [SerializeField] Vector2 screenSize = new Vector2(0.085f, 0.15f);
 
         readonly Vector2[] uv = new Vector2[4];
-        Material panelMaterial, signalMaterial;
+        Material panelMaterial, signalMaterial, unlitMaterial;
+        readonly MeshRenderer[] bars = new MeshRenderer[4];
+        GameObject cross;
+        TextMesh label;
         readonly System.Collections.Generic.List<Mesh> signalMeshes = new System.Collections.Generic.List<Mesh>();
         Mesh screenMesh, dotMesh;
         Material screenMaterial;
@@ -37,6 +43,8 @@ namespace FWF.RoadBack
         public bool Raised { get; private set; }
         public bool Shown => phone && phone.gameObject.activeSelf;
         public Texture2D Map => map;
+        /// <summary>Lit bars out of 4. 0 until the radio gets through to someone.</summary>
+        public int SignalBars { get; private set; }
 
         public void Configure(Transform body, MeshRenderer mapScreen, MeshRenderer playerDot, Transform walkRoot,
             Vector2 size)
@@ -66,14 +74,18 @@ namespace FWF.RoadBack
             dotMesh = Disc(screenSize.x * 0.045f, 20);
             dot.GetComponent<MeshFilter>().sharedMesh = dotMesh;
 
-            BuildNoSignal();
+            BuildSignalStrip();
             phone.gameObject.SetActive(false);
         }
 
         void LateUpdate()
         {
             var state = RoadBackState.Instance;
-            bool allowed = Raised && state && !state.IsPaused && !state.IsInModalPanel && !state.IsTransitioning &&
+            // When the mainland answers, the phone comes up on its own while the reply plays.
+            bool mainland = state && state.Ending == RoadBackEnding.SignalReceived;
+            ShowSignal(BarsFor(state));
+            bool allowed = mainland ? !state.IsPaused :
+                           Raised && state && !state.IsPaused && !state.IsInModalPanel && !state.IsTransitioning &&
                            !state.EndingPlayed && !state.IsInStartFlow && !(kit && kit.Climbing) && !(player && player.IsOnWreckBonnet);
 
             lift = Mathf.MoveTowards(lift, allowed ? 1f : 0f, Time.unscaledDeltaTime / RaiseSeconds);
@@ -161,26 +173,56 @@ namespace FWF.RoadBack
                 }
         }
 
-        // A strip across the top: signal bars struck through, and the only words on the phone.
-        // No signal is why the player has to rely on the radio.
-        void BuildNoSignal()
+        // Weak after the distress call is answered, a little better once the mainland replies.
+        static int BarsFor(RoadBackState state)
+        {
+            if (!state) return 0;
+            bool mainland = state.Ending == RoadBackEnding.SignalReceived;
+            if (!mainland && !state.SosAcknowledged) return 0;
+            // The storm makes the top bar come and go on a slow, uneven beat.
+            bool extra = Mathf.PerlinNoise(Time.unscaledTime * 0.7f, 0.3f) > 0.55f;
+            return (mainland ? 2 : 1) + (extra ? 1 : 0);
+        }
+
+        void ShowSignal(int count)
+        {
+            if (count == SignalBars || !label) return;
+            if (SignalBars == 0 && count > 0)
+                RoadBackState.Instance.AddCaption("[Your phone buzzes: signal found. Press M to look.]", 4.5f);
+            SignalBars = count;
+
+            bool found = count > 0;
+            var colour = found ? FoundColour : SearchingColour;
+            signalMaterial.color = colour;
+            for (int i = 0; i < bars.Length; i++)
+                bars[i].sharedMaterial = !found || i < count ? signalMaterial : unlitMaterial;
+            cross.SetActive(!found);
+            label.text = found ? "SIGNAL FOUND" : "NO SIGNAL";
+            label.color = colour;
+            label.characterSize = screenSize.x * (found ? 0.0135f : 0.018f); // the longer words must still fit
+        }
+
+        // A strip across the top: signal bars and the only words on the phone.
+        // With no signal (bars struck through) the player has to rely on the radio.
+        void BuildSignalStrip()
         {
             float w = screenSize.x, top = screenSize.y * 0.5f;
             panelMaterial = new Material(dot.sharedMaterial) { color = new Color(0.03f, 0.04f, 0.05f) };
-            signalMaterial = new Material(dot.sharedMaterial) { color = new Color(1f, 0.85f, 0.5f) };
+            signalMaterial = new Material(dot.sharedMaterial) { color = SearchingColour };
+            unlitMaterial = new Material(dot.sharedMaterial) { color = UnlitColour };
 
             float stripY = top - w * 0.12f;
             Block("Signal strip", panelMaterial, new Vector2(0f, stripY), new Vector2(w, w * 0.24f), 0f, -0.0008f);
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < bars.Length; i++)
             {
                 float height = w * (0.035f + 0.028f * i);
                 var centre = new Vector2(-w * 0.38f + i * w * 0.045f, stripY - w * 0.065f + height * 0.5f);
-                Block("Signal bar", signalMaterial, centre, new Vector2(w * 0.028f, height), 0f, -0.0012f);
+                bars[i] = Block("Signal bar", signalMaterial, centre, new Vector2(w * 0.028f, height), 0f, -0.0012f);
             }
-            Block("Signal cross", signalMaterial, new Vector2(-w * 0.31f, stripY), new Vector2(w * 0.02f, w * 0.21f), -50f, -0.0016f);
+            cross = Block("Signal cross", signalMaterial, new Vector2(-w * 0.31f, stripY), new Vector2(w * 0.02f, w * 0.21f), -50f, -0.0016f).gameObject;
 
             var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            var label = new GameObject("NO SIGNAL").AddComponent<TextMesh>();
+            label = new GameObject("Signal label").AddComponent<TextMesh>();
             label.transform.SetParent(screen.transform, false);
             label.transform.localPosition = new Vector3(w * 0.12f, stripY, -0.0016f);
             label.font = font;
@@ -188,11 +230,11 @@ namespace FWF.RoadBack
             label.fontSize = 64;
             label.characterSize = w * 0.018f; // about 18 px or more at 1080p
             label.anchor = TextAnchor.MiddleCenter;
-            label.color = signalMaterial.color;
+            label.color = SearchingColour;
             label.GetComponent<MeshRenderer>().sharedMaterial = font.material;
         }
 
-        void Block(string name, Material material, Vector2 centre, Vector2 size, float roll, float depth)
+        MeshRenderer Block(string name, Material material, Vector2 centre, Vector2 size, float roll, float depth)
         {
             var block = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
             block.transform.SetParent(screen.transform, false);
@@ -205,6 +247,7 @@ namespace FWF.RoadBack
             renderer.sharedMaterial = material;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
+            return renderer;
         }
 
         static Mesh Quad(Vector2 half)
@@ -245,6 +288,7 @@ namespace FWF.RoadBack
             Destroy(dotMesh);
             Destroy(panelMaterial);
             Destroy(signalMaterial);
+            Destroy(unlitMaterial);
             foreach (var mesh in signalMeshes) Destroy(mesh);
         }
     }
