@@ -1,0 +1,1022 @@
+{
+  "alcantara_001__native_UV_glTF__binding_e3e00c609fa956db": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": "Image_38.png",
+    "normalTex": "Image_39.png"
+  },
+  "backfacinggeo__native_UV_glTF__binding_5b3e057e579dc2c4": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": null
+  },
+  "blkplastic_brushed_001__native_UV_glTF__binding_65582066c6948c2a": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": "Image_7.png"
+  },
+  "carpaint.002__native_UV_glTF__binding_8adbeeb184f3e63c": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": "Image_1.png"
+  },
+  "carpaint.003__native_UV_glTF__binding_6ed81ed2b2b72a66": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": "Image_46.png",
+    "normalTex": "Image_48.png"
+  },
+  "carpaint.005__native_UV_glTF__binding_48bb4f9c2de9e196": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": "Image_57.png",
+    "normalTex": "Image_58.png"
+  },
+  "carpaint.006__native_UV_glTF__binding_f51b7538267a577b": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": "Image_59.png",
+    "normalTex": "Image_60.png"
+  },
+  "carpaint.008__native_UV_glTF__binding_4ef76ed701d36608": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": "Image_91.png"
+  },
+  "carpaint__native_UV_glTF__binding_4d4f68349fabe29e": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": "Image_45.png"
+  },
+  "carpet_001__native_UV_glTF__binding_39a46ab65f5858f9": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": "Image_72.png",
+    "normalTex": "Image_73.png"
+  },
+  "chrome.002__native_UV_glTF__binding_09d2092c12bc856a": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": "Image_98.png"
+  },
+  "chrome_machined_satin__native_UV_glTF__binding_b9342c478449a61d": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": "Image_99.png",
+    "normalTex": "Image_101.png"
+  },
+  "chrome_machined_semigloss__native_UV_glTF__binding_e4c3868a2d377cc8": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": "Image_99.png",
+    "normalTex": "Image_101.png"
+  },
+  "fabric_ch1_custom__native_UV_glTF__binding_46fd9156fef21df1": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": "Image_84.png",
+    "normalTex": "Image_85.png"
+  },
+  "fabric_embossedch1_001.006__native_UV_glTF__binding_b8242aec74728d03": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": "Image_65.png",
+    "normalTex": null
+  },
+  "fabric_embossedch1_001.010__native_UV_glTF__binding_8126f9e2d58c3f1b": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": "Image_92.png",
+    "normalTex": null
+  },
+  "fabricheadliner_001__native_UV_glTF__binding_4ddc48ceed4d8132": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": "Image_82.png"
+  },
+  "glass.001__native_UV_glTF__binding_51960aa88b851751": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": null
+  },
+  "glass.003__native_UV_glTF__binding_1c5cd249c23eadbf": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": "Image_83.png",
+    "normalTex": "Image_10.png"
+  },
+  "glass.004__native_UV_glTF__binding_d1245942a2685483": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": "Image_81.png"
+  },
+  "glass.005__native_UV_glTF__binding_c2f84ac02de06b60": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": "Image_83.png",
+    "normalTex": "Image_10.png"
+  },
+  "glass.007__native_UV_glTF__binding_352694998e1b2695": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": "Image_14.png"
+  },
+  "glass.008__native_UV_glTF__binding_8bb8dcfd8fddcf0b": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": "Image_15.png"
+  },
+  "glass.012__native_UV_glTF__binding_e7c1de02101ed51c": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": "Image_14.png"
+  },
+  "glass.013__native_UV_glTF__binding_3b78ba47471ce7dd": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": "Image_10.png"
+  },
+  "glass.015__native_UV_glTF__binding_9c31251252cde15e": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": "Image_14.png"
+  },
+  "glass.016__native_UV_glTF__binding_5a44b965ecb88173": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": "Image_15.png"
+  },
+  "glass.018__native_UV_glTF__binding_e5ec3530a56f6721": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": "Image_79.png"
+  },
+  "glass.019__native_UV_glTF__binding_ce850ef025528aaa": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": "Image_80.png"
+  },
+  "glass.021__native_UV_glTF__binding_feb99c040adda70c": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": "Image_14.png"
+  },
+  "glass.027__native_UV_glTF__binding_17dfde34490b07fb": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": "Image_81.png"
+  },
+  "glass.028__native_UV_glTF__binding_c075cb786f95fe89": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": "Image_81.png"
+  },
+  "glass.029__native_UV_glTF__binding_6535fd48b266fbe8": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": "Image_81.png"
+  },
+  "glass.031__native_UV_glTF__binding_f70c6bb1abe0f847": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": "Image_81.png"
+  },
+  "glass.032__native_UV_glTF__binding_f741c6769f6a5df6": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": null
+  },
+  "glass__native_UV_glTF__binding_dd6ffe39c8e97a0a": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": null
+  },
+  "glass_window.001__native_UV_glTF__binding_873f50d0a78d8a1d": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": null
+  },
+  "glass_windshield.001__native_UV_glTF__binding_f0a5244c1c8417b6": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": null
+  },
+  "glass_windshield__native_UV_glTF__binding_77dd61e842be9d88": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": null
+  },
+  "gls_rearglass__native_UV_glTF__binding_1970eea7b504bcc9": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": null
+  },
+  "grillplastic_012__native_UV_glTF__binding_52e4d98268b432ba": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": "Image_89.png",
+    "normalTex": "Image_90.png"
+  },
+  "int_doortags__native_UV_glTF__binding_48f1731cd04a37a8": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": "Image_56.png",
+    "normalTex": null
+  },
+  "JEE_Wagoneer_91_shared_11__screwpainted_001.001__binding_0195f54bc5eea533": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": "Image_16.png",
+    "normalTex": "Image_18.png"
+  },
+  "JEE_Wagoneer_91_shared_12__plastic.002__binding_035a04e8150b6c1f": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": null
+  },
+  "JEE_Wagoneer_91_shared_14__leather_lgl__binding_684a90291eb9bae5": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": "Image_22.png"
+  },
+  "JEE_Wagoneer_91_shared_15__plastic_rgh_001.001__binding_5823b9a0683c6e23": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": "Image_24.png"
+  },
+  "JEE_Wagoneer_91_shared_16__gaugeneedle__binding_c1c73fac89723ccf": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": "Image_25.png",
+    "normalTex": null
+  },
+  "JEE_Wagoneer_91_shared_1__rubber_smooth.001__binding_a80bfd01c98c0602": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": null
+  },
+  "JEE_Wagoneer_91_shared_22__int_symbols_emissive__binding_3e8438f839df6952": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": "Image_32.png",
+    "normalTex": null
+  },
+  "JEE_Wagoneer_91_shared_23__fabric_embossedch1_001__binding_a983f2019b3d9acd": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": "Image_33.png",
+    "normalTex": "Image_34.png"
+  },
+  "JEE_Wagoneer_91_shared_30__screw_017__binding_b61c64150995974b": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": "Image_42.png",
+    "normalTex": "Image_43.png"
+  },
+  "JEE_Wagoneer_91_shared_35__paint_embossed_alpha.004__binding_c61d42ec99a62994": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": "Image_50.png"
+  },
+  "JEE_Wagoneer_91_shared_41__metal_embossed_alpha.004__binding_055adba3f1a5abe6": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": "Image_62.png"
+  },
+  "JEE_Wagoneer_91_shared_42__plastic_ridgescapsulesch1_001__binding_5087247067ed1cab": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": "Image_63.png"
+  },
+  "JEE_Wagoneer_91_shared_45__grandwagoneer_001__binding_ca031e868023daee": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": "Image_66.png",
+    "normalTex": "Image_68.png"
+  },
+  "JEE_Wagoneer_91_shared_47__emitter_ch1__binding_2eca111200cc6cc4": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": "Image_69.png",
+    "normalTex": "Image_70.png"
+  },
+  "JEE_Wagoneer_91_shared_48__emitter_ch1.002__binding_e901a8d2bc6f9634": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": "Image_71.png",
+    "normalTex": null
+  },
+  "JEE_Wagoneer_91_shared_50__glass.017__binding_4cb78d9cb4bdd3fa": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": null
+  },
+  "JEE_Wagoneer_91_shared_52__glass.010__binding_f092c1be09890c29": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": "Image_74.png",
+    "normalTex": "Image_76.png"
+  },
+  "JEE_Wagoneer_91_shared_71__paint.004__binding_fe9f308e6b2b64bb": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": null
+  },
+  "JEE_Wagoneer_91_shared_8__glass.014__binding_790313982437f44b": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": "Image_11.png",
+    "normalTex": "Image_13.png"
+  },
+  "leather_hgl__native_UV_glTF__binding_946205c1de8cd95a": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": "Image_31.png"
+  },
+  "metal_alloy_ch1__native_UV_glTF__binding_1294e0f107c5ef1e": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": "Image_53.png",
+    "normalTex": "Image_55.png"
+  },
+  "metal_brushed__native_UV_glTF__binding_3244cde847bdd568": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": "Image_88.png"
+  },
+  "metal_rgh_dirty__native_UV_glTF__binding_a4300f57c15314e7": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": "Image_106.png",
+    "normalTex": "Image_108.png"
+  },
+  "metal_satin_dark__native_UV_glTF__binding_d464a4a40df5a460": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": "Image_103.png",
+    "normalTex": null
+  },
+  "metalicpaint_silver__native_UV_glTF__binding_2b02fd370c019b4b": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": "Image_94.png"
+  },
+  "metalicplaint_flat_darkgrey__native_UV_glTF__binding_2e52b7911b684443": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": "Image_1.png"
+  },
+  "paint.002__native_UV_glTF__binding_53593b4ed975eddd": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": null
+  },
+  "paint.005__native_UV_glTF__binding_3e280e4013d5e6ea": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": null
+  },
+  "paint__native_UV_glTF__binding_ecf679a11a0201b3": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": null
+  },
+  "paint_matteblack__native_UV_glTF__binding_3ddda2359ee7c332": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": "Image_94.png"
+  },
+  "plastic_rgh_001.002__native_UV_glTF__binding_138529a2b1a70b35": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": "Image_24.png"
+  },
+  "plastic_ridges_001__native_UV_glTF__binding_f777af342f36b67e": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": "Image_28.png"
+  },
+  "plastic_sgl__native_UV_glTF__binding_1b01262f1ff0c76e": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": null
+  },
+  "rotor_edge_001__native_UV_glTF__binding_4f57a98ea25d1707": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": "Image_105.png"
+  },
+  "seat_belt_001__native_UV_glTF__binding_fbe08240f2fe7f9b": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": "Image_86.png"
+  },
+  "steel__native_UV_glTF__binding_d8e716552edd746c": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": null
+  },
+  "stitch_003.001__native_UV_glTF__binding_453d11ed30eeb194": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": "Image_40.png",
+    "normalTex": "Image_21.png"
+  },
+  "stitch_003__native_UV_glTF__binding_d2c41fc240ee6e1c": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": "Image_20.png",
+    "normalTex": "Image_21.png"
+  },
+  "surgicaltubing_001__native_UV_glTF__binding_101b5b310c3d32f9": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": null,
+    "normalTex": "Image_52.png"
+  },
+  "undercarriage__native_UV_glTF__binding_07b1481c42dd4b98": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": "Image_5.png",
+    "normalTex": "Image_6.png"
+  },
+  "wood.002__native_UV_glTF__binding_20b36aa900d672a6": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": "Image_4.png",
+    "normalTex": null
+  },
+  "wood_001__native_UV_glTF__binding_cd0ecd87fa444d98": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": "Image_35.png",
+    "normalTex": "Image_36.png"
+  },
+  "wood__native_UV_glTF__binding_7ba66327792718b7": {
+    "baseColor": [
+      0.800000011920929,
+      0.800000011920929,
+      0.800000011920929,
+      1.0
+    ],
+    "metallic": 0.0,
+    "roughness": 0.5,
+    "baseTex": "Image_8.png",
+    "normalTex": null
+  }
+}
