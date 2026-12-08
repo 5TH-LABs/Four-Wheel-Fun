@@ -463,6 +463,9 @@ namespace FWF.RoadBack.EditorTools
             // 7. M2 — Pack 31: Spooky Horror Practical Light Fixtures + RoadBackHorrorLightFX
             PlacePack31HorrorLights(root, allTransforms, log);
 
+            // 8. Runoff Crossing Kitbash: Replace piled CollapsedBankBoulder_1..11 with storm-washed barriers, bent guardrail & debris
+            ReplaceRunoffBouldersWithKitbash(root, allTransforms, log);
+
             Physics.SyncTransforms();
             EditorSceneManager.MarkSceneDirty(scene);
             if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Failed to save RoadBack_Graybox.unity");
@@ -922,6 +925,57 @@ namespace FWF.RoadBack.EditorTools
             }
 
             log.Add($"M2: Placed {placed} Pack 31 spooky horror light fixtures wired with RoadBackHorrorLightFX");
+        }
+
+        private static void ReplaceRunoffBouldersWithKitbash(Transform root, Transform[] all, List<string> log)
+        {
+            // Hide legacy piled PolyHaven boulders across the flooded runoff bank (keep Collapsed bank blocker collider & NavMesh carve!)
+            int hiddenBoulders = 0;
+            foreach (var t in all)
+            {
+                if (t == null) continue;
+                if (t.name.StartsWith("CollapsedBankBoulder_", StringComparison.OrdinalIgnoreCase))
+                {
+                    foreach (var r in t.GetComponentsInChildren<Renderer>(true)) r.enabled = false;
+                    hiddenBoulders++;
+                }
+            }
+
+            var grp = new GameObject("Runoff_StormWashout_Kitbash").transform;
+            grp.SetParent(root, false);
+
+            // Slumped, cracked Jersey barriers wedged across the flooded runoff ditch (all capped below Y = 4.18m to preserve CampExit -> Butcher sightline!)
+            SpawnSubMesh("27_Jersey_Barriers_And_Roadblocks", "Barrier_Jersey_YellowBlack_44_Cracked", grp, "Runoff_Jersey_44_Cracked",
+                new Vector3(62.10f, 2.55f, 64.95f), new Vector3(6f, 84f, -8f), false, true);
+            SpawnSubMesh("27_Jersey_Barriers_And_Roadblocks", "Barrier_Jersey_YellowBlack_42", grp, "Runoff_Jersey_42",
+                new Vector3(62.45f, 2.55f, 66.55f), new Vector3(-5f, 96f, 10f), false, true);
+            SpawnSubMesh("27_Jersey_Barriers_And_Roadblocks", "Barrier_Jersey_YellowBlack_43", grp, "Runoff_Jersey_43",
+                new Vector3(62.05f, 2.60f, 67.85f), new Vector3(4f, 76f, -6f), false, true);
+
+            // Snapped/bent galvanized W-beam guardrail jammed diagonally across the slumped barriers (posts anchored into the mud)
+            SpawnSubMesh("26_Highway_Guardrail_Kit", "Guardrail_Crashed_Bent_4m", grp, "Runoff_Guardrail_Bent",
+                new Vector3(61.75f, 2.70f, 66.15f), new Vector3(8f, 88f, -10f), false, false);
+
+            // Storm-wedged timber cable drum, pallet + cinderblocks, and fallen traffic cones framing the washout
+            SpawnSubMesh("30_Yard_And_Interior_Clutter_Kit", "Clutter_Timber_Cable_Drum", grp, "Runoff_CableDrum",
+                new Vector3(61.55f, 2.60f, 64.05f), new Vector3(14f, 38f, -16f), false, true);
+            SpawnSubMesh("30_Yard_And_Interior_Clutter_Kit", "Clutter_Pallet_Cinderblocks", grp, "Runoff_Pallet_Blocks",
+                new Vector3(63.25f, 2.58f, 65.80f), new Vector3(-6f, 112f, 8f), false, true);
+            SpawnSubMesh("27_Jersey_Barriers_And_Roadblocks", "Prop_TrafficCone_Fallen", grp, "Runoff_Cone_Fallen",
+                new Vector3(60.65f, 2.85f, 65.55f), new Vector3(0f, 42f, 0f), false, true);
+            SpawnSubMesh("27_Jersey_Barriers_And_Roadblocks", "Prop_TrafficCone_Tilted", grp, "Runoff_Cone_Tilted",
+                new Vector3(60.55f, 2.85f, 67.85f), new Vector3(0f, -25f, 0f), false, true);
+
+            // Subtle warm amber storm-marker bulkhead mounted on the culvert west headwall so players spot the DryDrainageTube crawl route
+            var culvertLamp = SpawnSubMesh("31_Spooky_Horror_Lighting_Kit", "HorrorLight_Dimming_Bulkhead", grp, "Runoff_Culvert_Bulkhead",
+                new Vector3(59.15f, 3.65f, 68.32f), new Vector3(0f, 90f, 0f), false, false);
+            if (culvertLamp != null)
+            {
+                AddPracticalLight(culvertLamp.transform, "Runoff_Culvert_Light", new Vector3(0f, 0f, -0.18f),
+                    new Color(1.0f, 0.68f, 0.24f), 2.4f, 6.8f, HorrorLightMode.DimmingBulkhead, 1.0f);
+            }
+
+            log.Add($"Runoff Kitbash: Hid {hiddenBoulders} legacy boulders and placed storm-washed barriers, bent guardrail, debris & culvert marker lamp");
         }
 
         private static GameObject LoadFbx(string packName) =>
