@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -64,10 +65,95 @@ namespace FWF.RoadBack.EditorTools
             if (bulb != null && Vector3.Dot(bulb.transform.position - b.center, axis) < 0f) axis = -axis;
             hood.position = new Vector3(b.center.x, b.max.y - 0.55f, b.center.z) + axis * 1.2f;
 
+            SeatExistingWreck();
             int notes = RenameInNotes();
             EditorSceneManager.MarkSceneDirty(car.gameObject.scene);
             Debug.Log($"[WreckJeep] {notes} note(s) now say Jeep.");
             Debug.Log($"[WreckJeep] Jeep wreck at {jeep.transform.position}, bounds {b.size}.");
+        }
+
+        internal static void SeatExistingWreck()
+        {
+            var car = GameObject.Find("Vintage coupe")?.transform;
+            var jeep = car != null ? car.Find(JeepName) : null;
+            var terrain = Terrain.activeTerrain;
+            if (jeep == null || terrain == null)
+                throw new InvalidOperationException("The wreck Jeep and terrain must be present.");
+
+            var tires = jeep.GetComponentsInChildren<MeshFilter>()
+                .Where(filter => filter.transform.parent.name.StartsWith("tyre_", StringComparison.OrdinalIgnoreCase) &&
+                    filter.transform.parent.name.Contains("tiretread_h_pgupdated") && filter.sharedMesh != null)
+                .ToArray();
+            if (tires.Length != 4)
+                throw new InvalidOperationException($"Expected four Jeep tire treads, found {tires.Length}.");
+
+            Undo.RecordObject(jeep, "Seat wreck Jeep on road");
+            Vector3 previousPosition = jeep.position;
+            Quaternion previousRotation = jeep.rotation;
+            float yaw = (car.rotation * Quaternion.Euler(0f, ModelYaw, 0f)).eulerAngles.y;
+            jeep.rotation = Quaternion.Euler(0f, yaw, 0f);
+            Vector3 forward = jeep.forward;
+            Vector3 right = jeep.right;
+            var centers = tires.Select(tire => tire.transform.TransformPoint(tire.sharedMesh.bounds.center)).ToArray();
+            Vector3 center = centers.Aggregate(Vector3.zero, (sum, point) => sum + point) / centers.Length;
+            float meanHeight = RoadHeight(terrain, center);
+            float forwardRun = 0f, rightRun = 0f;
+            float forwardRise = 0f, rightRise = 0f;
+            foreach (Vector3 p in centers)
+            {
+                float along = Vector3.Dot(p - center, forward);
+                float across = Vector3.Dot(p - center, right);
+                float rise = RoadHeight(terrain, p) - meanHeight;
+                forwardRun += along * along;
+                rightRun += across * across;
+                forwardRise += along * rise;
+                rightRise += across * rise;
+            }
+
+            Vector3 normal = Vector3.up - forward * Mathf.Clamp(forwardRise / forwardRun, -.14f, .14f)
+                - right * Mathf.Clamp(rightRise / rightRun, -.14f, .14f);
+            jeep.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(forward, normal), normal);
+
+            // Renderer bounds can extend below the actual tread after a rotation.
+            float gap = float.PositiveInfinity;
+            foreach (var tire in tires)
+            {
+                Vector3 lowest = tire.sharedMesh.vertices.Select(tire.transform.TransformPoint)
+                    .Aggregate((a, b) => a.y <= b.y ? a : b);
+                gap = Mathf.Min(gap, lowest.y - RoadHeight(terrain, lowest));
+            }
+            jeep.position -= Vector3.up * (gap + .015f);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(jeep);
+
+            // The impact script drives the wreck and its hull separately. Move the hull and light fixtures
+            // with the new resting pose so the interaction targets and beams line up with the visible Jeep.
+            Quaternion rotationChange = jeep.rotation * Quaternion.Inverse(previousRotation);
+            foreach (var name in new[] { "WreckCollider", "HazardBulb", "HazardLight", "Surviving crash headlamp" })
+            {
+                var linked = GameObject.Find(name)?.transform;
+                if (linked == null) continue;
+                Undo.RecordObject(linked, "Align wreck attachments");
+                linked.SetPositionAndRotation(jeep.position + rotationChange * (linked.position - previousPosition),
+                    rotationChange * linked.rotation);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(linked);
+            }
+            Physics.SyncTransforms();
+        }
+
+        internal static float RoadHeight(Terrain terrain, Vector3 position)
+        {
+            float height = terrain.GetPosition().y + terrain.SampleHeight(position);
+            foreach (var hit in Physics.RaycastAll(position + Vector3.up * 5f, Vector3.down, 10f,
+                         Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                if (hit.collider is TerrainCollider)
+                    height = Mathf.Max(height, hit.point.y);
+                else if (hit.collider.name.StartsWith("HairpinRoad_Seg_", StringComparison.Ordinal))
+                    height = Mathf.Max(height, hit.point.y + (RoadY - 2f));
+                else if (hit.collider.name == "HairpinRoad")
+                    height = Mathf.Max(height, hit.point.y);
+            }
+            return height;
         }
 
         // Note texts that still describe the old car.

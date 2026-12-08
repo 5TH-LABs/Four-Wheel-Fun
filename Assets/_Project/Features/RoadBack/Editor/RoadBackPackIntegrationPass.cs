@@ -592,13 +592,13 @@ namespace FWF.RoadBack.EditorTools
             var grp = new GameObject("Pack26_Highway_Guardrails").transform;
             grp.SetParent(root, false);
 
-            // Hide legacy blocky wooden delineator cubes under Scenic highway
+            // Hide retired roadside markers, including the caps that were separate objects.
             int hidDelineators = 0;
             foreach (var t in all)
             {
                 if (t == null) continue;
                 if (t.name.IndexOf("Highway delineator", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    t.name == "CrookedReflector_RoadOut")
+                    t.name == "Reflective cap" || t.name == "CrookedReflector_RoadOut")
                 {
                     foreach (var r in t.GetComponentsInChildren<Renderer>(true)) r.enabled = false;
                     foreach (var c in t.GetComponentsInChildren<Collider>(true)) c.enabled = false;
