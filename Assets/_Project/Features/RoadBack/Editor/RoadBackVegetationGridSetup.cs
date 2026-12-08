@@ -16,7 +16,6 @@ namespace FWF.RoadBack.EditorTools
         internal static readonly string[] RootPaths =
         {
             "VisualDressing/Woodland Art/Canopy",
-            "Scenic highway",
         };
 
         [MenuItem("Tools/FWF/RoadBack/Install Vegetation Grid")]

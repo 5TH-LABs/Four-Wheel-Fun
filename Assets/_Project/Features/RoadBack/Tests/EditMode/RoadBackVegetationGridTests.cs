@@ -79,7 +79,7 @@ namespace FWF.RoadBack.Tests.EditMode
             EditorSceneManager.OpenScene(RoadBackGrayboxBuilder.ScenePath);
             var grid = Object.FindAnyObjectByType<RoadBackVegetationGrid>(FindObjectsInactive.Include);
             Assert.IsNotNull(grid, "Run Tools > FWF > RoadBack > Install Vegetation Grid.");
-            Assert.AreEqual(2, grid.Roots.Count(root => root != null));
+            Assert.AreEqual(1, grid.Roots.Count(root => root != null));
             Assert.AreEqual(20f, grid.FovMargin, 0.001f);
             Assert.IsTrue(grid.Roots.All(root => root.GetComponentInChildren<LODGroup>(true) != null),
                 "Every grid root should hold trees.");

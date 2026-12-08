@@ -259850,7 +259850,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: FWF.RoadBack::FWF.RoadBack.RoadBackVegetationGrid
   roots:
   - {fileID: 1292960479}
-  - {fileID: 153170706}
   cellSize: 24
   fovMargin: 20
   refreshInterval: 0.1
