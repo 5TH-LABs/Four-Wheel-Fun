@@ -13,6 +13,8 @@ namespace FWF.RoadBack.Tests.PlayMode
         public void Restore()
         {
             RoadBackHUD.SkipFrontEnd = false;
+            RoadBackState.LoopCount = 0;
+            RoadBackState.RescueLoopCompleted = false;
             Time.timeScale = 1f;
         }
 
@@ -49,6 +51,40 @@ namespace FWF.RoadBack.Tests.PlayMode
             map.Toggle();
             yield return new WaitForSecondsRealtime(0.4f);
             Assert.IsFalse(map.Shown);
+        }
+
+        [UnityTest]
+        public IEnumerator Phone_FindsAWeakSignalAfterTheSosAndMoreFromTheMainland()
+        {
+            RoadBackHUD.SkipFrontEnd = true;
+            RoadBackState.LoopCount = 1;
+            RoadBackState.RescueLoopCompleted = true; // the mainland reply only exists in the last-signal loop
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(
+                "Assets/_Project/Scenes/RoadBack_Graybox.unity", new LoadSceneParameters(LoadSceneMode.Single));
+            for (int i = 0; i < 6; i++) yield return null;
+
+            var map = Object.FindAnyObjectByType<RoadBackPhoneMap>();
+            var state = RoadBackState.Instance;
+            map.Toggle();
+            yield return new WaitForSecondsRealtime(0.4f);
+            var words = map.GetComponentInChildren<TextMesh>();
+            Assert.AreEqual(0, map.SignalBars);
+            Assert.AreEqual("NO SIGNAL", words.text);
+
+            Assert.IsTrue(state.StartGenerator());
+            Assert.IsTrue(state.LatchRadioRoom());
+            Assert.IsTrue(state.AcknowledgeSos());
+            yield return null;
+            Assert.That(map.SignalBars, Is.InRange(1, 2), "Low signal once the SOS is answered.");
+            Assert.AreEqual("SIGNAL FOUND", words.text);
+
+            map.Toggle(); // put it away: the mainland reply brings it up by itself
+            yield return new WaitForSecondsRealtime(0.4f);
+            Assert.IsFalse(map.Shown);
+            Assert.IsTrue(state.TransmitToMainland());
+            yield return new WaitForSecondsRealtime(0.4f);
+            Assert.IsTrue(map.Shown);
+            Assert.That(map.SignalBars, Is.InRange(2, 3), "Low to mid signal when the mainland answers.");
         }
 
         [UnityTest]
