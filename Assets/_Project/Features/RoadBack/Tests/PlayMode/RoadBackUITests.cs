@@ -49,27 +49,63 @@ namespace FWF.RoadBack.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator FrontEnd_SafetyThenTitleThenPlay()
+        public IEnumerator FrontEnd_WarningStudioHomeMenuThenPlay()
         {
             PlayerPrefs.DeleteKey(RoadBackState.SafetyNoticeAcceptedKey);
             yield return Load(false);
             var hud = Object.FindAnyObjectByType<RoadBackHUD>();
             Assert.IsTrue(Visible(hud, "safety"));
+            var poster = hud.Root.Q(className: "warning-art");
+            Assert.Greater(poster.worldBound.height, 0f);
+            Assert.AreEqual("startup_warning", poster.resolvedStyle.backgroundImage.texture?.name);
+            Assert.AreNotSame(hud.Root.Q("warning-skip"), hud.Root.focusController.focusedElement,
+                "Enter must not skip the warning unless the player focuses Skip.");
             Assert.IsTrue(RoadBackState.Instance.IsInStartFlow, "Game must wait behind the menus.");
             Assert.IsTrue(hud.TryCloseOpenPanel(), "Esc must not open pause over the menus.");
 
-            Press(hud, "safety-ok");
+            Press(hud, "warning-skip");
             yield return null;
+            Assert.IsFalse(Visible(hud, "safety"));
+            Assert.That(hud.GetComponent<UnityEngine.Video.VideoPlayer>().url, Does.EndWith("/Startup/studio.mp4"));
+
+            yield return Load(false);
+            hud = Object.FindAnyObjectByType<RoadBackHUD>();
+            Assert.IsTrue(Visible(hud, "safety"));
+            yield return new WaitForSecondsRealtime(4f);
+            Assert.IsTrue(Visible(hud, "safety"), "The warning must remain visible while its timer runs.");
+            float warningDeadline = Time.realtimeSinceStartup + 3f;
+            while (Visible(hud, "safety") && Time.realtimeSinceStartup < warningDeadline)
+                yield return null;
+            Assert.IsFalse(Visible(hud, "safety"), "The warning must advance without input.");
+            yield return null;
+            Assert.IsTrue(Visible(hud, "startup-video"));
+            Assert.IsFalse(Visible(hud, "title"));
+            var video = hud.GetComponent<UnityEngine.Video.VideoPlayer>();
+            Assert.That(video.url, Does.EndWith("/Startup/studio.mp4"));
+            Assert.IsFalse(video.isLooping);
+            float deadline = Time.realtimeSinceStartup + 32f;
+            while (!Visible(hud, "home-enter") && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.IsTrue(Visible(hud, "home-enter"));
+            Assert.That(video.url, Does.EndWith("/Startup/home.mp4"));
+            Assert.IsTrue(video.isLooping);
+            while ((!Visible(hud, "startup-picture") || video.frame < 2) && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Assert.IsTrue(Visible(hud, "startup-picture"), "Home video should display decoded frames.");
+            Assert.GreaterOrEqual(video.frame, 2);
+            var enter = hud.Root.Q("home-enter");
+            Assert.Greater(enter.worldBound.center.x, hud.Root.worldBound.center.x);
+            Assert.That(enter.worldBound.center.y, Is.EqualTo(hud.Root.worldBound.center.y).Within(4f));
+            Assert.AreEqual(Color.white, enter.resolvedStyle.color);
+            Assert.AreSame(hud.Root.Q("home-enter"), hud.Root.focusController.focusedElement);
+            Press(hud, "home-enter");
+            yield return null;
+            Assert.IsFalse(Visible(hud, "startup-video"));
             Assert.IsTrue(Visible(hud, "title"));
 
             Press(hud, "play");
             yield return null;
             Assert.IsTrue(Visible(hud, "comic"), "First play shows the comic intro.");
-            for (int i = 0; i < 4; i++)
-            {
-                Press(hud, "comic-next");
-                yield return null;
-            }
+            Press(hud, "comic-skip");
             yield return null;
             Assert.IsFalse(Visible(hud, "title"));
             Assert.IsFalse(RoadBackState.Instance.IsInStartFlow);

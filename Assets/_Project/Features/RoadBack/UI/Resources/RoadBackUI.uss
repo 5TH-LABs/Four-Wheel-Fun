@@ -144,16 +144,23 @@ Label { white-space: normal; color: var(--ink); margin: 0; padding: 0; }
 }
 .voice-speaker { color: var(--cyan); }
 
-/* Comic: printed panels in a steel frame */
+/* Full-screen illustrated opening */
 .comic-image {
-    width: 1200px; height: 675px; justify-content: flex-end; margin-bottom: 24px;
-    background-color: rgb(28, 30, 30); border-width: 10px; border-color: rgb(20, 20, 18);
+    position: absolute; left: 0; right: 0; top: 0; bottom: 0;
+    background-size: cover; background-position: center; background-color: rgb(28, 30, 30);
+    justify-content: flex-end;
 }
 .comic-text {
-    background-image: url("Textures/ui_paper.png"); color: var(--black-ink); font-size: 30px;
-    padding: 16px 24px; margin: 24px; -unity-font-style: bold; align-self: flex-start; max-width: 900px;
+    align-self: stretch; margin: 0; padding: 120px 9% 98px;
+    background-image: url("Textures/comic_subtitle_fade.png"); background-size: 100% 100%;
+    color: rgb(247, 243, 231); font-size: 32px; -unity-font-style: normal;
+    -unity-text-align: middle-center; white-space: normal;
+    text-shadow: 0 2px 3px rgba(0, 0, 0, 0.95);
 }
-.comic-number { margin: 0 24px 0 0; }
+.comic-controls {
+    position: absolute; right: 3%; bottom: 24px; flex-direction: row; align-items: center;
+}
+.comic-controls .button { margin: 0 0 0 10px; }
 
 /* Notes: paper clipped to a steel plate */
 .paper {
@@ -242,3 +249,22 @@ Label { white-space: normal; color: var(--ink); margin: 0; padding: 0; }
 #settings .small { margin: 0 8px 0 0; padding: 0 14px; height: 40px; }
 #settings .hint { margin: 8px 0 12px 0; -unity-text-align: middle-center; }
 #settings-back { align-self: center; width: 320px; margin-right: 0; }
+
+/* Cold launch sequence */
+.startup-screen { background-color: black; }
+.warning-art {
+    flex-grow: 1; align-self: stretch;
+    background-image: url("Textures/startup_warning.jpg");
+    -unity-background-scale-mode: scale-to-fit;
+}
+.startup-poster {
+    background-image: url("Textures/startup_home.jpg");
+    -unity-background-scale-mode: scale-and-crop;
+}
+.startup-picture { -unity-background-scale-mode: scale-and-crop; }
+.startup-text, .startup-text:hover, .startup-text:focus, .startup-text:active {
+    position: absolute; color: white; background-color: transparent; background-image: none;
+    border-width: 0; padding: 10px 16px; margin: 0;
+}
+.warning-skip { right: 3%; bottom: 3%; font-size: 22px; }
+.home-enter { right: 8%; top: 50%; translate: 0 -50%; font-size: 31px; }

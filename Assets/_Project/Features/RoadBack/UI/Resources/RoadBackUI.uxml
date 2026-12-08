@@ -133,15 +133,14 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <!-- Safety notice (first launch) -->
-        <ui:VisualElement name="safety" class="screen solid">
-            <ui:VisualElement class="panel wide">
-                <ui:Label text="BEFORE YOU PLAY" class="heading" />
-                <ui:Label text="The Road Back has dark storm scenes, sudden sounds, first-person camera motion and a moment where the view shakes and goes dark. Emergency lamps flicker slowly (under 3 flashes a second, never full-screen)." class="body" />
-                <ui:Label text="Reduce effects turns off lamp flicker, pulsing, head-bob and screen shake. You can change it any time in Settings. Captions are on by default." class="body" />
-                <ui:Toggle name="safety-effects" label="Reduce effects" class="toggle" />
-                <ui:Button name="safety-ok" text="Continue" class="button primary" />
-            </ui:VisualElement>
+        <ui:VisualElement name="safety" class="screen startup-screen">
+            <ui:VisualElement class="warning-art" picking-mode="Ignore" />
+            <ui:Button name="warning-skip" text="Skip" class="startup-text warning-skip" />
+        </ui:VisualElement>
+        <ui:VisualElement name="startup-video" class="screen startup-screen">
+            <ui:VisualElement name="startup-poster" class="layer startup-poster" picking-mode="Ignore" />
+            <ui:VisualElement name="startup-picture" class="layer startup-picture" picking-mode="Ignore" />
+            <ui:Button name="home-enter" text="Press Enter to start" class="startup-text home-enter" />
         </ui:VisualElement>
 
         <!-- Title -->
@@ -158,12 +157,11 @@
         </ui:VisualElement>
 
         <!-- Comic intro -->
-        <ui:VisualElement name="comic" class="screen solid">
+        <ui:VisualElement name="comic" class="screen">
             <ui:VisualElement name="comic-image" class="comic-image">
                 <ui:Label name="comic-text" class="comic-text" />
             </ui:VisualElement>
-            <ui:VisualElement class="row">
-                <ui:Label name="comic-number" class="hint comic-number" />
+            <ui:VisualElement class="comic-controls">
                 <ui:Button name="comic-next" text="Next" class="button primary" />
                 <ui:Button name="comic-skip" text="Skip" class="button" />
             </ui:VisualElement>
