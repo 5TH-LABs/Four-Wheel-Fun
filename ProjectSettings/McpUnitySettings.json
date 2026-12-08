@@ -2,9 +2,9 @@
     "Port": 8090,
     "RequestTimeoutSeconds": 10,
     "AutoStartServer": true,
-    "AllowBatchModeServer": false,
-    "EnableInfoLogs": false,
+    "AllowBatchModeServer": true,
+    "EnableInfoLogs": true,
     "NpmExecutablePath": "",
-    "AllowRemoteConnections": false,
-    "AllowPackageInstallation": false
+    "AllowRemoteConnections": true,
+    "AllowPackageInstallation": true
 }

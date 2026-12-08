@@ -77,6 +77,17 @@ namespace FWF.RoadBack
         private RoadBackHUD hud;
         private bool hudSearched;
         private RoadBackFieldKit fieldKit;
+        private WreckInteraction wreckSeat;
+        private Vector3 seatEntryEye;
+        private float seatBlend;
+        private float seatFacingYaw;
+        private float standingYaw;
+        private float standingPitch;
+
+        private const float BonnetYawLimit = 100f;   // left/right from the seat facing; never behind the player
+        private const float BonnetPitchUpLimit = 65f;    // look up at the sky
+        private const float BonnetPitchDownLimit = 25f;
+        private const float BonnetKeyLookSpeed = 90f;
 
         public bool IsCrouched => isCrouched;
         public bool IsInTube => inTubeZone;
@@ -86,6 +97,7 @@ namespace FWF.RoadBack
         public bool ShowStaminaBar => isSprinting || stamina < maxStaminaSeconds - 0.02f;
         public bool ShowLowClearanceHint => lowClearanceBannerTimer > 0f;
         public RoadBackInteractable CurrentInteractTarget => currentTarget;
+        public bool IsOnWreckBonnet => wreckSeat != null;
         public Camera PlayerCamera => playerCamera;
         public Vector3 UpperBodyPosition => transform.position + Vector3.up * (isCrouched ? 0.72f : 1.32f);
         public bool IsHoldingObserve { get; private set; }
@@ -156,6 +168,15 @@ namespace FWF.RoadBack
                 playerCamera.fieldOfView = state.FieldOfView;
             }
 
+            if (IsOnWreckBonnet)
+            {
+                if (state == null || state.IsInStartFlow || state.IsTransitioning || state.EndingPlayed)
+                    LeaveWreckBonnet();
+                else if (!state.IsPaused)
+                    UpdateWreckBonnet(state);
+                return;
+            }
+
             if (state != null && state.IsInStartFlow)
             {
                 IsHoldingObserve = false;
@@ -180,6 +201,7 @@ namespace FWF.RoadBack
             HandleCrouchAndClearance();
             HandleMovementAndAudio(state);
             HandleInteraction();
+            if (IsOnWreckBonnet) return;
             HandleLookoutObservation();
             UpdateCameraHeightAndShake(state);
         }
@@ -450,6 +472,84 @@ namespace FWF.RoadBack
             }
         }
 
+        internal bool TrySitOnWreck(WreckInteraction seat)
+        {
+            var state = RoadBackState.Instance;
+            if (seat == null || IsOnWreckBonnet || cameraRoot == null || state == null || state.IsInStartFlow || state.IsPaused ||
+                state.IsInModalPanel || state.IsTransitioning || state.EndingPlayed || state.ChaseActive ||
+                (fieldKit && (fieldKit.Climbing || fieldKit.IsSpeaking))) return false;
+
+            // Keep the controller on the approach spot so standing always returns to clear ground.
+            wreckSeat = seat;
+            seatEntryEye = cameraRoot.position;
+            seatBlend = state.ReduceCameraMotion ? 1f : 0f;
+            standingYaw = yaw;
+            standingPitch = pitch;
+            seatFacingYaw = Mathf.Atan2(seat.Facing.x, seat.Facing.z) * Mathf.Rad2Deg;
+            yaw = seatFacingYaw;
+            pitch = 4f;
+            transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            cameraRoot.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+            cameraRoot.position = Vector3.Lerp(seatEntryEye, seat.EyePosition, seatBlend);
+            currentTarget = null;
+            isSprinting = false;
+            verticalVelocity = 0f;
+            IsHoldingObserve = false;
+            if (fieldKit) fieldKit.SetHandsStowed(true);
+            seat.StartRadio();
+            state.SetModalPanelOpen(true);
+            return true;
+        }
+
+        private void UpdateWreckBonnet(RoadBackState state)
+        {
+            var keyboard = Keyboard.current;
+            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+            {
+                LeaveWreckBonnet();
+                return;
+            }
+
+            // Hold left or right mouse and drag (cursor stays free so Exit is clickable), or use the arrow keys.
+            Vector2 look = Vector2.zero;
+            var mouse = Mouse.current;
+            if (mouse != null && (mouse.rightButton.isPressed || mouse.leftButton.isPressed))
+                look += mouse.delta.ReadValue() * state.MouseSensitivity;
+            if (keyboard != null)
+            {
+                float kx = (keyboard.rightArrowKey.isPressed ? 1f : 0f) - (keyboard.leftArrowKey.isPressed ? 1f : 0f);
+                float ky = (keyboard.upArrowKey.isPressed ? 1f : 0f) - (keyboard.downArrowKey.isPressed ? 1f : 0f);
+                look += new Vector2(kx, ky) * BonnetKeyLookSpeed * Time.unscaledDeltaTime;
+            }
+            if (look != Vector2.zero)
+            {
+                yaw = seatFacingYaw + Mathf.Clamp(Mathf.DeltaAngle(seatFacingYaw, yaw) + look.x, -BonnetYawLimit, BonnetYawLimit);
+                pitch = Mathf.Clamp(pitch - look.y, -BonnetPitchUpLimit, BonnetPitchDownLimit);
+                transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+                cameraRoot.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+            }
+
+            seatBlend = Mathf.MoveTowards(seatBlend, 1f, Time.deltaTime * 3.5f);
+            cameraRoot.position = Vector3.Lerp(seatEntryEye, wreckSeat.EyePosition, Mathf.SmoothStep(0f, 1f, seatBlend));
+        }
+
+        internal void LeaveWreckBonnet()
+        {
+            if (!IsOnWreckBonnet) return;
+            wreckSeat = null;
+            if (fieldKit) fieldKit.SetHandsStowed(false);
+            yaw = standingYaw;
+            pitch = standingPitch;
+            transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            currentEyeY = isCrouched ? crouchedEyeHeight : standingEyeHeight;
+            if (cameraRoot != null)
+            {
+                cameraRoot.localPosition = Vector3.up * currentEyeY;
+                cameraRoot.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+            }
+            RoadBackState.Instance?.SetModalPanelOpen(false);
+        }
+
         private void UpdateCameraHeightAndShake(RoadBackState state)
         {
             if (cameraRoot == null) return;
@@ -486,6 +586,7 @@ namespace FWF.RoadBack
 
         public void TeleportTo(Vector3 worldFeetPosition, float targetYaw, bool forceStand = true)
         {
+            LeaveWreckBonnet();
             controller.enabled = false;
             transform.position = worldFeetPosition;
             yaw = targetYaw;

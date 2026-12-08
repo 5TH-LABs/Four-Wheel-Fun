@@ -32,6 +32,7 @@ namespace FWF.RoadBack
 
         private VisualElement root;
         private VisualElement hud, note, radio, journal, pause, safety, title, controls, settings, credits, fade, ending;
+        private Button bonnetExit;
         private VisualElement crosshair, stamina, staminaFill, sketch, sketchBar, sketchFill, captions, needle;
         private Label objective, fuseBadge, cableBadge, rainBadge, toast, prompt, posture, sketchText, debug,
             noteTitle, noteLeft, noteRight, lamp, radioCaption, radioStatus, fadeText, endingTitle, endingBody;
@@ -111,6 +112,7 @@ namespace FWF.RoadBack
         private void Bind()
         {
             hud = root.Q("hud"); note = root.Q("note"); radio = root.Q("radio"); journal = root.Q("journal");
+            bonnetExit = root.Q<Button>("bonnet-exit");
             pause = root.Q("pause"); safety = root.Q("safety"); title = root.Q("title"); controls = root.Q("controls");
             settings = root.Q("settings"); credits = root.Q("credits"); fade = root.Q("fade"); ending = root.Q("ending");
             crosshair = root.Q("crosshair"); stamina = root.Q("stamina"); staminaFill = root.Q("stamina-fill");
@@ -149,6 +151,7 @@ namespace FWF.RoadBack
             }
 
             Click("note-close", CloseNotePanel);
+            Click("bonnet-exit", () => player?.LeaveWreckBonnet());
             Click("radio-send", () => activeRadioDesk?.TransmitCurrentChannel());
             Click("radio-close", CloseRadioPanel);
             Click("journal-close", CloseJournal);
@@ -172,7 +175,7 @@ namespace FWF.RoadBack
             Click("ending-again", WakeUp);
             Show(root.Q("quit"), Application.platform != RuntimePlatform.WebGLPlayer);
 
-            foreach (var screen in new[] { note, radio, journal, pause, safety, title, controls, settings, credits, fade, ending, sketch, debug, comic, voice, fpsBadge, root.Q("startup-video") })
+            foreach (var screen in new[] { note, radio, journal, pause, safety, title, controls, settings, credits, fade, ending, sketch, debug, comic, voice, fpsBadge, bonnetExit, root.Q("startup-video") })
                 Show(screen, false);
         }
 
@@ -674,7 +677,10 @@ namespace FWF.RoadBack
             fadeText.text = fadeAlpha > 0.35f ? fadeMessage : null;
             Show(ending, showEndingOverlay);
 
-            bool showHud = !FrontEndOpen && !showEndingOverlay && fadeAlpha < 0.95f;
+            bool seated = player != null && player.IsOnWreckBonnet;
+            bool showGameplay = !FrontEndOpen && !showEndingOverlay && fadeAlpha < 0.95f;
+            bool showHud = showGameplay && !seated;
+            Show(bonnetExit, showGameplay && seated && !paused && !state.IsTransitioning);
             Show(hud, showHud);
             if (radioOpen && activeRadioDesk != null) RefreshRadio();
             if (!showHud) return;

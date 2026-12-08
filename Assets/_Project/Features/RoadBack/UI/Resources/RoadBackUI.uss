@@ -15,6 +15,12 @@
 .root { flex-grow: 1; color: var(--ink); font-size: 22px; }
 .layer, .screen { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .screen { align-items: center; justify-content: center; }
+.bonnet-exit {
+    position: absolute; right: 3%; bottom: 3%; margin: 0; padding: 8px 24px;
+    font-size: 22px; color: white; background-color: rgba(4, 6, 6, 0.60);
+    border-width: 1px; border-color: rgba(255, 255, 255, 0.45); border-radius: 3px;
+}
+.bonnet-exit:hover, .bonnet-exit:focus { background-color: rgba(20, 24, 24, 0.90); border-color: white; }
 .dim { background-color: rgba(4, 6, 6, 0.72); }
 .solid { background-image: url("Textures/ui_backdrop.png"); -unity-background-scale-mode: scale-and-crop; background-color: rgb(8, 10, 10); }
 

@@ -522,10 +522,18 @@ namespace FWF.RoadBack
             RefreshHands();
         }
 
+        private bool handsStowed;
+
+        internal void SetHandsStowed(bool stowed)
+        {
+            handsStowed = stowed;
+            RefreshHands();
+        }
+
         void RefreshHands()
         {
-            bool showTorch = !Climbing && activeTool == HeldTool.Torch;
-            bool showHandset = !Climbing && activeTool == HeldTool.Handset;
+            bool showTorch = !handsStowed && !Climbing && activeTool == HeldTool.Torch;
+            bool showHandset = !handsStowed && !Climbing && activeTool == HeldTool.Handset;
             if (torch) torch.SetActive(showTorch);
             if (beam) beam.enabled = showTorch && torchOn;
             if (handset) handset.SetActive(showHandset);

@@ -3,7 +3,7 @@ using UnityEngine;
 namespace FWF.RoadBack
 {
     /// <summary>
-    /// Drives the blinking amber hazard light, emissive hazard bulb, hazard click, and 3-note descending cab song at the wreck.
+    /// Drives the wreck's hazard lights and its spatial cab radio.
     /// </summary>
     public class WreckAmbience : MonoBehaviour
     {
@@ -12,17 +12,27 @@ namespace FWF.RoadBack
         [SerializeField] private AudioSource cabTuneSource;
         [SerializeField] private AudioSource hazardClickSource;
 
+        private const string CabRadioResource = "RoadBack/WreckRadio";
+        private const float DuckRadius = 16f;
+        private const float CloseEffectsGain = 0.45f;
+
         private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
         private float blinkTimer;
         private bool hazardOn;
-        private bool audioStarted;
-        private float tuneCooldown;
+        private bool cabStarted;
         private bool cabCaptionShown;
         private bool hazardCaptionShown;
+        private float cabVolume;
+        private float radioFade = 1f;
         private MaterialPropertyBlock lensBlock;
         private RoadBackPlayerController cachedPlayer;
+        private RoadBackOpeningImpact openingImpact;
+
+        public bool CabRadioOn { get; private set; } = true;
+        public AudioSource CabRadioSource => cabTuneSource;
+        internal bool IsSettled => openingImpact == null || !openingImpact.isActiveAndEnabled;
 
         public void Configure(Light lightComp, Renderer lensRenderer, AudioSource tuneSrc, AudioSource clickSrc)
         {
@@ -41,28 +51,65 @@ namespace FWF.RoadBack
             }
         }
 
+        private void Start()
+        {
+            cachedPlayer = FindAnyObjectByType<RoadBackPlayerController>();
+            openingImpact = FindAnyObjectByType<RoadBackOpeningImpact>();
+            var hull = transform.Find("WreckCollider")?.GetComponent<BoxCollider>();
+            if (hull != null)
+            {
+                WreckInteraction.Install(this, hull);
+                if (cabTuneSource != null && cabTuneSource.transform == transform)
+                    MoveRadioToCab(hull);
+            }
+            if (cabTuneSource == null) return;
+
+            if (cabTuneSource.clip == null)
+                cabTuneSource.clip = Resources.Load<AudioClip>(CabRadioResource);
+            cabTuneSource.playOnAwake = false;
+            cabTuneSource.loop = true;
+            cabTuneSource.spatialBlend = 1f;
+            cabTuneSource.rolloffMode = AudioRolloffMode.Linear;
+            cabTuneSource.dopplerLevel = 0f;
+            cabVolume = cabTuneSource.volume;
+        }
+
+        private void MoveRadioToCab(BoxCollider hull)
+        {
+            var emitter = new GameObject("Cab radio speaker");
+            emitter.transform.SetParent(hull.transform, false);
+            emitter.transform.localPosition = hull.center + Vector3.up * 0.22f;
+            var speaker = emitter.AddComponent<AudioSource>();
+            speaker.clip = cabTuneSource.clip;
+            speaker.volume = cabTuneSource.volume;
+            speaker.minDistance = cabTuneSource.minDistance;
+            speaker.maxDistance = cabTuneSource.maxDistance;
+            speaker.outputAudioMixerGroup = cabTuneSource.outputAudioMixerGroup;
+            cabTuneSource.enabled = false;
+            cabTuneSource = speaker;
+        }
+
+        internal void StartCabRadio() => CabRadioOn = true;
+
+        public void ToggleCabRadio()
+        {
+            CabRadioOn = !CabRadioOn;
+            var audio = RoadBackAudio.Instance;
+            if (audio != null) audio.PlayAtPoint(audio.RadioClickClip, cabTuneSource != null ? cabTuneSource.transform.position : transform.position, 0.52f, 8f);
+        }
+
         private void Update()
         {
             var state = RoadBackState.Instance;
+            bool gameplay = state != null && !state.IsInStartFlow && !state.IsPaused && !state.EndingPlayed;
+            float effectsGain = UpdateCabRadio(state, gameplay);
+            var audio = RoadBackAudio.Instance;
+            // Rain runs on its own sources in RainCycleController.
+            if (audio != null) audio.WreckEffectsGain = effectsGain;
             if (state != null && state.IsPaused) return;
-            if (cachedPlayer == null) cachedPlayer = FindAnyObjectByType<RoadBackPlayerController>();
 
-            if (!audioStarted && RoadBackAudio.Instance != null)
-            {
-                audioStarted = true;
-                if (cabTuneSource != null)
-                {
-                    cabTuneSource.clip = RoadBackAudio.Instance.CabTuneClip;
-                    cabTuneSource.loop = false;
-                    cabTuneSource.Play();
-                    tuneCooldown = 5.5f;
-                    TryCaptionNearWreck(state, ref cabCaptionShown, "[Faint three-note tune plays from the coupe's cab radio.]");
-                }
-                if (hazardClickSource != null)
-                {
-                    hazardClickSource.clip = RoadBackAudio.Instance.HazardClickClip;
-                }
-            }
+            if (hazardClickSource != null && hazardClickSource.clip == null && audio != null)
+                hazardClickSource.clip = audio.HazardClickClip;
 
             blinkTimer += Time.deltaTime;
             if (blinkTimer >= 0.72f)
@@ -73,20 +120,35 @@ namespace FWF.RoadBack
                 UpdateHazardLensGlow(hazardOn);
                 if (hazardOn && hazardClickSource != null && hazardClickSource.isActiveAndEnabled && hazardClickSource.clip != null)
                 {
-                    hazardClickSource.PlayOneShot(hazardClickSource.clip, 0.55f);
+                    hazardClickSource.PlayOneShot(hazardClickSource.clip, 0.55f * effectsGain);
                     TryCaptionNearWreck(state, ref hazardCaptionShown, "[Hazard relay clicks steadily inside the wrecked coupe.]");
                 }
             }
+        }
 
-            if (tuneCooldown > 0f)
-            {
-                tuneCooldown -= Time.deltaTime;
-                if (tuneCooldown <= 0f && cabTuneSource != null && cabTuneSource.clip != null)
-                {
-                    cabTuneSource.Play();
-                    tuneCooldown = 7.0f;
-                }
-            }
+        private float UpdateCabRadio(RoadBackState state, bool gameplay)
+        {
+            if (cabTuneSource == null || cabTuneSource.clip == null) return 1f;
+            cabTuneSource.mute = !gameplay;
+            if (!gameplay) return 1f;
+
+            if (!cabStarted) RestartCabPhrase();
+            radioFade = Mathf.MoveTowards(radioFade, CabRadioOn ? 1f : 0f, Time.deltaTime * 5f);
+            cabTuneSource.volume = cabVolume * radioFade;
+            if (CabRadioOn)
+                TryCaptionNearWreck(state, ref cabCaptionShown, "[Music is still playing from the coupe's cab radio.]");
+            if (cachedPlayer == null) return 1f;
+
+            float distance = Vector3.Distance(cachedPlayer.transform.position, cabTuneSource.transform.position);
+            float proximity = 1f - Mathf.InverseLerp(cabTuneSource.minDistance, DuckRadius, distance);
+            return Mathf.SmoothStep(1f, CloseEffectsGain, proximity * radioFade);
+        }
+
+        private void OnDisable()
+        {
+            if (cabTuneSource != null) cabTuneSource.Stop();
+            cabStarted = false;
+            if (RoadBackAudio.Instance != null) RoadBackAudio.Instance.WreckEffectsGain = 1f;
         }
 
         private void UpdateHazardLensGlow(bool lit)
@@ -113,9 +175,8 @@ namespace FWF.RoadBack
         {
             if (cabTuneSource != null && cabTuneSource.clip != null)
             {
-                cabTuneSource.Stop();
                 cabTuneSource.Play();
-                tuneCooldown = 7.0f;
+                cabStarted = true;
             }
         }
     }
