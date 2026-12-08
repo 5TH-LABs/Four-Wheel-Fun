@@ -59,10 +59,11 @@ namespace FWF.RoadBack.EditorTools
             if (beacon == null || player == null) return;
             var relays = Object.FindAnyObjectByType<TowerRelayPuzzle>();
             Vector3 look = relays != null ? relays.transform.position : beacon.transform.position;
-            // Stand where the tower ladder lands you.
-            Vector3 stand = look - beacon.transform.forward * 2.2f;
-            foreach (var climb in Object.FindObjectsByType<ClimbInteractable>())
-                if (climb.name == "TowerClimbUp") stand = climb.Destination;
+            // Stand where the tower stairs reach the deck.
+            var deck = GameObject.Find("TowerDeck");
+            Vector3 stand = deck != null
+                ? deck.transform.position + new Vector3(0f, 0.15f, -1.1f)
+                : look - beacon.transform.forward * 2.2f;
             Vector3 dir = look - stand;
             player.TeleportTo(stand, Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, true);
             Debug.Log($"[StoryDebug] At the tower. Loop 2: {RoadBackState.RescueLoopCompleted}. Beacon {beacon.transform.position}, relays {(relays != null ? relays.transform.position.ToString() : "none")}.");
