@@ -35,14 +35,6 @@
             <ui:VisualElement class="center-band caption-band" picking-mode="Ignore">
                 <ui:VisualElement name="captions" class="captions" />
             </ui:VisualElement>
-            <ui:VisualElement name="sketch" class="card sketch">
-                <ui:Label text="RAVINE PATROL SKETCH" class="eyebrow" />
-                <ui:VisualElement name="sketch-map" class="sketch-map" />
-                <ui:Label text="Pins: A under the bridge beam, B shed, C fence. Green square: lookout." class="hint" />
-                <ui:Label name="sketch-text" class="body" />
-                <ui:Label name="sketch-pause" text="Red mark: he stops and checks under the bridge (A)." class="hint warn" />
-                <ui:VisualElement name="sketch-bar" class="bar"><ui:VisualElement name="sketch-fill" class="bar-fill" /></ui:VisualElement>
-            </ui:VisualElement>
             <ui:VisualElement class="center-band voice-band" picking-mode="Ignore">
                 <ui:VisualElement name="voice" class="voice">
                     <ui:Label name="voice-speaker" class="eyebrow voice-speaker" />
@@ -190,7 +182,6 @@
                     </ui:VisualElement>
                     <ui:VisualElement class="column">
                         <ui:Label text="MORE KEYS" class="eyebrow" />
-                        <ui:VisualElement class="bind"><ui:VisualElement class="keys"><ui:Label text="Q" class="key" /></ui:VisualElement><ui:Label text="Hold: sketch the patrol at the lookout" class="action" /></ui:VisualElement>
                         <ui:VisualElement class="bind"><ui:VisualElement class="keys"><ui:Label text="Tab" class="key key-wide" /></ui:VisualElement><ui:Label text="Field kit (torch, handset)" class="action" /></ui:VisualElement>
                         <ui:VisualElement class="bind"><ui:VisualElement class="keys"><ui:Label text="J" class="key" /></ui:VisualElement><ui:Label text="Journal" class="action" /></ui:VisualElement>
                         <ui:VisualElement class="bind"><ui:VisualElement class="keys"><ui:Label text="M" class="key" /></ui:VisualElement><ui:Label text="Phone map" class="action" /></ui:VisualElement>

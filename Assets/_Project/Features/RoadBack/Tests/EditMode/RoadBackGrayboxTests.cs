@@ -48,7 +48,7 @@ namespace FWF.RoadBack.Tests.EditMode
             Assert.IsNotNull(Object.FindAnyObjectByType<RadioDeskInteractable>(), "Missing RadioDeskInteractable.");
             Assert.IsNotNull(Object.FindAnyObjectByType<RescueTruckInteractable>(), "Missing RescueTruckInteractable.");
             Assert.IsNotNull(Object.FindAnyObjectByType<HangingTinTag>(), "Missing HangingTinTag.");
-            Assert.IsNotNull(Object.FindAnyObjectByType<LookoutObservationZone>(), "Missing LookoutObservationZone.");
+            Assert.AreEqual(1, Object.FindObjectsByType<StalkerController>().Length, "There is exactly one Butcher.");
 
             var navSurface = Object.FindAnyObjectByType<NavMeshSurface>();
             Assert.IsNotNull(navSurface, "Missing NavMeshSurface.");

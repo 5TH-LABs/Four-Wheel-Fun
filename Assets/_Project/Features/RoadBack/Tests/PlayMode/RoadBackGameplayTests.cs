@@ -78,7 +78,7 @@ namespace FWF.RoadBack.Tests.PlayMode
             var state = RoadBackState.Instance;
             var bell = Object.FindAnyObjectByType<DelayedShedBell>();
             var rain = Object.FindAnyObjectByType<RainCycleController>();
-            var listener = Object.FindObjectsByType<StalkerController>().First(s => s.PatrolOnly);
+            var listener = StalkerController.FindMain(); // the one Butcher hears the bell
             int pulses = 0;
             NoisePulse heard = default;
             state.NoiseEmitted += pulse =>
@@ -558,13 +558,6 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.IsTrue(stalker.IsWaitingForGeneratorRestart, "Stalker must wait off-route after Generator checkpoint respawn.");
             Assert.Greater(Vector3.Distance(stalker.transform.position, new Vector3(131.5f, 8f, 60.5f)), 14f,
                 "Stalker must stay at a fair starting distance until generator lever is pulled.");
-
-            // 5. Lookout patrol mini-map records legs 0..4 and fades when sight is lost (C10)
-            hud.UpdatePatrolSketch(1f, "B (Shed) -> A (Bridge Beam)", 2, true, false, false, true);
-            Assert.AreEqual(1f, hud.GetLegFreshness(2), 0.01f);
-            hud.UpdatePatrolSketch(0f, "B (Shed) -> A (Bridge Beam)", -1, false, false, true, true);
-            yield return new WaitForSeconds(0.6f);
-            Assert.Less(hud.GetLegFreshness(2), 0.98f, "Stale patrol observation must fade when sight is lost.");
 
             // 6. TeleportTo resets bridge/lookout state & refills stamina (M11)
             player.SetOnCreakyBridge(true);

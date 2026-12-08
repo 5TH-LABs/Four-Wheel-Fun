@@ -74,7 +74,7 @@ voice is your own, from an earlier attempt. First-person psychological mystery a
 
 ## 4. Core loop
 1. Comic intro (12 illustrated shots, 42 seconds, skippable). 2. The road bends back to the car. 3. Locked gate with a warning
-sign; climb the ladder. 4. Camp: walkie-talkie, symbol crate, fuse. 5. Cross the ravine, sketch the patrol,
+sign; climb the ladder. 4. Camp: walkie-talkie, symbol crate, fuse. 5. Cross the ravine,
 take the cable. 6. Station: fuse + cable, start the generator, run, latch the door. 7. Tune the radio to
 power the tower. 8. Climb, light the beacon; a second voice says come down. 9. Step outside: the view tilts,
 "Distress signal sent", wake at the car. Next loop the voice is openly your own.
@@ -85,13 +85,13 @@ power the tower. 8. Climb, light the beacon; a second voice says come down. 9. S
 | Move | Walk, sprint (stamina), crouch/crawl, hop a low log |
 | Use | One key, one prompt |
 | Health | 3 hits: capture, ravine fall, gate strike, wrong crate, wrong radio channel. At 0 you wake at the car (new loop) |
-| Stalkers | Three: ravine/station story stalker, plus patrols near the camp exit and cable shed. Sight cone and noise; rain masks steps |
+| The Butcher | One stalker, on the ravine and station. Sight cone and noise; rain masks steps |
 | Checkpoints | Wreck, camp, cable shed, generator |
 | Walkie-talkie | Voice lines (text) at each story step; `VoiceLines.cs` |
 | Wreck respite | An optional seat on the bonnet with the cab radio, a limited camera view, and a single Exit button. The gameplay HUD is hidden while seated. |
 
 ## 6. Controls
-WASD move · mouse look · Shift sprint · C/Ctrl crouch · Space hop · E use · hold Q sketch · J journal · M phone map · V wipe your eyes · Esc pause.
+WASD move · mouse look · Shift sprint · C/Ctrl crouch · Space hop · E use · J journal · M phone map · V wipe your eyes · Esc pause.
 Keyboard and mouse only.
 
 At the wreck, E uses the cab radio switch or takes a seat on the bonnet. While seated, hold the right mouse button and move the mouse to look around. Click Exit or press Esc to stand up.
@@ -150,6 +150,7 @@ Windows build on a clean PC · full run to the ending and into loop 2 · 5-minut
 | D-021 | 12-08 | M raises a left-hand phone with a heading-up map: paths, player as a blue dot, "NO SIGNAL"; no place names, no objective marker | orientation without pointing the way | approved |
 | D-022 | 12-08 | The wreck has a cab radio switch and an optional bonnet seat | give the player a quiet moment before continuing down the road | approved |
 | D-023 | 12-08 | Rain in the eyes as soft refracting splashes with a blink or V wipe; replaces round screen drops | drops looked like stickers, not water | approved |
+| D-024 | 12-08 | One Butcher only; patrol sketch (hold Q) removed; zone puzzles replace it | the sketch felt unnecessary | approved |
 
 ### The Road Back playable branch — forestry yard and handset
 

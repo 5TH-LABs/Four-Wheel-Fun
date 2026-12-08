@@ -585,15 +585,8 @@ namespace FWF.RoadBack.EditorTools
                 "lookout_field_card",
                 "Read Lookout Field Card",
                 "LOOKOUT FIELD CARD",
-                "Three landmarks visible across the ravine:\n" +
-                "  A — Bridge Beam (95, 3, 63)\n" +
-                "  B — Shed Corner (96, 4, 74)\n" +
-                "  C — Fence Post (104, 4, 76)\n\n" +
-                "Hold Q at the rail while watching the stalker to sketch its movement.\n" +
                 "Heavy rain masks footsteps on the bridge. The uphill north ledge stays sheltered in any weather.");
 
-            var obsZone = CreateTrigger("LookoutObservationZone", new Vector3(73.8f, 5.2f, 68f), new Vector3(4.2f, 2.4f, 4.6f), cuesRoot);
-            obsZone.AddComponent<LookoutObservationZone>();
 
             var lookoutArrival = CreateTrigger("LookoutFirstArrivalTrigger", new Vector3(71.2f, 5.2f, 68f), new Vector3(1.8f, 2.4f, 4.6f), cuesRoot);
             lookoutArrival.AddComponent<AmbientCueTrigger>().Configure(AmbientCueKind.LookoutFirstArrival);

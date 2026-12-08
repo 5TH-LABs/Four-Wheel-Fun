@@ -68,10 +68,6 @@ namespace FWF.RoadBack
                 case AmbientCueKind.LookoutFirstArrival:
                     var rain = FindAnyObjectByType<RainCycleController>();
                     if (rain != null) rain.TriggerLookoutFirstArrival();
-                    if (hud != null)
-                    {
-                        hud.ShowToast("Lookout reached. Hold Q at the rail to sketch the stalker, or pick the bridge in heavy rain vs. the sheltered ledge.", 5.2f);
-                    }
                     break;
             }
         }
