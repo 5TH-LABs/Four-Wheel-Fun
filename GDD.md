@@ -27,7 +27,7 @@
 | Survival and resource collection (topic story) | 3-hit health; collect parts to power the station | 5 |
 | Communication-restoration objective | Power the station → tune the radio → loop 2: route the tower relays and transmit to the mainland | 4 |
 | Clear, successful ending | Loop 1 ends "Distress signal sent" with the twist; loop 2 ends "SIGNAL RECEIVED": the coast guard answers, helicopter at dawn | 4 |
-| **Meaningful use of the official organizer asset pack, in the playable game** | `OC_HandRadio` (the walkie-talkie), `OC_Crate`, `OC_PowerCable`, `OC_Radio`, `OC_Bridge` | 8 |
+| **Meaningful use of the official organizer asset pack, in the playable game** | `OC_WalkieTalkie` (the held walkie-talkie), `OC_HandRadio`, `OC_Crate`, `OC_PowerCable`, `OC_Radio`, `OC_Bridge` | 8 |
 | Clear controls, start/restart flow, readable feedback | Title, controls screen, pause, restart | 6, 9 |
 | No implementation before the start time | Planning only until Nov 29, 12:00 | 16 |
 | Disclose significant AI assistance and all asset sources | Daily log; goes in the supporting document | 18 |
@@ -78,8 +78,8 @@ mystery and stealth. No combat.
 1. Intro cards over black (boat, storm, the light on the cliffs, the reef; skippable). Wake on the shore, climb
 to the road and the Jeep wreck. 2. The road bends back to the wreck. 3. Locked gate with a warning
 sign; climb the ladder. 4. Camp: walkie-talkie, symbol crate, fuse. 5. Cross the ravine,
-take the cable. 6. Station: fuse + cable, start the generator, run, latch the door. 7. Tune the radio to
-power the tower. 8. Walk up the tower stairs, light the beacon; a second voice says come down. 9. A mayday from a small boat steering for the
+take the cable. 6. Station: fuse + cable, start the generator, run, latch the door. 7. Tune the desk radio to the
+rescue band to power the tower. 8. Walk up the tower stairs, light the beacon; a second voice says come down. 9. A mayday from a small boat steering for the
 beacon: take the station Jeep down the cliff road; the headlights line up with the beacon and the boat turns in.
 "Distress signal sent", then the twist card; wake on the shore. 10. Loop 2 (last signal): start at the station
 with the parts and handset; the beacon stays dark; route three tower relays and transmit to the mainland. The
@@ -90,10 +90,10 @@ coast guard answers, helicopter at dawn, "SIGNAL RECEIVED".
 |---|---|
 | Move | Walk, sprint (stamina), crouch/crawl, hop a low log |
 | Use | One key, one prompt |
-| Health | 3 hits: capture, ravine fall, gate strike, wrong crate, wrong radio channel. At 0 you wake at the car (new loop) |
+| Health | 3 hits: capture, ravine fall, gate strike, wrong crate, transmitting on the mimic carrier. At 0 you wake at the car (new loop) |
 | The Butcher | One stalker, on the ravine and station. Sight cone and noise; rain masks steps |
 | Checkpoints | Wreck, camp, cable shed, generator |
-| Walkie-talkie | Voice lines (text) at each story step; `VoiceLines.cs` |
+| Walkie-talkie | Captioned calls at each story step, and a tunable band (146–158 MHz) of clues and traps while it is held up; `RadioStations.cs` |
 | Wreck respite | An optional seat on the bonnet with the cab radio, a limited camera view, and a single Exit button. The gameplay HUD is hidden while seated. |
 
 ## 6. Controls
@@ -161,12 +161,19 @@ Windows build on a clean PC · full run to the ending and into loop 2 · 5-minut
 | D-026 | 12-08 | Story follows the PDF: boat crash → wake on the shore → one vehicle (the station Jeep from #24 is also the wreck) → loop 1 ends with the Jeep luring your own boat onto the reef → loop 2 "last signal": beacon dark, 3-relay tower puzzle, mainland reply, "SIGNAL RECEIVED". Shore cove built by Tools > FWF > RoadBack > Build shore cove and start (lowers terrain, trims the west road skirt, replaces the x = 3 road wall with cove bounds). Cut: tally plate, fog fold, Past Self, second ending | the PDF promises an island, a crash, and a rescue signal that gets through | approved |
 | D-027 | 12-09 | The phone shows SIGNAL FOUND: 1–2 of 4 bars after the SOS, 2–3 when the mainland answers (amends D-021) | the player sees that the radio work reached someone | approved |
 | D-028 | 12-09 | The relay tower stands in a walled annex behind the radio room with a spiral staircase you walk up and down like any ground (Far Cry 3 / Firewatch style); a gate at the foot opens once the SOS is answered. Replaces the fade-and-teleport ladder. Built by Tools > FWF > RoadBack > Build tower stairs | the tower foot could not be reached, and a climb you walk gives the finale its height | approved |
+| D-029 | 12-09 | The walkie-talkie is held up (R) in the left hand in place of the torch, and is tuned by hand across clue and trap stations | light against information is a real choice | approved |
+| D-030 | 12-09 | Mimic stations come through clean; real ones always carry static. Lingering on a mimic makes noise the stalkers hear, with no direct damage | traps that can be learned by ear (also written on screen) | approved |
+| D-031 | 12-09 | The desk radio is a continuous dial: the rescue figures are pieced together from the log and the walkie, and a drifting carrier must be held (replaces channels A/B/C) | tuning now decides the outcome | approved |
 
 ### The Road Back playable branch — forestry yard and handset
 
 The castaway wakes in the shore cove with an inspection torch and climbs to the stationary Jeep wreck on the road. At the washout the driver turns around and walks back. The forestry spur leads to a chained yard gate. Inspect the lock, find the recessed maintenance ladder, climb, and drop inside. The empty battery bay holds a receiving handset. The driver carries the fuse and cable through the culvert, lookout and station, then sends the SOS from the powered dispatch desk and follows the reply past Checkpoint 3 to activate the relay beacon, descend, and discover the loop.
 
 Tab opens the field kit. Click a tool to equip it and use the primary button to operate it. Pickup, fuse recovery, cable recovery and the west-door latch queue four silent, captioned calls from the player's own voice. The handset keeps its transcript through checkpoint retries. The rescue operator responds on the dispatch set. The Road Back Windows build has its own entry under Tools > FWF > Build.
+
+**Walkie-talkie.** R raises it in the left hand and lowers the torch: you can listen or see, not both. The wheel or Z/X tunes it (Shift for big steps) and it always hisses. Real voices break up through the static and give clues: which crate strap to trust, what the stalkers are doing, and the last two figures of the rescue band. One rule, taught on the first call: *a voice that comes through clean isn't us*. Clean voices are mimics that lie, or your own voice pleading; stay on one for a few seconds and the walkie shrieks, drawing the stalkers.
+
+**Dispatch radio.** A dial from 150 to 153 MHz (A/D tune and creep, W/S jump, wheel, E send). The station log gives `151.6`; the walkie gives `25`. The rescue carrier at 151.625 drifts, so the needle must be held on it until the lock fills. A clean carrier on the swapped figures (151.265) locks at once: transmitting on it costs one health and draws the stalkers. Sending into empty air costs nothing.
 
 M raises or lowers the phone in the left hand. The map shows only on its screen: walkable paths and the player as a centred blue dot, turned to face the way the player is looking, under a crossed-out signal icon reading NO SIGNAL (which is why the player relies on the radio). Once the dispatch SOS is answered it reads SIGNAL FOUND with one or two of four bars and a caption says the phone buzzed. In the last-signal loop, when the mainland replies, the phone comes up on its own with two or three bars until the ending card. It shows no place names. It is put away while a menu or panel is open and while climbing.
 

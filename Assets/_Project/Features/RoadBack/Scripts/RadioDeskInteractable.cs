@@ -4,26 +4,41 @@ using UnityEngine;
 namespace FWF.RoadBack
 {
     /// <summary>
-    /// Mini-game 3: Radio desk at (149,8,79).
-    /// Active after generator power is on and west door is latched.
-    /// Channel A: 3-note wreck song (jittery needle).
-    /// Channel B: Static (low needle).
-    /// Channel C: 2-note rescue pulse (steady high needle, lamp flashes twice).
-    /// Sending on C confirms SOS after 3s, unlocks East Exit & Road Checkpoint barrier.
+    /// The emergency radio on the dispatch desk, once the generator runs and the west door is latched.
+    /// Find the rescue carrier on the dial and hold the needle on it while the storm drags it about.
+    /// A second voice sits on the same figures swapped round: it comes in clean and instantly, and it is not rescue.
     /// </summary>
     public class RadioDeskInteractable : RoadBackInteractable
     {
+        public const float FineStep = 0.005f;
+        public const float CoarseStep = 0.1f;
+        public const float SweepPerSecond = 0.05f; // while a tune key is held
+        public const float LockSeconds = 3f;
+        const float LockClarity = 0.7f;
+        const float MimicLockSeconds = 0.5f;
+        const float LineSeconds = 3.5f;
+
         [SerializeField] private RadioRoomDoorLatch doorLatch;
         [SerializeField] private AudioSource radioAudioSource;
         [SerializeField] private Light radioDeskLamp;
 
-        private int selectedChannel;
+        private readonly RadioBand band = RadioStations.Desk();
+        private AudioSource voice;
         private bool transmitting;
         private bool panelOpen;
-        private float channelAudioTimer;
+        private string lockStationId;
+        private float lineClock;
+        private int lineIndex, shownLine = -1, shownBucket = -1;
+        private string shownStationId = "?";
 
-        public int SelectedChannel => selectedChannel;
-        public string StatusMessage { get; private set; } = "Select a channel with Left/Right or buttons, then press Send [E].";
+        public float Frequency { get; private set; } = 150f;
+        public float Clarity { get; private set; }
+        public float Lock01 { get; private set; }
+        public bool Locked => Lock01 >= 1f;
+        public RadioStation Station { get; private set; }
+        public string Caption { get; private set; } = "";
+        public float Dial01 => Mathf.InverseLerp(band.Min, band.Max, Frequency);
+        public string StatusMessage { get; private set; } = "";
 
         public void Configure(RadioRoomDoorLatch latch, AudioSource audioSrc, Light deskLamp)
         {
@@ -39,14 +54,12 @@ namespace FWF.RoadBack
             {
                 var state = RoadBackState.Instance;
                 if (state == null) return "Operate Emergency Radio";
-                if (!state.GeneratorRunning) return "Emergency Radio (no power — start generator)";
+                if (!state.GeneratorRunning) return "Emergency Radio (no power: start the generator)";
                 if (!state.RadioRoomLatched) return "Emergency Radio (latch the west door first)";
                 if (state.SosAcknowledged) return "Emergency Radio (SOS confirmed: climb the relay tower)";
                 return "Tune Emergency Radio";
             }
         }
-
-        public override bool CanInteract => base.CanInteract;
 
         public override void Interact(RoadBackPlayerController player)
         {
@@ -68,64 +81,104 @@ namespace FWF.RoadBack
 
             if (state.SosAcknowledged)
             {
-                if (hud != null) hud.ShowToast("Rescue is listening. Take the lit east exit and climb the relay tower.");
+                if (hud != null) hud.ShowToast("Rescue is listening. Take the east exit and climb the relay tower.");
                 return;
             }
 
             if (transmitting || panelOpen) return;
 
             panelOpen = true;
-            selectedChannel = 0; // Always starts on Channel A on open
-            StatusMessage = "Tuned to Channel A. Listen or read the signal caption, then press Send.";
-            PlayChannelPreview();
-
-            if (hud != null)
-            {
-                hud.OpenRadioPanel(this);
-            }
+            StatusMessage = "Find the rescue carrier. The log on the desk has the first figures.";
+            Tick(0f, Time.unscaledTime);
+            if (hud != null) hud.OpenRadioPanel(this);
         }
 
-        public void SelectChannel(int index)
+        public void SetFrequency(float value)
         {
             if (transmitting) return;
-            selectedChannel = Mathf.Clamp(index, 0, 2);
-            if (RoadBackAudio.Instance != null)
-            {
-                RoadBackAudio.Instance.PlayUi(RoadBackAudio.Instance.RadioClickClip, 0.55f);
-            }
-            StatusMessage = $"Tuned to Channel {(char)('A' + selectedChannel)}.";
-            PlayChannelPreview();
+            Frequency = band.Clamp(value);
         }
 
-        public void StepChannel(int delta)
+        public void Nudge(float delta) => SetFrequency(Frequency + delta);
+
+        /// <summary>One step of listening: what is on the dial and how far the lock has filled.</summary>
+        public void Tick(float deltaTime, float time)
         {
-            int next = (selectedChannel + delta + 3) % 3;
-            SelectChannel(next);
+            Station = band.Tune(Frequency, time, RadioProgress.From(RoadBackState.Instance), out float clarity);
+            Clarity = clarity;
+
+            if (Station?.Id != lockStationId && clarity >= LockClarity)
+            {
+                lockStationId = Station.Id;
+                Lock01 = 0f;
+            }
+            bool holding = Station != null && Station.Id == lockStationId && clarity >= LockClarity;
+            float seconds = Station != null && Station.Clean ? MimicLockSeconds : LockSeconds;
+            // Drifting off drains the lock slowly, so a small correction does not start it all again.
+            Lock01 = Mathf.MoveTowards(Lock01, holding ? 1f : 0f, deltaTime / (holding ? seconds : LockSeconds * 2f));
+
+            UpdateCaption(deltaTime);
         }
 
-        public void TransmitCurrentChannel()
+        private void UpdateCaption(float deltaTime)
+        {
+            lineClock += deltaTime;
+            if (Station?.Id != shownStationId)
+            {
+                shownStationId = Station?.Id;
+                lineIndex = 0;
+                lineClock = 0f;
+                shownLine = -1;
+            }
+            if (Station != null && lineClock >= LineSeconds)
+            {
+                lineClock = 0f;
+                lineIndex = (lineIndex + 1) % Station.Lines.Length;
+            }
+            int bucket = Mathf.CeilToInt(Clarity * 10f);
+            if (bucket == shownBucket && lineIndex == shownLine) return;
+            shownBucket = bucket;
+            shownLine = lineIndex;
+            Caption = Station == null
+                ? "[Heavy static.]"
+                : $"[{WalkieTuner.HissWord(Station, Clarity)}]  " +
+                  RadioBand.Garble(Station.Lines[lineIndex], Station.Clean && Clarity >= 0.5f ? 1f : Clarity, lineIndex + 29);
+        }
+
+        public void Transmit()
         {
             var state = RoadBackState.Instance;
             if (transmitting || state == null || state.SosAcknowledged) return;
+            if (RoadBackAudio.Instance != null) RoadBackAudio.Instance.PlayUi(RoadBackAudio.Instance.RadioClickClip, 0.7f, 0.75f);
 
-            if (selectedChannel != 2)
+            if (Station == null || Clarity < 0.2f)
             {
-                if (RoadBackAudio.Instance != null)
-                {
-                    RoadBackAudio.Instance.PlayUi(RoadBackAudio.Instance.RadioClickClip, 0.7f, 0.75f);
-                }
-                RoadBackState.Instance?.TakeDamage(); // a wrong channel shocks you
-                StatusMessage = "No response. Check the channel card for the two-note double pulse.";
-                return;
+                StatusMessage = "No carrier. Nobody can hear that.";
             }
-
-            StartCoroutine(TransmitSosSuccessRoutine());
+            else if (!Locked)
+            {
+                StatusMessage = "Carrier unstable. Hold the needle on it until the lock fills.";
+            }
+            else if (Station.Kind == StationKind.Rescue)
+            {
+                StartCoroutine(TransmitSosSuccessRoutine());
+            }
+            else if (Station.Kind == StationKind.Mimic)
+            {
+                state.TakeDamage();
+                state.EmitNoise(transform.position, 30f, "Dispatch radio");
+                StatusMessage = "\"Thank you. Now we know exactly where you are.\" The set arcs and burns your hand.";
+            }
+            else
+            {
+                StatusMessage = "That is the song from the wreck. Nobody is listening.";
+            }
         }
 
         private IEnumerator TransmitSosSuccessRoutine()
         {
             transmitting = true;
-            StatusMessage = "Transmitting SOS on Channel C...";
+            StatusMessage = $"Transmitting SOS on {RadioStations.RescueFrequency:0.000} MHz...";
 
             if (RoadBackAudio.Instance != null)
             {
@@ -138,24 +191,17 @@ namespace FWF.RoadBack
             if (state != null)
             {
                 state.AcknowledgeSos();
-                state.AddCaption("Rescue operator  ·  \"Station Three, we hear you. Climb the relay tower past Checkpoint 3 and light the beacon.\"", 6.5f);
+                state.AddCaption("Rescue operator  ·  \"Station Three, we hear you. Climb the relay tower and light the beacon.\"", 6.5f);
             }
 
-            if (doorLatch != null)
-            {
-                doorLatch.UnlockEastExitAndCheckpoint();
-            }
+            if (doorLatch != null) doorLatch.UnlockEastExitAndCheckpoint();
 
             var stalker = StalkerController.FindMain();
-            if (stalker != null)
-            {
-                stalker.SuppressForRescue();
-            }
+            if (stalker != null) stalker.SuppressForRescue();
 
-            StatusMessage = "REPLY: \"Station Three, we hear you. Climb the relay tower past Checkpoint 3 and light the beacon.\" East door unlocked!";
+            StatusMessage = "REPLY: \"Station Three, we hear you. Climb the relay tower and light the beacon.\" East door unlocked!";
             transmitting = false;
-
-            if (radioAudioSource != null) radioAudioSource.Stop();
+            StopSound();
             if (radioDeskLamp != null) radioDeskLamp.color = new Color(0.24f, 0.92f, 0.46f);
 
             yield return new WaitForSeconds(1.4f);
@@ -164,98 +210,55 @@ namespace FWF.RoadBack
             if (hud != null)
             {
                 hud.CloseRadioPanel();
-                hud.ShowToast("East door and Checkpoint 3 barrier unlocked! Climb the relay tower and light the beacon.", 5.0f);
+                hud.ShowToast("East door unlocked and the tower gate has power. Climb the tower and light the beacon.", 5.0f);
             }
         }
 
         public void OnPanelClosed()
         {
             panelOpen = false;
-            channelAudioTimer = 0f;
-            if (radioAudioSource != null && !transmitting)
-            {
-                radioAudioSource.Stop();
-            }
-        }
-
-        public string GetChannelCaption()
-        {
-            switch (selectedChannel)
-            {
-                case 0:
-                    return "[Channel A] Weak signal — three-note melody from the wreck.";
-                case 1:
-                    return "[Channel B] Static.";
-                default:
-                    return "[Channel C] Steady two-note rescue pulse (double flash).";
-            }
-        }
-
-        public float GetNeedleLevel()
-        {
-            float t = Time.unscaledTime;
-            switch (selectedChannel)
-            {
-                case 0:
-                    return 0.46f + 0.16f * Mathf.Sin(t * 17f) + 0.08f * Mathf.Cos(t * 31f);
-                case 1:
-                    return 0.14f + 0.05f * Mathf.Sin(t * 24f);
-                default:
-                    return 0.86f + 0.02f * Mathf.Sin(t * 4f);
-            }
-        }
-
-        public bool IsSignalLampLit()
-        {
-            if (selectedChannel != 2) return false;
-            float phase = Time.unscaledTime % 1.4f;
-            return (phase >= 0.08f && phase <= 0.24f) || (phase >= 0.36f && phase <= 0.52f);
+            if (!transmitting) StopSound();
         }
 
         private void Update()
         {
             if (!panelOpen || transmitting) return;
-            if (radioAudioSource == null || !radioAudioSource.isPlaying)
-            {
-                if (channelAudioTimer > 0f)
-                {
-                    channelAudioTimer -= Time.unscaledDeltaTime;
-                    if (channelAudioTimer <= 0f)
-                    {
-                        PlayChannelPreview();
-                    }
-                }
-            }
+            Tick(Time.unscaledDeltaTime, Time.unscaledTime);
+            PlaySound();
         }
 
-        private void PlayChannelPreview()
+        private void PlaySound()
         {
             if (radioAudioSource == null || RoadBackAudio.Instance == null) return;
-            radioAudioSource.Stop();
-            switch (selectedChannel)
+            if (voice == null)
             {
-                case 0:
-                    radioAudioSource.clip = RoadBackAudio.Instance.CabTuneClip;
-                    radioAudioSource.loop = false;
-                    radioAudioSource.volume = 0.52f;
-                    radioAudioSource.Play();
-                    channelAudioTimer = 3.2f;
-                    break;
-                case 1:
-                    radioAudioSource.clip = RoadBackAudio.Instance.RadioStaticLoop;
-                    radioAudioSource.loop = true;
-                    radioAudioSource.volume = 0.35f;
-                    radioAudioSource.Play();
-                    channelAudioTimer = 0f;
-                    break;
-                case 2:
-                    radioAudioSource.clip = RoadBackAudio.Instance.RescueTwoNoteClip;
-                    radioAudioSource.loop = false;
-                    radioAudioSource.volume = 0.65f;
-                    radioAudioSource.Play();
-                    channelAudioTimer = 1.45f;
-                    break;
+                voice = gameObject.AddComponent<AudioSource>();
+                voice.loop = true;
+                voice.playOnAwake = false;
+                voice.spatialBlend = 0f;
             }
+            if (!radioAudioSource.isPlaying || radioAudioSource.clip != RoadBackAudio.Instance.RadioStaticLoop)
+            {
+                radioAudioSource.clip = RoadBackAudio.Instance.RadioStaticLoop;
+                radioAudioSource.loop = true;
+                radioAudioSource.Play();
+            }
+            radioAudioSource.volume = Mathf.Lerp(0.45f, Station != null && Station.Clean ? 0.03f : 0.18f, Clarity);
+
+            var clip = Station != null && Station.Id == "wreck-song" ? RoadBackAudio.Instance.CabTuneClip : RadioSignals.For(Station);
+            if (voice.clip != clip)
+            {
+                voice.Stop();
+                voice.clip = clip;
+            }
+            if (clip && !voice.isPlaying) voice.Play();
+            voice.volume = Clarity * 0.6f;
+        }
+
+        private void StopSound()
+        {
+            if (radioAudioSource != null) radioAudioSource.Stop();
+            if (voice != null) voice.Stop();
         }
     }
 }

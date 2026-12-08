@@ -105,7 +105,9 @@ Label { white-space: normal; color: var(--ink); margin: 0; padding: 0; }
 .debug { left: 32px; top: 230px; font-size: 18px; }
 
 /* Radio: a device faceplate */
-.channel { width: 290px; }
+.tune { width: 210px; }
+.lock { width: 700px; margin-bottom: 12px; }
+.walkie-band { bottom: 200px; }
 .dial {
     width: 700px; height: 58px; margin: 16px 20px 16px 0;
     background-image: url("Textures/ui_well.png");
