@@ -60,6 +60,57 @@ namespace FWF.RoadBack.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator CircuitPlateTeachesRoutingAndSurvivesAGeneratorRetry()
+        {
+            yield return LoadGrayboxScene();
+            var state = RoadBackState.Instance;
+
+            // The plate is the world support for the two facts the yard puzzle needs.
+            var plate = GameObject.Find("StationCircuitPlate");
+            Assert.IsNotNull(plate, "Station Three needs its circuit plate.");
+            plate.GetComponent<RoadBackNoteInteractable>().Interact(null);
+            var clue = state.DiscoveredClues.First(c => c.Id == "station_circuit_plate");
+            StringAssert.Contains("FAULTED", clue.Body, "The plate must name the faulted yard ring.");
+            StringAssert.Contains("DISPATCH", clue.Body, "The plate must name the Dispatch feed.");
+
+            // Installing both parts must reach the objective log, not just the HUD line.
+            state.CollectFuse();
+            state.CollectCable();
+            state.InstallFuse();
+            state.InstallCable();
+            CollectionAssert.Contains(state.ObjectiveHistory,
+                "Check the circuit plate and route power to Dispatch.");
+
+            var gen = Object.FindAnyObjectByType<GeneratorPanelController>();
+
+            // The two circuit labels must face the yard side the player reads them from.
+            var labels = gen.GetComponentsInChildren<TextMesh>()
+                .Where(t => t.name == "YARD FAULT" || t.name == "DISPATCH FEED").ToArray();
+            Assert.AreEqual(2, labels.Length, "Expected a label per circuit control.");
+            foreach (var label in labels)
+                Assert.Greater(Vector3.Dot(label.transform.forward, Vector3.forward), 0.9f,
+                    $"{label.name} must face +Z, not into the panel housing.");
+
+            // Either order sets the circuit: breaker first here, selector first in the full run.
+            gen.ToggleCircuit(GeneratorInteractKind.YardBreaker);
+            gen.ToggleCircuit(GeneratorInteractKind.RouteSelector);
+            Assert.AreEqual("Dispatch ready", gen.CircuitStatus);
+            gen.TryPullLever();
+            Assert.IsTrue(state.GeneratorRunning, "Correct routing must start the generator.");
+
+            // A capture retry keeps the solved routing and re-arms the lever.
+            state.ResetGeneratorForRetry();
+            gen.RearmAfterCapture();
+            Assert.IsFalse(state.GeneratorRunning);
+            Assert.IsTrue(gen.YardOpen, "A retry must keep the solved routing.");
+            Assert.IsTrue(gen.DispatchSelected, "A retry must keep the Dispatch feed selected.");
+            CollectionAssert.Contains(state.ObjectiveHistory,
+                "Pull the generator lever and reach the radio room.");
+            gen.TryPullLever();
+            Assert.IsTrue(state.GeneratorRunning, "The player must be able to go straight back in.");
+        }
+
+        [UnityTest]
         public IEnumerator MimicCarrierCostsOneHitAndLeavesDispatchAvailable()
         {
             yield return LoadGrayboxScene();

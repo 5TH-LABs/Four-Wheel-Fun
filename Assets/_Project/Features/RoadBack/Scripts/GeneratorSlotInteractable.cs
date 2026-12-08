@@ -39,8 +39,10 @@ namespace FWF.RoadBack
                         if (state != null && state.CableInstalled) return "Power cable connected";
                         return state != null && state.CableCollected ? "Connect Power Cable" : "Cable Socket (needs Shed Cable)";
                     case GeneratorInteractKind.YardBreaker:
+                        if (panel == null) return "Yard breaker";
                         return panel.YardOpen ? "Yard breaker OPEN — close" : "Yard FAULT — open breaker";
                     case GeneratorInteractKind.RouteSelector:
+                        if (panel == null) return "Feed selector";
                         return panel.DispatchSelected ? "Dispatch feed selected — switch to yard" : "Yard feed selected — switch to Dispatch";
                     default:
                         if (state != null && state.GeneratorRunning) return "Generator running";
@@ -54,7 +56,7 @@ namespace FWF.RoadBack
         {
             get
             {
-                if (!base.CanInteract) return false;
+                if (!base.CanInteract || panel == null) return false;
                 var state = RoadBackState.Instance;
                 if (state == null) return true;
                 if (kind == GeneratorInteractKind.FuseSlot && state.FuseInstalled) return false;
