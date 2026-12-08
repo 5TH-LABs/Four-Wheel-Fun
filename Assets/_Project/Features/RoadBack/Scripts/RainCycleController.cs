@@ -271,11 +271,17 @@ namespace FWF.RoadBack
             }
         }
 
+        /// <summary>Rain strength from 0.2 (drizzle) to 1 (heavy), and whether the player is sheltered.</summary>
+        public float Intensity { get; private set; }
+        public bool UnderRoof { get; private set; }
+
         private void ApplyVisualAndAudio(float intensity)
         {
+            Intensity = intensity;
             Shader.SetGlobalFloat(RainIntensityPropId, intensity);
             UpdateRainTileCulling();
             SampleShelterAcoustics(out bool underRoof, out bool underTin);
+            UnderRoof = underRoof;
             float dt = Mathf.Max(0.001f, Time.deltaTime);
             shelterBlend = Mathf.MoveTowards(shelterBlend, underRoof ? 1f : 0f, dt * 3.5f);
             tinRoofBlend = Mathf.MoveTowards(tinRoofBlend, underTin ? 1f : 0f, dt * 3.5f);

@@ -198,14 +198,6 @@ namespace FWF.RoadBack
                 state.SetPaused(!state.IsPaused);
             }
 
-            if (kb.f2Key.wasPressedThisFrame)
-            {
-                state.PermanentHeavyRain = !state.PermanentHeavyRain;
-                state.AddCaption(state.PermanentHeavyRain
-                    ? "[Debug: Permanent heavy rain ON]"
-                    : "[Debug: Normal 22s rain cycle]");
-            }
-
             if (kb.f3Key.wasPressedThisFrame)
             {
                 state.ShowStalkerDebug = !state.ShowStalkerDebug;

@@ -165,6 +165,7 @@ namespace FWF.RoadBack
 
         private void Start()
         {
+            if (!GetComponent<RoadBackScreenEffects>()) gameObject.AddComponent<RoadBackScreenEffects>();
             player = FindAnyObjectByType<RoadBackPlayerController>();
             rain = FindAnyObjectByType<RainCycleController>();
             stalker = StalkerController.FindMain();
@@ -608,7 +609,7 @@ namespace FWF.RoadBack
 
             Show(debug, state.ShowStalkerDebug);
             if (state.ShowStalkerDebug)
-                debug.text = $"F3 debug, F2 heavy rain\nCheckpoint: {state.ActiveCheckpoint}\n" +
+                debug.text = $"F3 debug\nCheckpoint: {state.ActiveCheckpoint}\n" +
                              (stalker != null ? stalker.GetDebugSummary() : "No stalker");
         }
 
