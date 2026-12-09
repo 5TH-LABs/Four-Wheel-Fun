@@ -71,6 +71,7 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.AreEqual(0, map.SignalBars);
             Assert.AreEqual("NO SIGNAL", words.text);
 
+            RoadBackLastSignalTests.RecoverJeepRadioAndInstallGeneratorParts(state);
             Assert.IsTrue(state.StartGenerator());
             Assert.IsTrue(state.LatchRadioRoom());
             Assert.IsTrue(state.AcknowledgeSos());
@@ -81,6 +82,9 @@ namespace FWF.RoadBack.Tests.PlayMode
             map.Toggle(); // put it away: the mainland reply brings it up by itself
             yield return new WaitForSecondsRealtime(0.4f);
             Assert.IsFalse(map.Shown);
+            var puzzle = Object.FindAnyObjectByType<TowerRelayPuzzle>();
+            puzzle.Flip(0);
+            puzzle.Flip(1);
             Assert.IsTrue(state.TransmitToMainland());
             yield return new WaitForSecondsRealtime(0.4f);
             Assert.IsTrue(map.Shown);

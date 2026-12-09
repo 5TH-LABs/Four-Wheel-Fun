@@ -80,13 +80,15 @@ to the road and the Jeep wreck. 2. The road bends back to the wreck. 3. Locked g
 sign; climb the ladder. 4. Camp: walkie-talkie, deduce the right crate, fuse; the axe can cut open the main gate. 5. Cross the ravine,
 take the cable. 6. Station: fuse + cable, start the generator, run, latch the door. 7. Tune the desk radio to the
 rescue band to power the tower. 8. Walk up the tower stairs, light the beacon; a second voice says come down. 9. A mayday from a small boat steering for the
-beacon: take the station Jeep down the cliff road. It is a scripted third-person drive: the brakes fail, the Jeep
-crashes above the shore with its headlights facing the sea, and the boat turns in (D-036).
-"Distress signal sent", then the twist card; wake on the shore. 10. Loop 2 (last signal): start at the station
-with the parts and handset; the beacon stays dark; route three tower relays and transmit to the mainland. The
-coast guard answers, helicopter at dawn, "SIGNAL RECEIVED". Jeep shortcut (D-037): loop 2 wakes on the shore;
-a spare battery you only know about from loop 1 powers the wrecked Jeep's radio, which you carry to the station.
-Until those parts are in the scene, loop 2 starts at the station as before.
+beacon: take the station Jeep down the cliff road. It is a scripted third-person drive: the speedometer replaces the
+gameplay widgets and captions stay visible. Mid-drive the brakes fail (Space bottoms the pedal out, BRAKES appears,
+speed keeps rising) and the Jeep crashes above the shore regardless of input, headlights facing the sea, and the boat
+turns in (D-036). "Distress signal sent", then the twist card; wake on the shore.
+10. Loop 2 (last signal): the station log in loop 1 says "Spare battery under the boat-ramp tarp."
+Take that battery, fit it at the wreck, then remove the powered cab radio. It serves as the handset for the route
+through the yard and on to the station (D-037). The Jeep parts are usable only in loop 2. The beacon stays dark;
+route all three tower relays and transmit to the mainland. The
+coast guard answers, helicopter at dawn, "SIGNAL RECEIVED".
 
 ## 5. Mechanics
 | Mechanic | Rule |

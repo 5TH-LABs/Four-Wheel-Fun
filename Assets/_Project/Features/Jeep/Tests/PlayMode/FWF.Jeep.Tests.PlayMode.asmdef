@@ -1,7 +1,7 @@
 {
   "name": "FWF.Jeep.Tests.PlayMode",
   "rootNamespace": "FWF.Jeep.Tests.PlayMode",
-  "references": ["FWF.Jeep", "FWF.RoadBack", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+  "references": ["FWF.Jeep", "FWF.RoadBack", "Unity.InputSystem", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
   "overrideReferences": true,
   "precompiledReferences": ["nunit.framework.dll"],
   "autoReferenced": false,

@@ -300,3 +300,6 @@ Label { white-space: normal; color: var(--ink); margin: 0; padding: 0; }
 .lid-bottom { rotate: 180deg; }
 .hud-waking > .card, .hud-waking > .top-right, .hud-waking > .bottom-left,
 .hud-waking > .prompt-band, .hud-waking > .toast-band, .hud-waking > .debug { display: none; }
+.hud-driving > .card, .hud-driving > .top-right, .hud-driving > .bottom-left,
+.hud-driving > .prompt-band, .hud-driving > .toast-band, .hud-driving > .crosshair,
+.hud-driving > .walkie-band, .hud-driving > .debug { display: none; }

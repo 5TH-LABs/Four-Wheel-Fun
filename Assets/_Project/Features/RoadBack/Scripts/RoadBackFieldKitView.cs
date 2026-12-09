@@ -78,7 +78,7 @@ namespace FWF.RoadBack
             badge.EnableInClassList("calling", blink);
             string text = calling
                 ? (blink ? "●  INCOMING CALL   [Tab]" : "○  INCOMING CALL   [Tab]")
-                : activeTool == HeldTool.Handset ? "[Tab]  Field kit  ·  Handset"
+                : activeTool == HeldTool.Handset ? "[Tab]  Field kit  ·  " + (State.HasJeepRadio ? "Jeep radio" : "Handset")
                 : activeTool == HeldTool.Axe ? "[Tab]  Field kit  ·  Axe"
                 : activeTool == HeldTool.Torch ? (torchOn ? "[Tab]  Field kit  ·  Torch ON" : "[Tab]  Field kit  ·  Torch OFF")
                 : "[Tab]  Field kit  ·  Hands free";
@@ -151,7 +151,8 @@ namespace FWF.RoadBack
                 bool held = (item == Item.Torch && activeTool == HeldTool.Torch) ||
                             (item == Item.Handset && activeTool == HeldTool.Handset) ||
                             (item == Item.Axe && activeTool == HeldTool.Axe);
-                var label = new Label(item + (held ? " (held)" : item == Item.Handset && Pending ? " ●" : ""));
+                string itemName = item == Item.Handset && State.HasJeepRadio ? "Jeep radio" : item.ToString();
+                var label = new Label(itemName + (held ? " (held)" : item == Item.Handset && Pending ? " ●" : ""));
                 label.AddToClassList("slot-name");
                 slot.Add(label);
                 list.Add(slot);
@@ -176,7 +177,8 @@ namespace FWF.RoadBack
                     else Action("Equip", () => { EquipTorch(); Close(); }, true);
                     break;
                 case Item.Handset:
-                    Detail("Forestry handset", Pending ? "The receive light is flashing. Someone is calling." : "Quiet for now.");
+                    Detail(State.HasJeepRadio ? "Jeep radio" : "Forestry handset",
+                        Pending ? "The receive light is flashing. Someone is calling." : "Quiet for now.");
                     if (Pending && !speaking) Action("Answer the call", () => Answer(), true);
                     if (activeTool == HeldTool.Handset) Action("Stow", () => { StowHandset(); Close(); });
                     else Action("Select", () => SelectHandset());
@@ -214,8 +216,9 @@ namespace FWF.RoadBack
                 Entry("Rescue operator", () =>
                 {
                     actions.Clear();
-                    Detail("Rescue operator  ·  emergency channel", RescueDirectionsText);
-                    Action("Repeat", () => { State.AddCaption("Rescue operator  ·  " + RescueDirectionsText, 4.8f); Close(); });
+                    string directions = RoadBackState.IsLastSignalLoop ? RadioDeskInteractable.LastSignalDirections : RescueDirectionsText;
+                    Detail("Rescue operator  ·  emergency channel", directions);
+                    Action("Repeat", () => { State.AddCaption("Rescue operator  ·  " + directions, 4.8f); Close(); });
                 });
             if (list.childCount == 0) Detail("Calls", "No calls answered yet.");
         }

@@ -100,7 +100,7 @@ namespace FWF.RoadBack
             }
             checkpoint = state.ActiveCheckpoint;
             savedTimer = Mathf.Max(0f, savedTimer - Time.deltaTime);
-            Show(saved, savedTimer > 0f);
+            Show(saved, savedTimer > 0f && !state.JeepDriving);
         }
 
         static void Show(VisualElement element, bool show) =>
