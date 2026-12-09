@@ -34,7 +34,8 @@ namespace FWF.RoadBack
         private VisualElement hud, note, radio, journal, pause, safety, title, controls, settings, credits, fade, ending;
         private Button bonnetExit;
         private VisualElement crosshair, stamina, staminaFill, captions, needle, lockFill, walkie;
-        private Label radioFrequency, walkieReadout, walkieHeard;
+        private Label radioFrequency, radioGain, walkieReadout, walkieHeard;
+        private RoadBackMiniGameOverlay miniGames;
         private WalkieTuner tuner;
         private float tuneHeld;
         private Label objective, fuseBadge, cableBadge, rainBadge, toast, prompt, posture, debug,
@@ -132,7 +133,7 @@ namespace FWF.RoadBack
             noteTitle = root.Q<Label>("note-title"); noteLeft = root.Q<Label>("note-left");
             noteRight = root.Q<Label>("note-right"); lamp = root.Q<Label>("lamp");
             radioCaption = root.Q<Label>("radio-caption"); radioStatus = root.Q<Label>("radio-status");
-            radioFrequency = root.Q<Label>("radio-frequency"); lockFill = root.Q("lock-fill");
+            radioFrequency = root.Q<Label>("radio-frequency"); radioGain = root.Q<Label>("radio-gain"); lockFill = root.Q("lock-fill");
             walkie = root.Q("walkie"); walkieReadout = root.Q<Label>("walkie-readout"); walkieHeard = root.Q<Label>("walkie-heard");
             fadeText = root.Q<Label>("fade-text"); endingTitle = root.Q<Label>("ending-title");
             endingBody = root.Q<Label>("ending-body");
@@ -150,6 +151,12 @@ namespace FWF.RoadBack
             Click("tune-down", () => activeRadioDesk?.Nudge(-RadioDeskInteractable.FineStep));
             Click("tune-up", () => activeRadioDesk?.Nudge(RadioDeskInteractable.FineStep));
             Click("tune-up-coarse", () => activeRadioDesk?.Nudge(RadioDeskInteractable.CoarseStep));
+            Click("gain-down", () => activeRadioDesk?.NudgeGain(-RadioDeskInteractable.GainStep));
+            Click("gain-up", () => activeRadioDesk?.NudgeGain(RadioDeskInteractable.GainStep));
+
+            miniGames = GetComponent<RoadBackMiniGameOverlay>();
+            if (miniGames == null) miniGames = gameObject.AddComponent<RoadBackMiniGameOverlay>();
+            miniGames.Bind(root, hud);
 
             Click("note-close", CloseNotePanel);
             Click("bonnet-exit", () => player?.LeaveWreckBonnet());
@@ -529,6 +536,7 @@ namespace FWF.RoadBack
             CloseNotePanel();
             CloseRadioPanel();
             CloseJournal();
+            miniGames?.Close();
             StopAllCoroutines();
             StartCoroutine(DeathRoutine());
         }
@@ -610,8 +618,10 @@ namespace FWF.RoadBack
             activeRadioDesk = desk;
             radioOpen = true;
             openedFrame = Time.frameCount;
-            Show(radio, true);
-            RoadBackState.Instance?.SetModalPanelOpen(true);
+            // Pure 3D diegetic DispatchShortwaveRadio close-up — no flat UI slider box!
+            Show(radio, false);
+            if (miniGames != null) miniGames.OpenDispatchRadio(desk);
+            else RoadBackState.Instance?.SetModalPanelOpen(true);
         }
 
         public void CloseRadioPanel()
@@ -619,8 +629,10 @@ namespace FWF.RoadBack
             if (!radioOpen) return;
             radioOpen = false;
             Show(radio, false);
-            if (activeRadioDesk != null) activeRadioDesk.OnPanelClosed();
+            var desk = activeRadioDesk;
             activeRadioDesk = null;
+            if (miniGames != null && miniGames.IsOpen) miniGames.Close();
+            if (desk != null) desk.OnPanelClosed();
             RoadBackState.Instance?.SetModalPanelOpen(false);
         }
 
@@ -643,6 +655,11 @@ namespace FWF.RoadBack
             Focus("journal-close");
         }
 
+        public void OpenCratePuzzle(CampCrateInteractable crate) => miniGames?.OpenCratePuzzle(crate);
+        public void OpenGeneratorBreakerPanel(GeneratorPanelController panel) => miniGames?.OpenGeneratorBreakerPanel(panel);
+        public void OpenJeepBatteryWiring(Vector3 worldPos, Action onComplete) => miniGames?.OpenJeepBatteryWiring(worldPos, onComplete);
+        public void OpenJeepRadioBolts(Vector3 worldPos, Action onComplete) => miniGames?.OpenJeepRadioBolts(worldPos, onComplete);
+
         private void AddWarningComparison(ScrollView list, RoadBackState state)
         {
             ClueRecord camp = default, station = default;
@@ -653,22 +670,81 @@ namespace FWF.RoadBack
                 if (clue.Id == "station_handwriting_reveal") station = clue;
             }
             if (camp.Id == null || station.Id == null || !state.RadioRoomLatched) return;
+
+            int offsetY = 24;
+            int angle = -12;
+
+            var titleLine = Line("ALIGN THE TORN EDGES (shift & tilt until the hooked arrow lines up)", "eyebrow");
+            titleLine.style.marginTop = 12;
+            list.Add(titleLine);
+
             var pair = new VisualElement();
             pair.style.flexDirection = FlexDirection.Row;
-            foreach (var text in new[] { camp.Body, station.RightBody ?? station.Body })
-            {
-                var half = Line(text, "body");
-                half.style.width = Length.Percent(50);
-                pair.Add(half);
-            }
+            pair.style.marginBottom = 10;
+            var leftHalf = Line(camp.Body, "body");
+            leftHalf.style.width = Length.Percent(50);
+            var rightHalf = Line(station.RightBody ?? station.Body, "body");
+            rightHalf.style.width = Length.Percent(50);
+            pair.Add(leftHalf);
+            pair.Add(rightHalf);
             list.Add(pair);
+
+            var alignStatus = Line("", "eyebrow");
+            list.Add(alignStatus);
+
             var match = new Button(() =>
             {
-                const string realization = "The tear fits. The hooked arrow is mine. I sent myself the warning.";
+                const string realization = "The tear fits. The hooked arrow is mine. I sent myself the warning.\n\n" +
+                    "(Margin note on back: Tower relays couple in threes — watch for storm surges.)";
                 state.RecordClue("warning_matched", "My warning", realization);
                 OpenJournal();
-            }) { name = "match-warning", text = "Match the torn edges and hooked pencil marks" };
+            }) { name = "match-warning", text = "Confirm torn-edge match" };
             match.AddToClassList("button");
+            match.AddToClassList("primary");
+
+            void SyncAlign()
+            {
+                rightHalf.style.translate = new Translate(0, offsetY);
+                rightHalf.style.rotate = new Rotate(new Angle(angle, AngleUnit.Degree));
+                bool aligned = Mathf.Abs(offsetY) <= 4 && Mathf.Abs(angle) <= 4;
+                alignStatus.text = aligned
+                    ? "EDGES ALIGNED! The hooked pencil arrow matches exactly."
+                    : $"Offset: {offsetY:+#;-#;0} px  |  Tilt: {angle:+#;-#;0}°";
+                match.SetEnabled(aligned);
+            }
+
+            var controlsRow = new VisualElement();
+            controlsRow.AddToClassList("row");
+            Button AlignBtn(string name, string text, Action act)
+            {
+                var b = new Button(() => { act(); SyncAlign(); }) { name = name, text = text };
+                b.AddToClassList("button");
+                b.AddToClassList("small");
+                return b;
+            }
+            controlsRow.Add(AlignBtn("align-up", "Shift Up", () => offsetY = Mathf.Clamp(offsetY - 8, -32, 32)));
+            controlsRow.Add(AlignBtn("align-down", "Shift Down", () => offsetY = Mathf.Clamp(offsetY + 8, -32, 32)));
+            controlsRow.Add(AlignBtn("align-rot-left", "Tilt Left", () => angle = Mathf.Clamp(angle - 4, -24, 24)));
+            controlsRow.Add(AlignBtn("align-rot-right", "Tilt Right", () => angle = Mathf.Clamp(angle + 4, -24, 24)));
+            list.Add(controlsRow);
+
+            var inspect3DBtn = new Button(() =>
+            {
+                CloseJournal();
+                miniGames?.OpenTornNoteMatch(() =>
+                {
+                    const string realization = "The tear fits. The hooked arrow is mine. I sent myself the warning.\n\n" +
+                        "(Margin note on back: Tower relays couple in threes — watch for storm surges.)";
+                    state.RecordClue("warning_matched", "My warning", realization);
+                    state.AddCaption("[The torn pages lock together — the hooked arrow is your own handwriting!]", 4.5f);
+                    OpenJournal();
+                });
+            }) { name = "inspect-torn-3d", text = "Hold Torn Pages in 3D Flashlight Beam" };
+            inspect3DBtn.AddToClassList("button");
+            inspect3DBtn.AddToClassList("primary");
+            list.Add(inspect3DBtn);
+
+            SyncAlign();
             list.Add(match);
         }
 
@@ -685,8 +761,9 @@ namespace FWF.RoadBack
         {
             if (subScreen != null) { CloseSub(); return true; }
             if (FrontEndOpen) return true;
-            if (noteOpen) { CloseNotePanel(); return true; }
             if (radioOpen) { CloseRadioPanel(); return true; }
+            if (miniGames != null && miniGames.IsOpen) { miniGames.Close(); return true; }
+            if (noteOpen) { CloseNotePanel(); return true; }
             if (journalOpen) { CloseJournal(); return true; }
             return false;
         }
@@ -756,6 +833,8 @@ namespace FWF.RoadBack
 
             if (kb.wKey.wasPressedThisFrame) activeRadioDesk.Nudge(RadioDeskInteractable.CoarseStep);
             if (kb.sKey.wasPressedThisFrame) activeRadioDesk.Nudge(-RadioDeskInteractable.CoarseStep);
+            if (kb.zKey.wasPressedThisFrame) activeRadioDesk.NudgeGain(-RadioDeskInteractable.GainStep);
+            if (kb.xKey.wasPressedThisFrame) activeRadioDesk.NudgeGain(RadioDeskInteractable.GainStep);
             float wheel = Mouse.current != null ? Mouse.current.scroll.ReadValue().y : 0f;
             if (wheel != 0f) activeRadioDesk.Nudge(Mathf.Sign(wheel) * WalkieTuner.Step);
             if (kb.eKey.wasPressedThisFrame) activeRadioDesk.Transmit();
@@ -783,6 +862,11 @@ namespace FWF.RoadBack
             bool showHud = showGameplay && !seated;
             Show(bonnetExit, showGameplay && seated && !paused && !state.IsTransitioning);
             Show(hud, showHud);
+            if (radioOpen && activeRadioDesk != null && (miniGames == null || !miniGames.IsOpen))
+            {
+                // Workbench closed itself (e.g. step back button or transition) — keep radioOpen synced
+                CloseRadioPanel();
+            }
             if (radioOpen && activeRadioDesk != null) RefreshRadio();
             if (!showHud) return;
 
@@ -836,6 +920,8 @@ namespace FWF.RoadBack
         private void RefreshRadio()
         {
             radioFrequency.text = $"{activeRadioDesk.Frequency:0.000} MHz    signal {WalkieTuner.Meter(activeRadioDesk.Clarity)}";
+            if (radioGain != null)
+                radioGain.text = $"GAIN {Mathf.RoundToInt(activeRadioDesk.Gain * 100f)}%   match {WalkieTuner.Meter(activeRadioDesk.GainMatch01)}";
             needle.style.left = Length.Percent(activeRadioDesk.Dial01 * 98f);
             lockFill.style.width = Length.Percent(activeRadioDesk.Lock01 * 100f);
             lamp.EnableInClassList("lamp-on", activeRadioDesk.Locked);
@@ -878,6 +964,7 @@ namespace FWF.RoadBack
             CloseNotePanel();
             CloseRadioPanel();
             CloseJournal();
+            miniGames?.Close();
             StartCoroutine(CaptureResetRoutine(reason));
         }
 
@@ -920,11 +1007,12 @@ namespace FWF.RoadBack
             CloseNotePanel();
             CloseRadioPanel();
             CloseJournal();
+            miniGames?.Close();
             captureOrEndingActive = true;
             StartCoroutine(EndingFadeRoutine());
         }
 
-        // Stepping outside: the view tilts and goes black (no shaking when "reduce effects" is on).
+        // Loop 1 cliff-road escape: accelerating speedometer + frantic Space-to-brake failure before the crash.
         private IEnumerator EndingFadeRoutine()
         {
             var state = RoadBackState.Instance;

@@ -143,14 +143,21 @@ namespace FWF.RoadBack
             exitOpened = true;
             if (RoadBackAudio.Instance)
             {
-                RoadBackAudio.Instance.PlayAtPoint(RoadBackAudio.Instance.DoorLatchClip, transform.position, 0.65f, 12f, 0.92f);
-                RoadBackAudio.Instance.PlayAtPoint(RoadBackAudio.Instance.GateRattleClip, transform.position, 0.40f, 14f, 0.85f);
+                RoadBackAudio.Instance.PlayAtPoint(RoadBackAudio.Instance.MetalDoorClip, transform.position, 0.72f, 22f);
             }
-            state.AddCaption("[The iron lift-latch gives way. The service door swings open toward the runoff.]", 4.2f);
+            state.AddCaption("[The heavy metal service gate screeches open toward the runoff.]", 4.2f);
             var col = GetComponent<Collider>();
             if (col) col.enabled = false;
             var nav = GetComponent<NavMeshObstacle>();
             if (nav) nav.enabled = false;
+
+            // Stage the single Butcher visibly under the Lookout lantern right as the gate swings open
+            var stalker = StalkerController.FindMain();
+            if (stalker != null)
+            {
+                var playerCtrl = FindAnyObjectByType<RoadBackPlayerController>();
+                stalker.TriggerBridgeReveal(playerCtrl != null ? playerCtrl.transform : null);
+            }
 
             if (hardware)
             {

@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace FWF.RoadBack
 {
@@ -36,6 +37,7 @@ namespace FWF.RoadBack
         private float currentAngleY;
         private bool strikeBusy;
         private RoadBackPlayerController cachedPlayer;
+        private NavMeshObstacle gateNavObstacle;
 
         public WindGatePhase Phase => phase;
         public bool IsWedged => phase == WindGatePhase.WedgedOpen;
@@ -55,6 +57,27 @@ namespace FWF.RoadBack
             cachedPlayer = FindAnyObjectByType<RoadBackPlayerController>();
             currentAngleY = openAngleY;
             if (hingePivot != null) hingePivot.localRotation = Quaternion.Euler(0f, currentAngleY, 0f);
+            EnsureGateNavObstacle();
+        }
+
+        private void EnsureGateNavObstacle()
+        {
+            var host = strikeTrigger != null ? strikeTrigger.gameObject : gameObject;
+            gateNavObstacle = host.GetComponent<NavMeshObstacle>();
+            if (gateNavObstacle == null) gateNavObstacle = host.AddComponent<NavMeshObstacle>();
+            gateNavObstacle.shape = NavMeshObstacleShape.Box;
+            if (strikeTrigger is BoxCollider box)
+            {
+                gateNavObstacle.center = box.center;
+                gateNavObstacle.size = new Vector3(Mathf.Max(box.size.x, 0.8f), Mathf.Max(box.size.y, 2.4f), Mathf.Max(box.size.z, 2.2f));
+            }
+            else
+            {
+                gateNavObstacle.size = new Vector3(0.9f, 2.4f, 2.6f);
+            }
+            gateNavObstacle.carving = true;
+            gateNavObstacle.carveOnlyStationary = false;
+            gateNavObstacle.enabled = false;
         }
 
         private void Update()
@@ -128,6 +151,10 @@ namespace FWF.RoadBack
             {
                 strikeTrigger.enabled = phase == WindGatePhase.Slamming;
             }
+            if (gateNavObstacle != null)
+            {
+                gateNavObstacle.enabled = phase == WindGatePhase.Slamming || phase == WindGatePhase.ClosedHold;
+            }
         }
 
         private void EnterPhase(WindGatePhase next)
@@ -149,6 +176,13 @@ namespace FWF.RoadBack
                     RoadBackState.Instance.AddCaption("[Wind gate rattles — about to slam]");
                 }
             }
+            else if (next == WindGatePhase.Opening && playerNear)
+            {
+                if (RoadBackAudio.Instance != null)
+                {
+                    RoadBackAudio.Instance.PlayAtPoint(RoadBackAudio.Instance.MetalDoorClip, transform.position, 0.38f, 20f, 1.05f);
+                }
+            }
             else if (next == WindGatePhase.ClosedHold && playerNear)
             {
                 if (RoadBackAudio.Instance != null)
@@ -167,6 +201,7 @@ namespace FWF.RoadBack
             if (phase == WindGatePhase.WedgedOpen) return;
             phase = WindGatePhase.WedgedOpen;
             if (strikeTrigger != null) strikeTrigger.enabled = false;
+            if (gateNavObstacle != null) gateNavObstacle.enabled = false;
             RoadBackAudio.Instance?.PlayEquipmentPlacement(transform.position);
 
             if (RoadBackState.Instance != null)

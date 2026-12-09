@@ -82,7 +82,8 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.IsFalse(map.Shown);
             var puzzle = Object.FindAnyObjectByType<TowerRelayPuzzle>();
             puzzle.Flip(0);
-            puzzle.Flip(1);
+            puzzle.Flip(3);
+            puzzle.Flip(4);
             Assert.IsTrue(state.TransmitToMainland());
             yield return new WaitForSecondsRealtime(0.4f);
             Assert.IsTrue(map.Shown);

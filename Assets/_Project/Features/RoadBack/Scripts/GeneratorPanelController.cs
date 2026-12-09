@@ -18,23 +18,104 @@ namespace FWF.RoadBack
         [SerializeField] private AudioSource generatorAudio;
 
         private bool leverPulled;
+        public GeneratorBreakerLogic Breakers { get; } = new GeneratorBreakerLogic();
+
+        // In-world weathered 3D GeneratorBreakerBox.fbx visuals synced live on the station panel
+        private GameObject worldBreakerBox;
+        private Transform worldAmmeterNeedle;
+        private Transform worldYardBreaker;
+        private Transform worldDispatchBreaker;
+        private readonly Transform[] worldLoadBreakers = new Transform[5];
+        private readonly Renderer[] worldLoadLamps = new Renderer[5];
+        private Renderer worldYardLamp;
+        private Renderer worldDispatchLamp;
+        private Transform worldStartLever;
+        private float worldAmmeterDeg = 56f;
 
         public bool YardOpen { get; private set; }
         public bool DispatchSelected { get; private set; }
         public string CircuitStatus => !YardOpen ? "Open faulted yard breaker" :
-            !DispatchSelected ? "Select Dispatch feed" : "Dispatch ready";
+            !DispatchSelected ? "Select Dispatch feed" :
+            !Breakers.IsBalanced ? $"Balance dispatch load to {GeneratorBreakerLogic.TargetAmps}A (now {Breakers.CurrentAmps}A)" :
+            "Dispatch ready";
 
         private void Start()
         {
             if (!installedFuseVisual || !installedCableVisual) return;
             AddControl(installedFuseVisual, GeneratorInteractKind.YardBreaker, "YARD FAULT");
             AddControl(installedCableVisual, GeneratorInteractKind.RouteSelector, "DISPATCH FEED");
+            AddControl(installedFuseVisual, GeneratorInteractKind.BreakerBoard, "LOAD 12A", new Vector3(0.45f, 0.86f, 0.05f));
+            Mount3DBreakerCabinet();
         }
 
-        private void AddControl(GameObject slot, GeneratorInteractKind kind, string label)
+        private void Mount3DBreakerCabinet()
         {
+            var prefab = RoadBackPropVisuals.LoadPropPrefab("GeneratorBreakerBox");
+            if (prefab == null || installedFuseVisual == null) return;
+
+            worldBreakerBox = Instantiate(prefab, transform);
+            worldBreakerBox.name = "GeneratorBreakerBox3D";
+            RoadBackPropVisuals.ApplyPbrMaterials(worldBreakerBox);
+
+            // Mount cleanly above the fuse/cable slots facing +Z (toward player in pump yard!)
+            worldBreakerBox.transform.position = installedFuseVisual.transform.position + new Vector3(0.45f, 0.86f, 0.14f);
+            worldBreakerBox.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+            worldBreakerBox.transform.localScale = Vector3.one * 0.92f;
+
+            worldAmmeterNeedle = RoadBackPropVisuals.FindChildDeep(worldBreakerBox.transform, "Ammeter_Needle");
+            worldYardBreaker = RoadBackPropVisuals.FindChildDeep(worldBreakerBox.transform, "Breaker_YardFault");
+            worldDispatchBreaker = RoadBackPropVisuals.FindChildDeep(worldBreakerBox.transform, "Breaker_DispatchRoute");
+            worldYardLamp = RoadBackPropVisuals.FindChildDeep(worldBreakerBox.transform, "Lamp_YardFault")?.GetComponent<Renderer>();
+            worldDispatchLamp = RoadBackPropVisuals.FindChildDeep(worldBreakerBox.transform, "Lamp_DispatchRoute")?.GetComponent<Renderer>();
+            worldStartLever = RoadBackPropVisuals.FindChildDeep(worldBreakerBox.transform, "Start_Lever_Handle");
+
+            string[] loadNames = { "Load_2A", "Load_3A", "Load_4A", "Load_5A", "Load_7A" };
+            for (int i = 0; i < loadNames.Length; i++)
+            {
+                worldLoadBreakers[i] = RoadBackPropVisuals.FindChildDeep(worldBreakerBox.transform, "Breaker_" + loadNames[i]);
+                worldLoadLamps[i] = RoadBackPropVisuals.FindChildDeep(worldBreakerBox.transform, "Lamp_" + loadNames[i])?.GetComponent<Renderer>();
+            }
+            SyncWorldBreakerBox(instant: true);
+        }
+
+        private void SyncWorldBreakerBox(bool instant)
+        {
+            if (worldBreakerBox == null) return;
+            float targetDeg = Mathf.Lerp(56f, -56f, Mathf.Clamp(Breakers.CurrentAmps, 0, 20) / 20f);
+            worldAmmeterDeg = instant ? targetDeg : Mathf.Lerp(worldAmmeterDeg, targetDeg, Time.deltaTime * 10f);
+            if (worldAmmeterNeedle != null) worldAmmeterNeedle.localRotation = Quaternion.Euler(0f, 0f, worldAmmeterDeg);
+
+            ApplyWorldToggle(worldYardBreaker, worldYardLamp, YardOpen, false);
+            ApplyWorldToggle(worldDispatchBreaker, worldDispatchLamp, DispatchSelected, false);
+            for (int i = 0; i < worldLoadBreakers.Length && i < Breakers.Count; i++)
+            {
+                ApplyWorldToggle(worldLoadBreakers[i], worldLoadLamps[i], Breakers.IsOn(i), Breakers.Spec(i).IsShorted);
+            }
+            if (worldStartLever != null)
+            {
+                worldStartLever.localRotation = Quaternion.Euler(leverPulled ? 52f : 0f, 0f, 0f);
+            }
+        }
+
+        private static void ApplyWorldToggle(Transform lever, Renderer lamp, bool on, bool isShorted)
+        {
+            if (lever != null) lever.localRotation = Quaternion.Euler(on ? -34f : 34f, 0f, 0f);
+            if (lamp != null)
+            {
+                if (isShorted)
+                    RoadBackPropVisuals.SetRendererGlow(lamp, new Color(0.95f, 0.14f, 0.10f), new Color(1f, 0.16f, 0.10f) * 1.6f);
+                else if (on)
+                    RoadBackPropVisuals.SetRendererGlow(lamp, new Color(0.28f, 0.92f, 0.42f), new Color(0.25f, 0.95f, 0.38f) * 2.0f);
+                else
+                    RoadBackPropVisuals.SetRendererGlow(lamp, new Color(0.14f, 0.12f, 0.10f), Color.black);
+            }
+        }
+
+        private void AddControl(GameObject slot, GeneratorInteractKind kind, string label, Vector3? customOffset = null)
+        {
+            var offset = customOffset ?? new Vector3(0f, 0.44f, 0.05f);
             var control = EncounterFixture.Part(transform, label, PrimitiveType.Cube,
-                slot.transform.position + new Vector3(0f, 0.44f, 0.05f), new Vector3(0.36f, 0.25f, 0.18f),
+                slot.transform.position + offset, new Vector3(0.36f, 0.25f, 0.18f),
                 slot.GetComponent<Renderer>().sharedMaterial, true);
             control.AddComponent<GeneratorSlotInteractable>().Configure(this, kind);
             var plate = new GameObject(label).AddComponent<TextMesh>();
@@ -48,6 +129,44 @@ namespace FWF.RoadBack
             plate.characterSize = 0.025f;
             plate.fontSize = 32;
             plate.alignment = TextAlignment.Center;
+        }
+
+        public void OpenBreakerBoard()
+        {
+            var state = RoadBackState.Instance;
+            if (!state || state.GeneratorRunning || state.RadioRoomLatched) return;
+            var hud = FindAnyObjectByType<RoadBackHUD>();
+            hud?.OpenGeneratorBreakerPanel(this);
+        }
+
+        public BreakerToggleResult ToggleLoadBreaker(int index)
+        {
+            var state = RoadBackState.Instance;
+            var result = Breakers.Toggle(index);
+            var audio = RoadBackAudio.Instance;
+            if (result == BreakerToggleResult.ShortedTrip || result == BreakerToggleResult.OverloadTrip)
+            {
+                Vector3 sparkOrigin = worldBreakerBox != null ? worldBreakerBox.transform.position : transform.position + Vector3.up * 0.8f;
+                RoadBackPropVisuals.SpawnSparks(sparkOrigin, new Color(0.42f, 0.78f, 1.0f), 26, 2.8f, 0.016f);
+                if (audio != null)
+                {
+                    audio.PlayAtPoint(audio.GateSlamClip, transform.position, 0.9f, 24f, 1.4f);
+                    audio.PlayAtPoint(audio.TinTagRattleClip, transform.position, 0.85f, 24f, 0.7f);
+                }
+                string msg = result == BreakerToggleResult.ShortedTrip
+                    ? "[ARC! Shorted relay breaker tripped the entire board!]"
+                    : "[OVERLOAD (>12A)! Main breaker tripped loudly!]";
+                state?.AddCaption(msg, 3.5f);
+                state?.EmitNoise(transform.position, 35f, "Generator breaker arc");
+            }
+            else
+            {
+                if (audio != null) audio.PlayAtPoint(audio.DoorLatchClip, transform.position, 0.55f, 10f, result == BreakerToggleResult.Ready ? 1.25f : 0.95f);
+                if (result == BreakerToggleResult.Ready)
+                    state?.AddCaption("[Load balanced at 12A — dispatch bus ready!]", 3.0f);
+            }
+            UpdateStatusLamp(state);
+            return result;
         }
 
         public void ToggleCircuit(GeneratorInteractKind kind)
@@ -157,12 +276,14 @@ namespace FWF.RoadBack
                 return;
             }
 
-            if (!YardOpen || !DispatchSelected)
+            if (!YardOpen || !DispatchSelected || !Breakers.IsBalanced)
             {
                 var audio = RoadBackAudio.Instance;
                 if (audio) audio.PlayAtPoint(audio.DoorLatchClip, transform.position, 0.45f, 8f);
                 hud?.ShowToast(CircuitStatus);
                 state.AddCaption(CircuitStatus);
+                if (YardOpen && DispatchSelected && !Breakers.IsBalanced)
+                    hud?.OpenGeneratorBreakerPanel(this);
                 return;
             }
             if (!state.StartGenerator()) return;
@@ -201,6 +322,7 @@ namespace FWF.RoadBack
 
         private void Update()
         {
+            SyncWorldBreakerBox(instant: false);
             if (generatorAudio == null || !generatorAudio.isPlaying) return;
             float target = leverPulled ? 0.12f * RoadBackGraphicsSettings.CurrentSfxVolume : 0f;
             generatorAudio.volume = Mathf.MoveTowards(generatorAudio.volume, target, 0.2f * Time.deltaTime);
@@ -209,8 +331,8 @@ namespace FWF.RoadBack
 
         private void UpdateStatusLamp(RoadBackState state)
         {
-            if (generatorStatusLight == null) return;
-            generatorStatusLight.color = state.FuseInstalled && state.CableInstalled && YardOpen && DispatchSelected
+            if (generatorStatusLight == null || state == null) return;
+            generatorStatusLight.color = state.FuseInstalled && state.CableInstalled && YardOpen && DispatchSelected && Breakers.IsBalanced
                 ? new Color(0.95f, 0.72f, 0.18f) : new Color(0.9f, 0.25f, 0.15f);
         }
     }

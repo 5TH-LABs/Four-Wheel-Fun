@@ -207,6 +207,7 @@ namespace FWF.RoadBack
 
         private RainCycleController rainController;
         private RoadBackLastSignalLoop lastSignalLoop;
+        private LabradorEncounterController labradorEncounter;
 
         private void Awake()
         {
@@ -219,6 +220,8 @@ namespace FWF.RoadBack
             Instance = this;
             lastSignalLoop = GetComponent<RoadBackLastSignalLoop>();
             if (lastSignalLoop == null) lastSignalLoop = gameObject.AddComponent<RoadBackLastSignalLoop>();
+            labradorEncounter = GetComponent<LabradorEncounterController>();
+            if (labradorEncounter == null) labradorEncounter = gameObject.AddComponent<LabradorEncounterController>();
             rainController = FindAnyObjectByType<RainCycleController>();
             Time.timeScale = 1f;
 
@@ -338,7 +341,15 @@ namespace FWF.RoadBack
             if (WreckReached) return;
             WreckReached = true;
             if (!NeedsJeepRadio && !WashoutReached && !RoadReturned && !FuseCollected)
-                SetObjective("Search the wreck. Then find help along the road.");
+            {
+                bool dogBarkingUpRoad = labradorEncounter != null &&
+                    (labradorEncounter.Stage == LabradorStage.BarkingAtBarricade ||
+                     labradorEncounter.Stage == LabradorStage.RunningOutFromBarricade ||
+                     labradorEncounter.Stage == LabradorStage.WaitingAtBarricade);
+                SetObjective(dogBarkingUpRoad
+                    ? "Follow the barking sound up the road toward the yellow barricade."
+                    : "Search the wreck. Then find help along the road.");
+            }
         }
 
         public bool WreckReached { get; private set; }

@@ -64,6 +64,10 @@ namespace FWF.RoadBack
         public bool IsSpeaking => speaking;
         public AudioClip RingClip => ringClip;
         public AudioClip[] CallVoiceClips => callVoiceClips;
+        internal GameObject HandsetObject => handset;
+
+        private float axeChargeTime;
+        private bool axeCharging;
 
         public int Answered
         {
@@ -447,11 +451,13 @@ namespace FWF.RoadBack
         public bool SwingAxe()
         {
             if (activeTool != HeldTool.Axe || !heldAxe || Climbing) return false;
+            var chainAtSwing = FindAnyObjectByType<YardChainInteractable>();
+            bool timedHit = chainAtSwing == null || chainAtSwing.InSweetSpot;
             return heldAxe.Play(() =>
             {
                 var eye = Camera.main;
                 var chain = FindAnyObjectByType<YardChainInteractable>();
-                if (eye && chain && !chain.IsOpen && chain.InReach(eye.transform)) chain.Strike();
+                if (eye && chain && !chain.IsOpen && chain.InReach(eye.transform)) chain.Strike(timedHit);
             });
         }
 
@@ -555,15 +561,37 @@ namespace FWF.RoadBack
                 State.SetModalPanelOpen(true);
                 return true;
             }
+            if (activeTool == HeldTool.Axe && heldAxe != null && !heldAxe.Swinging && Mouse.current != null && Cursor.lockState == CursorLockMode.Locked)
+            {
+                if (Mouse.current.leftButton.wasPressedThisFrame)
+                {
+                    axeCharging = true;
+                    axeChargeTime = 0f;
+                }
+                else if (axeCharging && Mouse.current.leftButton.isPressed)
+                {
+                    axeChargeTime += Time.deltaTime;
+                    heldAxe.SetHoldCharge(Mathf.Clamp01(axeChargeTime / 0.28f));
+                }
+                else if (axeCharging && !Mouse.current.leftButton.isPressed)
+                {
+                    axeCharging = false;
+                    axeChargeTime = 0f;
+                    SwingAxe();
+                }
+            }
+            else if (axeCharging)
+            {
+                axeCharging = false;
+                axeChargeTime = 0f;
+                if (heldAxe != null) heldAxe.SetHoldCharge(0f);
+            }
+
             if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame && Cursor.lockState == CursorLockMode.Locked)
             {
                 if (activeTool == HeldTool.Handset)
                 {
                     Answer();
-                }
-                else if (activeTool == HeldTool.Axe)
-                {
-                    SwingAxe();
                 }
                 else if (activeTool == HeldTool.Torch)
                 {

@@ -42,9 +42,15 @@ namespace FWF.RoadBack
         public AudioClip TruckAccelerateClip { get; private set; }
         public AudioClip HelicopterClip { get; private set; }
         public AudioClip MetalDoorClip { get; private set; }
+        public AudioClip ButcherGrowlClip { get; private set; }
+        public AudioClip ButcherAlertGrowlClip { get; private set; }
+        public AudioClip DogBarkClip { get; private set; }
+        public AudioClip DogDoubleBarkClip { get; private set; }
+        public AudioClip DogWarningBarkClip { get; private set; }
         private AudioClip equipClip;
         private AudioClip placeEquipmentClip;
         public float WreckEffectsGain { get; internal set; } = 1f;
+        public float WreckMusicGain { get; internal set; } = 1f;
 
         private AudioSource uiSource;
         private AudioSource[] oneShotPool;
@@ -103,7 +109,14 @@ namespace FWF.RoadBack
             uiSource.PlayOneShot(clip, volume * WreckEffectsGain * RoadBackGraphicsSettings.CurrentSfxVolume);
         }
 
-        public void PlayAtPoint(AudioClip clip, Vector3 position, float volume = 0.8f, float maxDistance = 28f, float pitch = 1f)
+        public void PlayAtPoint(
+            AudioClip clip,
+            Vector3 position,
+            float volume = 0.8f,
+            float maxDistance = 28f,
+            float pitch = 1f,
+            float minDistance = 2f,
+            bool bypassWreckDucking = false)
         {
             if (clip == null || oneShotPool == null || oneShotPool.Length == 0) return;
 
@@ -127,11 +140,13 @@ namespace FWF.RoadBack
             }
             if (chosen == null) return;
 
+            float duck = bypassWreckDucking ? 1f : WreckEffectsGain;
             chosen.transform.position = position;
             chosen.clip = clip;
-            chosen.volume = volume * WreckEffectsGain * RoadBackGraphicsSettings.CurrentSfxVolume;
+            chosen.volume = Mathf.Clamp01(volume * duck * RoadBackGraphicsSettings.CurrentSfxVolume);
             chosen.pitch = pitch;
-            chosen.maxDistance = maxDistance;
+            chosen.minDistance = Mathf.Max(0.5f, minDistance);
+            chosen.maxDistance = Mathf.Max(chosen.minDistance + 1f, maxDistance);
             chosen.Play();
         }
 
@@ -163,6 +178,14 @@ namespace FWF.RoadBack
             SosTransmitClip = MakeNotes("SosTransmit", new[] { 587.33f, 587.33f, 880f }, 0.35f, 0.18f, 0.42f, false);
             TruckIdleLoop = MakeEngine("TruckIdle", 2.2f, 42f, 0.42f);
             TruckAccelerateClip = MakeAccelerate("TruckAccel", 3.0f, 44f, 115f, 0.55f);
+            ButcherGrowlClip = MakeGrowl("ButcherGrowl", 1.45f, 76f, 58f, 0.58f);
+            ButcherAlertGrowlClip = MakeGrowl("ButcherAlertGrowl", 1.15f, 94f, 64f, 0.72f);
+            DogBarkClip = Resources.Load<AudioClip>("RoadBack/Mix/DogBark") ??
+                MakeDogBark("DogBark", new[] { 0.0f }, new[] { 0.24f }, new[] { 235f }, 0.96f, false);
+            DogDoubleBarkClip = Resources.Load<AudioClip>("RoadBack/Mix/DogDoubleBark") ??
+                MakeDogBark("DogDoubleBark", new[] { 0.0f, 0.34f }, new[] { 0.23f, 0.26f }, new[] { 230f, 255f }, 0.98f, false);
+            DogWarningBarkClip = Resources.Load<AudioClip>("RoadBack/Mix/DogWarningBark") ??
+                MakeDogBark("DogWarningBark", new[] { 0.0f, 0.26f }, new[] { 0.22f, 0.28f }, new[] { 195f, 215f }, 1.0f, true);
         }
 
         private static AudioClip MakeNotes(string name, float[] freqs, float noteLen, float gapLen, float amp, bool warm)
@@ -415,6 +438,145 @@ namespace FWF.RoadBack
                 phase += 2f * Mathf.PI * f / SampleRate;
                 float fadeOut = 1f - Mathf.SmoothStep(0.65f, 1f, u);
                 data[i] = (0.65f * Mathf.Sin(phase) + 0.35f * Mathf.Sin(phase * 2f)) * fadeOut * amp;
+            }
+
+            var clip = AudioClip.Create(name, total, 1, SampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private static AudioClip MakeGrowl(string name, float duration, float startFreq, float endFreq, float amp)
+        {
+            int total = Mathf.RoundToInt(duration * SampleRate);
+            float[] data = new float[total];
+            uint seed = (uint)(name.GetHashCode() ^ 0x6B4D219Du);
+            float phase = 0f;
+            float lp = 0f, prev = 0f;
+            for (int i = 0; i < total; i++)
+            {
+                float u = i / (float)total;
+                float t = i / (float)SampleRate;
+                float attack = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(u / 0.16f));
+                float release = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((u - 0.62f) / 0.38f));
+                // Guttural vocal-cord pulse modulation (19-23 Hz rasp)
+                float rasp = 0.68f + 0.32f * Mathf.Sin(2f * Mathf.PI * (20f + 4f * Mathf.Sin(t * 3.1f)) * t);
+                float env = attack * release * rasp;
+
+                float f = Mathf.Lerp(startFreq, endFreq, Mathf.SmoothStep(0f, 1f, u));
+                phase += 2f * Mathf.PI * f / SampleRate;
+                float voice = 0.52f * Mathf.Sin(phase)
+                            + 0.28f * Mathf.Sin(phase * 2.01f)
+                            + 0.14f * Mathf.Sin(phase * 3.04f)
+                            + 0.08f * Mathf.Sin(phase * 4.5f);
+                // Soft wave-shaping grit
+                voice = Mathf.Clamp(voice * 1.35f, -0.95f, 0.95f);
+
+                // Bandpass breathy throat air
+                seed = seed * 1664525u + 1013904223u;
+                float rnd = ((seed >> 8) & 0xFFFFFF) / (float)0x7FFFFF - 1f;
+                lp += 0.24f * (rnd - lp);
+                float breath = lp - prev * 0.72f;
+                prev = lp;
+
+                data[i] = (voice * 0.76f + breath * 0.38f) * env * amp;
+            }
+
+            var clip = AudioClip.Create(name, total, 1, SampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private static AudioClip MakeDogBark(string name, float[] offsets, float[] durations, float[] baseFreqs, float amp, bool harsh)
+        {
+            float endTime = 0f;
+            for (int b = 0; b < offsets.Length; b++)
+                endTime = Mathf.Max(endTime, offsets[b] + durations[b] + 0.08f);
+
+            int total = Mathf.Max(1, Mathf.RoundToInt(endTime * SampleRate));
+            float[] data = new float[total];
+            uint seed = (uint)(name.GetHashCode() ^ 0x4D2A9C13u);
+
+            for (int b = 0; b < offsets.Length; b++)
+            {
+                int startSample = Mathf.RoundToInt(offsets[b] * SampleRate);
+                int len = Mathf.RoundToInt(durations[b] * SampleRate);
+                float fBase = baseFreqs[b];
+                float phase = 0f;
+
+                // Two-pole vocal-tract resonators (F1 chest formant ~580 Hz, F2 muzzle formant ~1280 Hz)
+                float f1 = harsh ? 510f : 600f;
+                float f2 = harsh ? 1180f : 1340f;
+                float r1 = 0.92f, r2 = 0.88f;
+                float a11 = -2f * r1 * Mathf.Cos(2f * Mathf.PI * f1 / SampleRate);
+                float a12 = r1 * r1;
+                float a21 = -2f * r2 * Mathf.Cos(2f * Mathf.PI * f2 / SampleRate);
+                float a22 = r2 * r2;
+                float y1_1 = 0f, y1_2 = 0f;
+                float y2_1 = 0f, y2_2 = 0f;
+                float noiseLp = 0f;
+
+                for (int i = 0; i < len && startSample + i < total; i++)
+                {
+                    float u = i / (float)len;
+                    float t = i / (float)SampleRate;
+
+                    // Percussive canine bark envelope: crisp chest burst, brief sustain, quick taper
+                    float attack = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(u / 0.11f));
+                    float decay = Mathf.Exp(-Mathf.Max(0f, u - 0.14f) * (harsh ? 4.4f : 5.2f));
+                    float tailCut = 1f - Mathf.SmoothStep(0.84f, 1f, u);
+                    float env = attack * decay * tailCut;
+
+                    // Arch pitch contour (quick rise to bark peak, then steep fall: "WOO-of")
+                    float pitchArc = u < 0.24f
+                        ? Mathf.Lerp(0.95f, 1.42f, Mathf.SmoothStep(0f, 1f, u / 0.24f))
+                        : Mathf.Lerp(1.42f, 0.66f, Mathf.SmoothStep(0f, 1f, (u - 0.24f) / 0.76f));
+                    float freq = fBase * pitchArc;
+                    phase += freq / SampleRate;
+                    if (phase >= 1f) phase -= 1f;
+
+                    // Rich glottal saw/pulse excitation with vocal roughness
+                    float glottal = (2f * phase - 1f) * 0.55f + Mathf.Sin(2f * Mathf.PI * phase) * 0.45f;
+                    if (harsh)
+                    {
+                        float rasp = 0.75f + 0.25f * Mathf.Sin(2f * Mathf.PI * 34f * t);
+                        glottal = Mathf.Clamp(glottal * 1.65f, -1f, 1f) * rasp;
+                    }
+
+                    // Breathy muzzle puff noise (strongest at bark onset)
+                    seed = seed * 1664525u + 1013904223u;
+                    float rnd = ((seed >> 8) & 0xFFFFFF) / (float)0x7FFFFF - 1f;
+                    noiseLp += 0.34f * (rnd - noiseLp);
+                    float puff = noiseLp * (0.45f + 0.9f * Mathf.Exp(-u * 9f));
+
+                    float exc = glottal * 0.74f + puff * (harsh ? 0.52f : 0.38f);
+
+                    float out1 = exc * 0.22f - a11 * y1_1 - a12 * y1_2;
+                    y1_2 = y1_1;
+                    y1_1 = out1;
+
+                    float out2 = exc * 0.16f - a21 * y2_1 - a22 * y2_2;
+                    y2_2 = y2_1;
+                    y2_1 = out2;
+
+                    float sample = (out1 * 0.78f + out2 * 0.48f + exc * 0.28f) * env * amp;
+                    // Soft saturation so barks punch cleanly without clipping
+                    sample = sample / (1f + Mathf.Abs(sample) * 0.38f);
+                    data[startSample + i] = Mathf.Clamp(data[startSample + i] + sample, -0.98f, 0.98f);
+                }
+            }
+
+            // Normalize waveform cleanly to strong peak loudness so dog barks carry clearly over storm ambience
+            float peak = 0f;
+            for (int i = 0; i < total; i++)
+            {
+                float a = Mathf.Abs(data[i]);
+                if (a > peak) peak = a;
+            }
+            if (peak > 0.001f)
+            {
+                float norm = Mathf.Clamp(amp, 0.5f, 0.98f) / peak;
+                for (int i = 0; i < total; i++)
+                    data[i] = Mathf.Clamp(data[i] * norm, -0.98f, 0.98f);
             }
 
             var clip = AudioClip.Create(name, total, 1, SampleRate, false);

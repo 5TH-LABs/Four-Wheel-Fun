@@ -76,7 +76,7 @@
         <ui:VisualElement name="radio" class="screen dim">
             <ui:VisualElement class="panel wide">
                 <ui:Label text="STATION THREE: EMERGENCY RADIO" class="heading" />
-                <ui:Label text="A/D tune (hold to creep)  |  W/S jump  |  wheel  |  E send. Hold the carrier until the lock fills." class="body" />
+                <ui:Label text="A/D tune (hold to creep)  |  W/S jump  |  Z/X gain  |  wheel  |  E send. Hold carrier &amp; gain until lock fills." class="body" />
                 <ui:Label name="radio-frequency" class="heading" />
                 <ui:VisualElement class="row">
                     <ui:VisualElement class="dial"><ui:VisualElement name="needle" class="needle" /></ui:VisualElement>
@@ -88,6 +88,11 @@
                     <ui:Button name="tune-down" text="&lt;  fine" class="button tune" />
                     <ui:Button name="tune-up" text="fine  &gt;" class="button tune" />
                     <ui:Button name="tune-up-coarse" text="0.1  &gt;&gt;" class="button tune" />
+                </ui:VisualElement>
+                <ui:VisualElement class="row">
+                    <ui:Button name="gain-down" text="Gain -" class="button small" />
+                    <ui:Button name="gain-up" text="Gain +" class="button small" />
+                    <ui:Label name="radio-gain" class="eyebrow" />
                 </ui:VisualElement>
                 <ui:Label name="radio-caption" class="body" />
                 <ui:Label name="radio-status" class="eyebrow" />

@@ -73,6 +73,8 @@ namespace FWF.RoadBack
         readonly RaycastHit[] interactionHits = new RaycastHit[24];
         readonly Collider[] clearanceHits = new Collider[16];
         private RoadBackInteractable currentTarget;
+        private DelayedShedBell activeWindingBell;
+        private HangingTinTag activeTyingTag;
         private RoadBackHUD hud;
         private bool hudSearched;
         private RoadBackFieldKit fieldKit;
@@ -459,9 +461,29 @@ namespace FWF.RoadBack
             if(nearestTarget>nearestSolid+.015f)currentTarget=null;
 
             var kb = Keyboard.current;
+            bool eHeld = kb != null && kb.eKey.isPressed;
             if (currentTarget != null && kb != null && kb.eKey.wasPressedThisFrame)
             {
                 currentTarget.Interact(this);
+                if (currentTarget is DelayedShedBell bell && bell.IsWinding) activeWindingBell = bell;
+                if (currentTarget is HangingTinTag tag && tag.IsTying) activeTyingTag = tag;
+            }
+            if (currentTarget is CampCrateInteractable crate && kb != null && kb.qKey.wasPressedThisFrame)
+            {
+                crate.Knock(this);
+            }
+
+            if (activeWindingBell != null)
+            {
+                bool keepHolding = eHeld && currentTarget == activeWindingBell;
+                activeWindingBell.TickWind(keepHolding, Time.deltaTime);
+                if (!activeWindingBell.IsWinding) activeWindingBell = null;
+            }
+            if (activeTyingTag != null)
+            {
+                bool keepHolding = eHeld && currentTarget == activeTyingTag;
+                activeTyingTag.TickTie(keepHolding, Time.deltaTime);
+                if (!activeTyingTag.IsTying) activeTyingTag = null;
             }
         }
 

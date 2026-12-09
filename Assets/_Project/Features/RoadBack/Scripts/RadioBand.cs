@@ -30,8 +30,13 @@ namespace FWF.RoadBack
         /// <summary>The one rule the player learns: nothing on this island is clean. A clean voice is a mimic.</summary>
         public bool Clean => Kind == StationKind.Mimic || Kind == StationKind.Lure;
 
-        public float CentreAt(float time) =>
-            Frequency + (Drift > 0f ? Drift * Mathf.Sin(time * (Mathf.PI * 2f / RadioBand.DriftPeriod)) : 0f);
+        public float CentreAt(float time)
+        {
+            if (Drift <= 0f) return Frequency;
+            float a = time * (Mathf.PI * 2f / RadioBand.DriftPeriod);
+            // Gusty double-harmonic drift: 0 at t=0, full peak at t=0.25*DriftPeriod, unpredictable surges in between.
+            return Frequency + Drift * (0.70f * Mathf.Sin(a) + 0.30f * Mathf.Sin(a * 5f));
+        }
 
         public bool IsOnAir(RadioProgress progress) => OnAir == null || OnAir(progress);
     }
