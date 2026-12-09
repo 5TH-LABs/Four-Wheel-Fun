@@ -150,6 +150,61 @@ namespace FWF.Jeep.Tests.PlayMode
             AssertAimable(door, player, "The Jeep's door at the parking spot");
         }
 
+        /// <summary>
+        /// Regression: the station battery was once placed by a ray from above and ended up on the roof
+        /// (y 11.6), where nobody could find it. The radio room is x 145-153, z 73-81 with its floor at y 8.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator LoopOne_StationBattery_LiesOnTheFloorInsideTheRadioRoom()
+        {
+            yield return Load(0, false);
+            var battery = Object.FindObjectsByType<JeepPartInteraction>().Single(p => p.name == "Jeep Station Battery");
+            Vector3 p = battery.transform.position;
+            Assert.That(p.x, Is.InRange(145.6f, 152.4f), "Inside the radio room (x).");
+            Assert.That(p.z, Is.InRange(73.6f, 80.4f), "Inside the radio room (z).");
+            Assert.That(p.y, Is.InRange(7.9f, 8.6f), "On the floor, not on the roof.");
+        }
+
+        /// <summary>
+        /// Regression: latching the west door trapped the player inside. The latch now unbolts both
+        /// doors from inside, so the battery can be carried back to the Jeep.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator LoopOne_LatchedRoom_CanBeUnboltedFromInside_BothDoorsOpen()
+        {
+            yield return Load(0, false);
+            var state = RoadBackState.Instance;
+            var player = Object.FindAnyObjectByType<RoadBackPlayerController>();
+            var latch = Object.FindAnyObjectByType<RadioRoomDoorLatch>();
+            state.CollectFuse();
+            state.CollectCable();
+            state.InstallFuse();
+            state.InstallCable();
+            state.StartGenerator();
+
+            var controller = player.GetComponent<CharacterController>();
+            controller.enabled = false;
+            player.transform.position = new Vector3(147.2f, 8.1f, 76f);
+            controller.enabled = true;
+            Physics.SyncTransforms();
+
+            latch.Interact(player);
+            Assert.IsTrue(latch.IsWestLatched, "The door latches behind the player.");
+            Assert.IsFalse(latch.IsEastUnlocked);
+            Assert.IsTrue(latch.CanInteract, "A latched room can still be unbolted from inside.");
+            StringAssert.Contains("Unbolt", latch.Prompt);
+            AssertAimable(latch, player, "The door latch from inside the room");
+
+            latch.Interact(player);
+            Assert.IsFalse(latch.IsWestLatched, "The west door opens again.");
+            Assert.IsTrue(latch.IsEastUnlocked, "The east exit opens too.");
+            Assert.IsFalse(latch.CanInteract, "Nothing left to unbolt.");
+            var westBlocker = (Collider)typeof(RadioRoomDoorLatch)
+                .GetField("westDoorBlocker", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(latch);
+            Assert.IsFalse(westBlocker.enabled, "Nothing blocks the west doorway.");
+            Assert.IsTrue(state.RadioRoomLatched, "The Butcher stays away: the story state is unchanged.");
+        }
+
         [UnityTest]
         public IEnumerator Drive_ShowsTheSpeedometerAndBrakeCue()
         {

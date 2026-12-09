@@ -354389,7 +354389,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 1113359224}
+  - {fileID: 797959428}
   m_Father: {fileID: 998534271}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &1043455666
@@ -836231,67 +836231,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 294107356}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1001 &709677078
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: 1596165967706890574, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
-      propertyPath: loops
-      value: 2
-      objectReference: {fileID: 0}
-    - target: {fileID: 1942895137261435987, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 21
-      objectReference: {fileID: 0}
-    - target: {fileID: 1942895137261435987, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 1.919795
-      objectReference: {fileID: 0}
-    - target: {fileID: 1942895137261435987, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 22.200005
-      objectReference: {fileID: 0}
-    - target: {fileID: 1942895137261435987, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: -0.00000004371139
-      objectReference: {fileID: 0}
-    - target: {fileID: 1942895137261435987, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1942895137261435987, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 1942895137261435987, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1942895137261435987, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1942895137261435987, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1942895137261435987, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216474601792770197, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
-      propertyPath: m_Name
-      value: Jeep Spare Battery
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
 --- !u!1001 &898625266
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -836421,104 +836360,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 294107356}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1001 &1113359223
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 1043455665}
-    m_Modifications:
-    - target: {fileID: 534973929572089485, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: -0.2
-      objectReference: {fileID: 0}
-    - target: {fileID: 3323288680853848855, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -0.55
-      objectReference: {fileID: 0}
-    - target: {fileID: 3323288680853848855, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0.93
-      objectReference: {fileID: 0}
-    - target: {fileID: 3323288680853848855, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 1.4
-      objectReference: {fileID: 0}
-    - target: {fileID: 4941903149712826860, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0.12
-      objectReference: {fileID: 0}
-    - target: {fileID: 4941903149712826860, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: -0.16
-      objectReference: {fileID: 0}
-    - target: {fileID: 5609382928764079539, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5609382928764079539, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5609382928764079539, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5609382928764079539, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 5609382928764079539, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5609382928764079539, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5609382928764079539, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5609382928764079539, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5609382928764079539, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5609382928764079539, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5764574235728879315, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
-      propertyPath: m_Name
-      value: Jeep Wreck Parts
-      objectReference: {fileID: 0}
-    - target: {fileID: 6525000494475115950, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -0.85
-      objectReference: {fileID: 0}
-    - target: {fileID: 6525000494475115950, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0.95
-      objectReference: {fileID: 0}
-    - target: {fileID: 6525000494475115950, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: -0.15
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
---- !u!4 &1113359224 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 5609382928764079539, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
-  m_PrefabInstance: {fileID: 1113359223}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1259209143
 GameObject:
   m_ObjectHideFlags: 0
@@ -836667,67 +836508,6 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.94, y: 1.41, z: 4.19}
   m_Center: {x: 0, y: 0, z: 0}
---- !u!1001 &1557629889
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: 1596165967706890574, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
-      propertyPath: loops
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 1942895137261435987, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 147.3
-      objectReference: {fileID: 0}
-    - target: {fileID: 1942895137261435987, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 11.619999
-      objectReference: {fileID: 0}
-    - target: {fileID: 1942895137261435987, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 80.6
-      objectReference: {fileID: 0}
-    - target: {fileID: 1942895137261435987, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 0.7071068
-      objectReference: {fileID: 0}
-    - target: {fileID: 1942895137261435987, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1942895137261435987, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0.7071068
-      objectReference: {fileID: 0}
-    - target: {fileID: 1942895137261435987, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1942895137261435987, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1942895137261435987, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1942895137261435987, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216474601792770197, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
-      propertyPath: m_Name
-      value: Jeep Station Battery
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
 --- !u!1 &1588221244
 GameObject:
   m_ObjectHideFlags: 0
@@ -836922,63 +836702,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 294107356}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1001 &2037445872
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: 1290121736377739984, guid: 87ccbc5789ead0e4190e54929f2be80b, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1290121736377739984, guid: 87ccbc5789ead0e4190e54929f2be80b, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1290121736377739984, guid: 87ccbc5789ead0e4190e54929f2be80b, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1290121736377739984, guid: 87ccbc5789ead0e4190e54929f2be80b, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 1290121736377739984, guid: 87ccbc5789ead0e4190e54929f2be80b, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1290121736377739984, guid: 87ccbc5789ead0e4190e54929f2be80b, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1290121736377739984, guid: 87ccbc5789ead0e4190e54929f2be80b, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1290121736377739984, guid: 87ccbc5789ead0e4190e54929f2be80b, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1290121736377739984, guid: 87ccbc5789ead0e4190e54929f2be80b, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1290121736377739984, guid: 87ccbc5789ead0e4190e54929f2be80b, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7209639512805202009, guid: 87ccbc5789ead0e4190e54929f2be80b, type: 3}
-      propertyPath: m_Name
-      value: Jeep Driving HUD
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 87ccbc5789ead0e4190e54929f2be80b, type: 3}
 --- !u!1 &2059692274
 GameObject:
   m_ObjectHideFlags: 0
@@ -837041,6 +836764,283 @@ Transform:
   m_Children: []
   m_Father: {fileID: 294107356}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &600910198
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 1596165967706890574, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
+      propertyPath: loops
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1942895137261435987, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 147.4
+      objectReference: {fileID: 0}
+    - target: {fileID: 1942895137261435987, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1942895137261435987, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 76.9
+      objectReference: {fileID: 0}
+    - target: {fileID: 1942895137261435987, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 1942895137261435987, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1942895137261435987, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 1942895137261435987, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1942895137261435987, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1942895137261435987, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1942895137261435987, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2216474601792770197, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
+      propertyPath: m_Name
+      value: Jeep Station Battery
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
+--- !u!1001 &714554326
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 1596165967706890574, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
+      propertyPath: loops
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 1942895137261435987, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 21
+      objectReference: {fileID: 0}
+    - target: {fileID: 1942895137261435987, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 1.919795
+      objectReference: {fileID: 0}
+    - target: {fileID: 1942895137261435987, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 22.200005
+      objectReference: {fileID: 0}
+    - target: {fileID: 1942895137261435987, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.00000004371139
+      objectReference: {fileID: 0}
+    - target: {fileID: 1942895137261435987, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1942895137261435987, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1942895137261435987, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1942895137261435987, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1942895137261435987, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1942895137261435987, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2216474601792770197, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
+      propertyPath: m_Name
+      value: Jeep Spare Battery
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 61ac2bda65cab534d9a1153a954d9c6b, type: 3}
+--- !u!1001 &797959427
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1043455665}
+    m_Modifications:
+    - target: {fileID: 534973929572089485, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.2
+      objectReference: {fileID: 0}
+    - target: {fileID: 3323288680853848855, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0.55
+      objectReference: {fileID: 0}
+    - target: {fileID: 3323288680853848855, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.93
+      objectReference: {fileID: 0}
+    - target: {fileID: 3323288680853848855, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 1.4
+      objectReference: {fileID: 0}
+    - target: {fileID: 4941903149712826860, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.12
+      objectReference: {fileID: 0}
+    - target: {fileID: 4941903149712826860, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.16
+      objectReference: {fileID: 0}
+    - target: {fileID: 5609382928764079539, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5609382928764079539, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5609382928764079539, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5609382928764079539, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5609382928764079539, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5609382928764079539, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5609382928764079539, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5609382928764079539, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5609382928764079539, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5609382928764079539, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5764574235728879315, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
+      propertyPath: m_Name
+      value: Jeep Wreck Parts
+      objectReference: {fileID: 0}
+    - target: {fileID: 6525000494475115950, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0.85
+      objectReference: {fileID: 0}
+    - target: {fileID: 6525000494475115950, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.95
+      objectReference: {fileID: 0}
+    - target: {fileID: 6525000494475115950, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.15
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
+--- !u!4 &797959428 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 5609382928764079539, guid: 6a78e709732ca7942af4e6632b5569ed, type: 3}
+  m_PrefabInstance: {fileID: 797959427}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &850512606
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 1290121736377739984, guid: 87ccbc5789ead0e4190e54929f2be80b, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1290121736377739984, guid: 87ccbc5789ead0e4190e54929f2be80b, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1290121736377739984, guid: 87ccbc5789ead0e4190e54929f2be80b, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1290121736377739984, guid: 87ccbc5789ead0e4190e54929f2be80b, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1290121736377739984, guid: 87ccbc5789ead0e4190e54929f2be80b, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1290121736377739984, guid: 87ccbc5789ead0e4190e54929f2be80b, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1290121736377739984, guid: 87ccbc5789ead0e4190e54929f2be80b, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1290121736377739984, guid: 87ccbc5789ead0e4190e54929f2be80b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1290121736377739984, guid: 87ccbc5789ead0e4190e54929f2be80b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1290121736377739984, guid: 87ccbc5789ead0e4190e54929f2be80b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7209639512805202009, guid: 87ccbc5789ead0e4190e54929f2be80b, type: 3}
+      propertyPath: m_Name
+      value: Jeep Driving HUD
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 87ccbc5789ead0e4190e54929f2be80b, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -837058,8 +837058,8 @@ SceneRoots:
   - {fileID: 1726892962}
   - {fileID: 547830454}
   - {fileID: 278897673}
-  - {fileID: 2037445872}
-  - {fileID: 709677078}
-  - {fileID: 1557629889}
   - {fileID: 294107356}
   - {fileID: 276785905}
+  - {fileID: 850512606}
+  - {fileID: 714554326}
+  - {fileID: 600910198}
