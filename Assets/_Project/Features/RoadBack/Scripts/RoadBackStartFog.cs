@@ -28,7 +28,7 @@ namespace FWF.RoadBack
         // Kept darker than it looks like it should be. Fog colour does not scale with the
         // lighting grade, so a fog that reads fine by day becomes the brightest thing on screen
         // once the scene is graded down — a pale sheet the torch and the lightning cannot beat.
-        [SerializeField] private Color concealedColor = new Color(0.028f, 0.036f, 0.043f);
+        [SerializeField] private Color concealedColor = new Color(0.020f, 0.026f, 0.031f);
 
         private bool authoredCaptured;
         private bool authoredFog;
@@ -108,6 +108,19 @@ namespace FWF.RoadBack
         }
 
         /// <summary>Lets the reveal be eased in over time rather than snapping.</summary>
+        /// <summary>The fog colour this applies while concealing.</summary>
+        public Color ConcealedColor => concealedColor;
+
+        /// <summary>
+        /// Changes the fog colour while concealing. The storm re-samples the weather's colour
+        /// at the start of each strike, so a change made here survives the next flash.
+        /// </summary>
+        public void SetConcealedColor(Color color)
+        {
+            concealedColor = color;
+            if (IsConcealing) RenderSettings.fogColor = color;
+        }
+
         public void SetDensity(float density)
         {
             RenderSettings.fogDensity = Mathf.Max(0f, density);
