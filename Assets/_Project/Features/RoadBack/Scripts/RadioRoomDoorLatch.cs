@@ -20,6 +20,8 @@ namespace FWF.RoadBack
         private bool westLatched;
         private bool eastUnlocked;
         private float westCloseLerp;
+        private float westTarget;
+        private bool unbolted;
         private float eastOpenLerp;
         private float graceTimer;
 
@@ -55,9 +57,12 @@ namespace FWF.RoadBack
         {
             get
             {
-                if (!base.CanInteract || westLatched) return false;
+                if (!base.CanInteract || unbolted) return false;
                 var state = RoadBackState.Instance;
-                return state != null && state.GeneratorRunning;
+                if (state == null) return false;
+                // Latched: the same handle unbolts both doors from inside, so the room is never a trap.
+                if (westLatched) return true;
+                return state.GeneratorRunning;
             }
         }
 
@@ -72,7 +77,12 @@ namespace FWF.RoadBack
         public override void Interact(RoadBackPlayerController player)
         {
             var state = RoadBackState.Instance;
-            if (westLatched || state == null) return;
+            if (state == null) return;
+            if (westLatched)
+            {
+                Unbolt(state);
+                return;
+            }
             // Prevent permanent outside-latch soft-lock: player must be inside the dispatch cabin (X >= 145.15).
             if (player != null && player.transform.position.x < 145.15f)
             {
@@ -82,7 +92,9 @@ namespace FWF.RoadBack
             if (!state.LatchRadioRoom()) return;
 
             westLatched = true;
+            westTarget = 1f;
             if (westDoorBlocker != null) westDoorBlocker.enabled = true;
+            SetPrompt("Unbolt both doors");
 
             if (RoadBackAudio.Instance != null)
             {
@@ -96,6 +108,24 @@ namespace FWF.RoadBack
             {
                 stalker.OnRadioRoomLatched(transform.position, player);
             }
+        }
+
+        /// <summary>
+        /// From inside the latched room: slide the west door open again and draw the east bolt. The Butcher has
+        /// already withdrawn (the story state stays latched), so this only gives the way out.
+        /// </summary>
+        private void Unbolt(RoadBackState state)
+        {
+            westLatched = false;
+            unbolted = true;
+            westTarget = 0f;
+            if (westDoorBlocker != null) westDoorBlocker.enabled = false;
+            if (RoadBackAudio.Instance != null)
+            {
+                RoadBackAudio.Instance.PlayAtPoint(RoadBackAudio.Instance.DoorLatchClip, transform.position, 0.7f, 14f, 0.8f);
+            }
+            state.AddCaption("[Both doors unbolted. The way out is open.]", 3.2f);
+            UnlockEastExitAndCheckpoint();
         }
 
         public void UnlockEastExitAndCheckpoint()
@@ -118,9 +148,9 @@ namespace FWF.RoadBack
         {
             if (graceTimer > 0f) graceTimer -= Time.deltaTime;
 
-            if (westLatched && westDoorLeaf != null && westCloseLerp < 1f)
+            if (westDoorLeaf != null && !Mathf.Approximately(westCloseLerp, westTarget))
             {
-                westCloseLerp = Mathf.MoveTowards(westCloseLerp, 1f, Time.deltaTime * 6.5f);
+                westCloseLerp = Mathf.MoveTowards(westCloseLerp, westTarget, Time.deltaTime * (westTarget > 0f ? 6.5f : 2.5f));
                 westDoorLeaf.localRotation = Quaternion.Euler(0f, Mathf.Lerp(-95f, 0f, westCloseLerp), 0f);
             }
 

@@ -487,7 +487,7 @@ namespace FWF.RoadBack
             if (!GeneratorRunning || RadioRoomLatched) return false;
             RadioRoomLatched = true;
             ChaseActive = false;
-            SetObjective("The west door is secure. Answer the handset.");
+            SetObjective("The west door is secure. The desk radio is dead: find a car battery in this room for the Jeep.");
             StateChanged?.Invoke(nameof(RadioRoomLatched));
             return true;
         }

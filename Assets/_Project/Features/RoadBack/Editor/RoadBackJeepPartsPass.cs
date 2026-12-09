@@ -13,8 +13,9 @@ namespace FWF.RoadBack.EditorTools
     {
         private const string Prefabs = "Assets/_Project/Features/Jeep/Prefabs/";
         private static readonly Vector3 TarpSpot = new Vector3(21f, 6f, 22.2f);
-        // Loop one: a car battery on the floor of the radio room, just inside the west door.
-        private static readonly Vector3 StationSpot = new Vector3(147.3f, 12f, 80.6f);
+        // Loop one: a car battery on the floor of the radio room, in the open between the west door and the desk.
+        // The ray starts low: from above the roof it landed on top of the building (y 11.6) and nobody found it.
+        private static readonly Vector3 StationSpot = new Vector3(147.4f, 9.2f, 76.9f);
 
         [MenuItem("Tools/FWF/RoadBack/Install Jeep parts")]
         public static void ApplyAndSave()
