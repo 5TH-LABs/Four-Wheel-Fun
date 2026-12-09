@@ -2,6 +2,7 @@ using System.Collections;
 using FWF.RoadBack;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
 namespace FWF.Jeep.Tests.PlayMode
@@ -19,6 +20,12 @@ namespace FWF.Jeep.Tests.PlayMode
         [UnityTest]
         public IEnumerator Drive_ReachesTheCrashPoint_AndResetsTheLoop()
         {
+            // Start empty: a scene left loaded by an earlier test would own RoadBackState.Instance.
+            var empty = SceneManager.CreateScene("JeepDriveTest" + Time.frameCount);
+            SceneManager.SetActiveScene(empty);
+            for (int i = SceneManager.sceneCount - 1; i >= 0; i--)
+                if (SceneManager.GetSceneAt(i) != empty) yield return SceneManager.UnloadSceneAsync(SceneManager.GetSceneAt(i));
+
             RoadBackState.RescueLoopCompleted = false;
             var state = new GameObject("JeepState").AddComponent<RoadBackState>();
 

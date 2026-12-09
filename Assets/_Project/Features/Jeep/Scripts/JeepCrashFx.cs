@@ -15,6 +15,7 @@ namespace FWF.Jeep
         [SerializeField] private float fadeSeconds = 1f;
 
         private Transform jeep;
+        private const float EngineVolume = 0.8f;
         private AudioSource engine;
         private GameObject fadeRoot;
         private Image black;
@@ -40,7 +41,7 @@ namespace FWF.Jeep
             engine = jeep.gameObject.AddComponent<AudioSource>();
             engine.clip = audio.TruckIdleLoop;
             engine.loop = true;
-            engine.volume = 0.8f;
+            engine.volume = EngineVolume * RoadBackAudio.SfxVolume;
             engine.Play();
         }
 
@@ -55,6 +56,7 @@ namespace FWF.Jeep
         {
             // AudioSources ignore timeScale, so the engine has to be paused by hand.
             if (engine == null) return;
+            engine.volume = EngineVolume * RoadBackAudio.SfxVolume;
             var state = RoadBackState.Instance;
             if (state != null && state.IsPaused) engine.Pause();
             else engine.UnPause();

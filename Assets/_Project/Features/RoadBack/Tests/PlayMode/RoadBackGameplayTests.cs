@@ -563,7 +563,7 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.AreEqual(RoadBackCheckpoint.Wreck, RoadBackState.Instance.ActiveCheckpoint);
             Assert.IsFalse(Object.FindAnyObjectByType<RoadBackFieldKit>().HasHandset);
             Assert.IsFalse(RoadBackState.Instance.FuseCollected || RoadBackState.Instance.CableCollected);
-            StringAssert.Contains("boat ramp", RoadBackState.Instance.CurrentObjective);
+            StringAssert.Contains("tarp by the wreck", RoadBackState.Instance.CurrentObjective);
             Assert.IsFalse(Object.FindObjectsByType<CampCrateInteractable>().Any(c => c.IsOpened));
             RoadBackState.LoopCount = previousLoop;
             RoadBackState.RescueLoopCompleted = false;

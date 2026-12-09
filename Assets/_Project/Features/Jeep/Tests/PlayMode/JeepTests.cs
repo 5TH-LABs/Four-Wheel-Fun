@@ -93,11 +93,11 @@ namespace FWF.Jeep.Tests
             Assert.IsFalse(wreck.CabRadioOn);
             Assert.IsEmpty(state.DiscoveredClues, "A missed station note cannot block the route.");
             Assert.IsFalse(state.FuseCollected || state.CableCollected);
-            StringAssert.Contains("boat ramp", state.CurrentObjective);
+            StringAssert.Contains("tarp by the wreck", state.CurrentObjective);
             state.MarkWreckReached();
             state.MarkWashoutReached();
             state.MarkRoadReturned();
-            StringAssert.Contains("boat ramp", state.CurrentObjective);
+            StringAssert.Contains("tarp by the wreck", state.CurrentObjective);
             desk.Transmit();
             StringAssert.Contains("Bring the Jeep radio", desk.StatusMessage);
 

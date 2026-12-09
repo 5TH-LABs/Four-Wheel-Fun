@@ -84,7 +84,7 @@ beacon: take the station Jeep down the cliff road. It is a scripted third-person
 gameplay widgets and captions stay visible. Mid-drive the brakes fail (Space bottoms the pedal out, BRAKES appears,
 speed keeps rising) and the Jeep crashes above the shore regardless of input, headlights facing the sea, and the boat
 turns in (D-036). "Distress signal sent", then the twist card; wake on the shore.
-10. Loop 2 (last signal): the station log in loop 1 says "Spare battery under the boat-ramp tarp."
+10. Loop 2 (last signal): the station log in loop 1 says "Spare battery under the tarp by the wreck."
 Take that battery, fit it at the wreck, then remove the powered cab radio. It serves as the handset for the route
 through the yard and on to the station (D-037). The Jeep parts are usable only in loop 2. The beacon stays dark;
 route all three tower relays and transmit to the mainland. The
