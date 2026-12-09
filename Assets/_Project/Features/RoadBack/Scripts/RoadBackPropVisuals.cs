@@ -319,6 +319,8 @@ namespace FWF.RoadBack
             var go = new GameObject("PropSparkBurst");
             go.transform.position = worldPos;
             var ps = go.AddComponent<ParticleSystem>();
+            // A new system auto-plays; its duration can only be set while stopped.
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = ps.main;
             main.duration = 0.25f;
             main.loop = false;

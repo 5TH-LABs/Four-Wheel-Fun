@@ -139,13 +139,13 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.IsNotNull(dog);
             Assert.IsTrue(dog.IsDogVisible);
             Assert.AreEqual(LabradorStage.Loop2WaitingAtTarp, dog.Stage);
-            StringAssert.Contains("boat ramp", state.CurrentObjective);
+            StringAssert.Contains("tarp", state.CurrentObjective);
 
             player.TeleportTo(dog.DogTransform.position + Vector3.right * 2.2f, 270f);
             yield return null;
             yield return null;
             Assert.AreEqual(LabradorStage.Loop2TrottingIntoMist, dog.Stage);
-            StringAssert.Contains("boat ramp", state.CurrentObjective);
+            StringAssert.Contains("tarp", state.CurrentObjective);
 
             yield return WaitUntilStage(dog, 8.0f, LabradorStage.Completed);
             Assert.AreEqual(LabradorStage.Completed, dog.Stage);

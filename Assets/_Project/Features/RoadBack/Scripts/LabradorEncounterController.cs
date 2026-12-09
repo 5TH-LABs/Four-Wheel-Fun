@@ -484,7 +484,7 @@ namespace FWF.RoadBack
             if (state != null && !state.EndingPlayed)
             {
                 state.AddCaption("You \u00b7 \"What is that barking sound? Maybe I should go and check.\"", 4.8f);
-                if (!state.WashoutReached && !state.RoadReturned && !state.FuseCollected && !state.NeedsJeepRadio)
+                if (!state.WashoutReached && !state.RoadReturned && !state.FuseCollected)
                 {
                     state.SetObjective("Follow the barking sound up the road toward the yellow barricade.");
                 }
@@ -556,7 +556,7 @@ namespace FWF.RoadBack
 
             // 4. Player shouts as the dog gallops dynamically around them back toward the wreck!
             state.AddCaption("You \u00b7 \"Wait\u2014where are you going?!\"", 4.0f);
-            if (!state.RoadReturned && !state.FuseCollected && !state.NeedsJeepRadio)
+            if (!state.RoadReturned && !state.FuseCollected)
             {
                 state.SetObjective("Follow the dog back toward the wreck.");
             }
