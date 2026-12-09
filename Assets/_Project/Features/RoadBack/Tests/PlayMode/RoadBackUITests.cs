@@ -108,12 +108,15 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.IsTrue(Visible(hud, "title"));
             var score = Object.FindAnyObjectByType<RoadBackScore>();
             Assert.AreEqual(RoadBackScore.Cue.Menu, score.CurrentCue);
+            var rainSources = Object.FindAnyObjectByType<RainCycleController>().GetComponentsInChildren<AudioSource>();
+            Assert.IsTrue(System.Array.TrueForAll(rainSources, s => !s.isPlaying && s.volume == 0f), "Rain must be silent on the title menu.");
             yield return new WaitForSecondsRealtime(0.35f);
 
             Press(hud, "play");
             yield return null;
             Assert.IsTrue(Visible(hud, "comic"), "First play shows the comic intro.");
             Assert.AreEqual(RoadBackScore.Cue.Game, score.CurrentCue, "Gameplay music starts on the first comic card.");
+            Assert.IsTrue(System.Array.TrueForAll(rainSources, s => !s.isPlaying && s.volume == 0f), "Rain must stay silent during the opening cutscene.");
             var sources = score.GetComponents<AudioSource>();
             Assert.That(System.Array.Find(sources, source => source.clip != null && source.clip.name == "Menu").volume, Is.GreaterThan(0f));
             Assert.That(System.Array.Find(sources, source => source.clip != null && source.clip.name == "Game").volume, Is.GreaterThan(0f));
@@ -123,6 +126,8 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.IsFalse(RoadBackState.Instance.IsInStartFlow);
             Assert.AreEqual(1f, Time.timeScale);
             Assert.IsTrue(Visible(hud, "hud"));
+            yield return null;
+            Assert.IsTrue(System.Array.Exists(rainSources, s => s.isPlaying && s.volume > 0f), "Rain must start once gameplay begins.");
 
             // Then you wake: eyes shut at first, under the eyelids; captions stay, the objective waits.
             yield return null;
@@ -171,7 +176,7 @@ namespace FWF.RoadBack.Tests.PlayMode
             float Left(string name) => hud.Root.Q(name).Q(className: "unity-base-field__input").worldBound.x;
             float game = Left("volume");
             Assert.Greater(game, 0f, "layout did not run");
-            foreach (var name in new[] { "sensitivity", "fov", "captions-toggle", "effects-toggle", "fps-toggle" })
+            foreach (var name in new[] { "music-volume", "sfx-volume", "sensitivity", "fov", "captions-toggle", "effects-toggle", "fps-toggle" })
                 Assert.AreEqual(game, Left(name), 1f, name);
 
             float graphics = hud.Root.Q("preset-low").worldBound.x;
@@ -180,6 +185,46 @@ namespace FWF.RoadBack.Tests.PlayMode
 
             Assert.AreEqual(hud.Root.Q("preset-low").worldBound.y, hud.Root.Q("preset-high").worldBound.y, 1f,
                 "preset buttons wrapped");
+        }
+
+        [UnityTest]
+        public IEnumerator Settings_MusicAndSfxSlidersPersistAndUpdateVolume()
+        {
+            float prevMusic = PlayerPrefs.GetFloat(RoadBackGraphicsSettings.MusicVolumePreferenceKey, 1f);
+            float prevSfx = PlayerPrefs.GetFloat(RoadBackGraphicsSettings.SfxVolumePreferenceKey, 1f);
+            bool hadMusic = PlayerPrefs.HasKey(RoadBackGraphicsSettings.MusicVolumePreferenceKey);
+            bool hadSfx = PlayerPrefs.HasKey(RoadBackGraphicsSettings.SfxVolumePreferenceKey);
+            try
+            {
+                PlayerPrefs.DeleteKey(RoadBackGraphicsSettings.MusicVolumePreferenceKey);
+                PlayerPrefs.DeleteKey(RoadBackGraphicsSettings.SfxVolumePreferenceKey);
+                yield return Load(true);
+                var hud = Object.FindAnyObjectByType<RoadBackHUD>();
+                Press(hud, "title-settings");
+                yield return null;
+
+                var musicSlider = hud.Root.Q<Slider>("music-volume");
+                var sfxSlider = hud.Root.Q<Slider>("sfx-volume");
+                Assert.IsNotNull(musicSlider);
+                Assert.IsNotNull(sfxSlider);
+                musicSlider.value = 0.4f;
+                sfxSlider.value = 0.65f;
+
+                Assert.AreEqual(0.4f, RoadBackGraphicsSettings.CurrentMusicVolume, 0.001f);
+                Assert.AreEqual(0.65f, RoadBackGraphicsSettings.CurrentSfxVolume, 0.001f);
+                Assert.AreEqual(0.4f, PlayerPrefs.GetFloat(RoadBackGraphicsSettings.MusicVolumePreferenceKey), 0.001f);
+                Assert.AreEqual(0.65f, PlayerPrefs.GetFloat(RoadBackGraphicsSettings.SfxVolumePreferenceKey), 0.001f);
+            }
+            finally
+            {
+                if (hadMusic) PlayerPrefs.SetFloat(RoadBackGraphicsSettings.MusicVolumePreferenceKey, prevMusic);
+                else PlayerPrefs.DeleteKey(RoadBackGraphicsSettings.MusicVolumePreferenceKey);
+                if (hadSfx) PlayerPrefs.SetFloat(RoadBackGraphicsSettings.SfxVolumePreferenceKey, prevSfx);
+                else PlayerPrefs.DeleteKey(RoadBackGraphicsSettings.SfxVolumePreferenceKey);
+                var options = Object.FindAnyObjectByType<RoadBackHUD>()?.GraphicsOptions;
+                options?.SetMusicVolume(hadMusic ? prevMusic : 1f);
+                options?.SetSfxVolume(hadSfx ? prevSfx : 1f);
+            }
         }
 
         [Test]

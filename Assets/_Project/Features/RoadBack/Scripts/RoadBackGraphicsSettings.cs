@@ -43,6 +43,8 @@ namespace FWF.RoadBack
         internal const string PreferenceKey = "FWF.RoadBack.DisabledGraphics";
         internal const string PresetPreferenceKey = "FWF.RoadBack.GraphicsPreset";
         internal const string VolumePreferenceKey = "FWF.RoadBack.MasterVolume";
+        internal const string MusicVolumePreferenceKey = "FWF.RoadBack.MusicVolume";
+        internal const string SfxVolumePreferenceKey = "FWF.RoadBack.SfxVolume";
         internal const string ShowFpsPreferenceKey = "FWF.RoadBack.ShowFps";
         internal const string UpscalerPreferenceKey = "FWF.RoadBack.Upscaler";
 
@@ -80,6 +82,8 @@ namespace FWF.RoadBack
         private Preset activePreset;
         private float shadowBudgetTimer;
         private float masterVolume = 1f;
+        private static float musicVolume = -1f;
+        private static float sfxVolume = -1f;
         private bool showFpsCounter = true;
         private readonly Upscaler[] upscalers = AvailableUpscalers(DlssSupported(), FsrSupported());
         private Upscaler upscaler;
@@ -91,6 +95,10 @@ namespace FWF.RoadBack
         // Custom: it comes from the performance flags only.
         internal Preset QualityTier => TierFor(disabled);
         internal float MasterVolume => masterVolume;
+        internal static float CurrentMusicVolume => musicVolume >= 0f ? musicVolume : (musicVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(MusicVolumePreferenceKey, 1f)));
+        internal static float CurrentSfxVolume => sfxVolume >= 0f ? sfxVolume : (sfxVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(SfxVolumePreferenceKey, 1f)));
+        internal float MusicVolume => CurrentMusicVolume;
+        internal float SfxVolume => CurrentSfxVolume;
         internal bool ShowFpsCounter => showFpsCounter;
         internal Upscaler ActiveUpscaler => upscaler;
 
@@ -178,6 +186,8 @@ namespace FWF.RoadBack
             }
 
             masterVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(VolumePreferenceKey, 1f));
+            musicVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(MusicVolumePreferenceKey, 1f));
+            sfxVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(SfxVolumePreferenceKey, 1f));
             showFpsCounter = PlayerPrefs.GetInt(ShowFpsPreferenceKey, 1) != 0;
             AudioListener.volume = masterVolume;
             upscaler = ResolveUpscaler((Upscaler)PlayerPrefs.GetInt(UpscalerPreferenceKey, (int)upscalers[0]), upscalers);
@@ -313,6 +323,24 @@ namespace FWF.RoadBack
             masterVolume = clamped;
             AudioListener.volume = masterVolume;
             PlayerPrefs.SetFloat(VolumePreferenceKey, masterVolume);
+            PlayerPrefs.Save();
+        }
+
+        internal void SetMusicVolume(float volume)
+        {
+            float clamped = Mathf.Clamp01(volume);
+            if (Mathf.Approximately(CurrentMusicVolume, clamped)) return;
+            musicVolume = clamped;
+            PlayerPrefs.SetFloat(MusicVolumePreferenceKey, musicVolume);
+            PlayerPrefs.Save();
+        }
+
+        internal void SetSfxVolume(float volume)
+        {
+            float clamped = Mathf.Clamp01(volume);
+            if (Mathf.Approximately(CurrentSfxVolume, clamped)) return;
+            sfxVolume = clamped;
+            PlayerPrefs.SetFloat(SfxVolumePreferenceKey, sfxVolume);
             PlayerPrefs.Save();
         }
 

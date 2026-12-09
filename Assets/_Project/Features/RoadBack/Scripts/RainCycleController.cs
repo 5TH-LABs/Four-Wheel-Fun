@@ -64,7 +64,14 @@ namespace FWF.RoadBack
             cachedPlayer = FindAnyObjectByType<RoadBackPlayerController>();
             playerSearched = true;
             CacheRainTiles();
-            TryInitializeAudio();
+            if (RoadBackState.Instance == null || !RoadBackState.Instance.IsInStartFlow)
+            {
+                TryInitializeAudio();
+            }
+            else
+            {
+                StopRainAudio();
+            }
         }
 
         private void CacheRainTiles()
@@ -102,10 +109,16 @@ namespace FWF.RoadBack
 
         private void Update()
         {
-            if (RoadBackState.Instance != null && RoadBackState.Instance.IsPaused) return;
+            var state = RoadBackState.Instance;
+            if (state != null && state.IsInStartFlow)
+            {
+                StopRainAudio();
+                return;
+            }
+            if (state != null && state.IsPaused) return;
             if (!audioInitialized) TryInitializeAudio();
 
-            bool permanentHeavy = RoadBackState.Instance != null && RoadBackState.Instance.PermanentHeavyRain;
+            bool permanentHeavy = state != null && state.PermanentHeavyRain;
             if (permanentHeavy)
             {
                 CurrentPhase = RainPhase.Heavy;
@@ -215,23 +228,38 @@ namespace FWF.RoadBack
             }
         }
 
+        private void StopRainAudio()
+        {
+            audioInitialized = false;
+            if (ambientDrizzleSource != null)
+            {
+                ambientDrizzleSource.volume = 0f;
+                if (ambientDrizzleSource.isPlaying) ambientDrizzleSource.Stop();
+            }
+            if (tinRoofHeavySource != null)
+            {
+                tinRoofHeavySource.volume = 0f;
+                if (tinRoofHeavySource.isPlaying) tinRoofHeavySource.Stop();
+            }
+        }
+
         private void TryInitializeAudio()
         {
             if (RoadBackAudio.Instance == null) return;
             audioInitialized = true;
 
-            if (ambientDrizzleSource != null && ambientDrizzleSource.clip == null)
+            if (ambientDrizzleSource != null)
             {
-                ambientDrizzleSource.clip = RoadBackAudio.Instance.RainDrizzleLoop;
+                if (ambientDrizzleSource.clip == null) ambientDrizzleSource.clip = RoadBackAudio.Instance.RainDrizzleLoop;
                 ambientDrizzleSource.loop = true;
-                ambientDrizzleSource.Play();
+                if (!ambientDrizzleSource.isPlaying) ambientDrizzleSource.Play();
             }
 
-            if (tinRoofHeavySource != null && tinRoofHeavySource.clip == null)
+            if (tinRoofHeavySource != null)
             {
-                tinRoofHeavySource.clip = RoadBackAudio.Instance.RainHeavyLoop;
+                if (tinRoofHeavySource.clip == null) tinRoofHeavySource.clip = RoadBackAudio.Instance.RainHeavyLoop;
                 tinRoofHeavySource.loop = true;
-                tinRoofHeavySource.Play();
+                if (!tinRoofHeavySource.isPlaying) tinRoofHeavySource.Play();
             }
         }
 
@@ -288,17 +316,18 @@ namespace FWF.RoadBack
 
             if (ambientDrizzleSource != null)
             {
-                // Woodland rain-on-leaves softens significantly when stepping inside any dry shelter/cabin/culvert!
-                float outdoorVol = Mathf.Lerp(0.28f, 0.62f, intensity);
-                ambientDrizzleSource.volume = outdoorVol * Mathf.Lerp(1f, 0.32f, shelterBlend);
+                // Woodland rain-on-leaves softens significantly when stepping inside any dry shelter/cabin/culvert,
+                // while staying below the main music and gameplay cues.
+                float outdoorVol = Mathf.Lerp(0.08f, 0.18f, intensity);
+                ambientDrizzleSource.volume = outdoorVol * Mathf.Lerp(1f, 0.35f, shelterBlend) * RoadBackGraphicsSettings.CurrentSfxVolume;
             }
 
             if (tinRoofHeavySource != null)
             {
-                // Metallic rain-on-tin patter stands out sharply under corrugated roofs and swells in heavy downpours!
-                float baseTin = Mathf.Lerp(0.10f, 0.74f, intensity);
-                float boostedTin = Mathf.Lerp(0.24f, 0.92f, intensity);
-                tinRoofHeavySource.volume = Mathf.Lerp(baseTin, boostedTin, tinRoofBlend);
+                // Metallic rain-on-tin patter stands out under corrugated roofs without drowning out the score.
+                float baseTin = Mathf.Lerp(0.04f, 0.20f, intensity);
+                float boostedTin = Mathf.Lerp(0.10f, 0.30f, intensity);
+                tinRoofHeavySource.volume = Mathf.Lerp(baseTin, boostedTin, tinRoofBlend) * RoadBackGraphicsSettings.CurrentSfxVolume;
             }
 
             if (rainParticles != null)

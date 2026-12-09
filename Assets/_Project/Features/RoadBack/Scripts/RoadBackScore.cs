@@ -11,7 +11,7 @@ namespace FWF.RoadBack
         private const float FadeSeconds = 1.8f;
         private const float ChaseReleaseSeconds = 2f;
         private static readonly string[] Tracks = { "Menu", "Game", "Butcher", "Ending" };
-        private static readonly float[] Levels = { 0.13f, 0.085f, 0.11f, 0.11f };
+        private static readonly float[] Levels = { 0.36f, 0.25f, 0.38f, 0.38f };
         private static RoadBackScore instance;
 
         private readonly AudioSource[] sources = new AudioSource[Tracks.Length];
@@ -89,9 +89,10 @@ namespace FWF.RoadBack
                     else source.Play();
                     paused[i] = false;
                 }
-                float level = Levels[i];
-                float shelterGain = hud != null && hud.ScoreSheltered && cue != Cue.Menu ? 0.6f : 1f;
-                source.volume = Mathf.MoveTowards(source.volume, selected ? level * shelterGain : 0f, level * delta / FadeSeconds);
+                float level = Levels[i] * RoadBackGraphicsSettings.CurrentMusicVolume;
+                float shelterGain = hud != null && hud.ScoreSheltered && cue != Cue.Menu ? 0.7f : 1f;
+                float fadeSpeed = Mathf.Max(0.05f, Levels[i]) * delta / FadeSeconds;
+                source.volume = Mathf.MoveTowards(source.volume, selected ? level * shelterGain : 0f, fadeSpeed);
                 if (!selected && source.volume == 0f && source.isPlaying)
                 {
                     if (i == (int)Cue.Game - 1 && cue == Cue.Butcher)

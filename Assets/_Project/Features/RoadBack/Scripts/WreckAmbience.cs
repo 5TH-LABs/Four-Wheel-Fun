@@ -124,7 +124,7 @@ namespace FWF.RoadBack
                 UpdateHazardLensGlow(hazardOn);
                 if (hazardOn && hazardClickSource != null && hazardClickSource.isActiveAndEnabled && hazardClickSource.clip != null)
                 {
-                    hazardClickSource.PlayOneShot(hazardClickSource.clip, 0.55f * effectsGain);
+                    hazardClickSource.PlayOneShot(hazardClickSource.clip, 0.55f * effectsGain * RoadBackGraphicsSettings.CurrentSfxVolume);
                     TryCaptionNearWreck(state, ref hazardCaptionShown, "[Hazard relay clicks steadily inside the wrecked Jeep. STATION THREE is stencilled on the door.]");
                 }
             }
@@ -144,7 +144,7 @@ namespace FWF.RoadBack
             }
             if (!cabStarted) RestartCabPhrase();
             radioFade = Mathf.MoveTowards(radioFade, CabRadioOn ? 1f : 0f, Time.deltaTime * 5f);
-            cabTuneSource.volume = cabVolume * radioFade;
+            cabTuneSource.volume = cabVolume * radioFade * RoadBackGraphicsSettings.CurrentMusicVolume;
             if (CabRadioOn)
                 TryCaptionNearWreck(state, ref cabCaptionShown, "[Music is still playing from the Jeep's cab radio.]");
             if (cachedPlayer == null) return 1f;

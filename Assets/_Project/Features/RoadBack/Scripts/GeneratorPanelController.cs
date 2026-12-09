@@ -202,7 +202,7 @@ namespace FWF.RoadBack
         private void Update()
         {
             if (generatorAudio == null || !generatorAudio.isPlaying) return;
-            float target = leverPulled ? 0.12f : 0f;
+            float target = leverPulled ? 0.12f * RoadBackGraphicsSettings.CurrentSfxVolume : 0f;
             generatorAudio.volume = Mathf.MoveTowards(generatorAudio.volume, target, 0.2f * Time.deltaTime);
             if (!leverPulled && generatorAudio.volume == 0f) generatorAudio.Stop();
         }

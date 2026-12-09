@@ -106,7 +106,7 @@ namespace FWF.RoadBack
                 hiss.clip = RoadBackAudio.Instance.RadioStaticLoop;
                 hiss.Play();
             }
-            hiss.volume = Mathf.Lerp(0.45f, clean ? 0.03f : 0.18f, Clarity);
+            hiss.volume = Mathf.Lerp(0.45f, clean ? 0.03f : 0.18f, Clarity) * RoadBackGraphicsSettings.CurrentSfxVolume;
 
             var clip = RadioSignals.For(Station);
             if (voice.clip != clip)
@@ -115,7 +115,7 @@ namespace FWF.RoadBack
                 voice.clip = clip;
             }
             if (clip && !voice.isPlaying) voice.Play();
-            voice.volume = Clarity * 0.55f;
+            voice.volume = Clarity * 0.55f * RoadBackGraphicsSettings.CurrentSfxVolume;
         }
 
         private void UpdateText(float deltaTime)

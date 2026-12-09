@@ -68,9 +68,9 @@ namespace FWF.RoadBack
             placeEquipmentClip = Resources.Load<AudioClip>("RoadBack/Mix/PlaceEquipment");
         }
 
-        public void PlayEquipmentPlacement(Vector3 position) => PlayAtPoint(placeEquipmentClip, position, 0.12f, 9f);
+        public void PlayEquipmentPlacement(Vector3 position) => PlayAtPoint(placeEquipmentClip, position, 0.45f, 9f);
 
-        public void PlayEquip() => PlayUi(equipClip, 0.10f);
+        public void PlayEquip() => PlayUi(equipClip, 0.40f);
 
         private void InitOneShotPool()
         {
@@ -97,7 +97,7 @@ namespace FWF.RoadBack
         {
             if (clip == null || uiSource == null) return;
             uiSource.pitch = pitch;
-            uiSource.PlayOneShot(clip, volume * WreckEffectsGain);
+            uiSource.PlayOneShot(clip, volume * WreckEffectsGain * RoadBackGraphicsSettings.CurrentSfxVolume);
         }
 
         public void PlayAtPoint(AudioClip clip, Vector3 position, float volume = 0.8f, float maxDistance = 28f, float pitch = 1f)
@@ -126,7 +126,7 @@ namespace FWF.RoadBack
 
             chosen.transform.position = position;
             chosen.clip = clip;
-            chosen.volume = volume * WreckEffectsGain;
+            chosen.volume = volume * WreckEffectsGain * RoadBackGraphicsSettings.CurrentSfxVolume;
             chosen.pitch = pitch;
             chosen.maxDistance = maxDistance;
             chosen.Play();

@@ -24,9 +24,15 @@ namespace FWF.RoadBack
         private void Update()
         {
             // Audio only after the first input (WebGL): wait until the run has started and the clip exists.
-            if (source.isPlaying || RoadBackAudio.Instance == null || RoadBackAudio.Instance.WaterRumbleLoop == null) return;
             if (RoadBackState.Instance != null && RoadBackState.Instance.IsInStartFlow) return;
+            if (source.isPlaying)
+            {
+                source.volume = volume * RoadBackGraphicsSettings.CurrentSfxVolume;
+                return;
+            }
+            if (RoadBackAudio.Instance == null || RoadBackAudio.Instance.WaterRumbleLoop == null) return;
             source.clip = RoadBackAudio.Instance.WaterRumbleLoop;
+            source.volume = volume * RoadBackGraphicsSettings.CurrentSfxVolume;
             source.Play();
         }
     }
