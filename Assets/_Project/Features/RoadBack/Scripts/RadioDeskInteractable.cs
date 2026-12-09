@@ -18,7 +18,7 @@ namespace FWF.RoadBack
         const float MimicLockSeconds = 0.5f;
         const float LineSeconds = 3.5f;
         internal const string LastSignalDirections = "Station Three, we hear you. Route the tower relays to the mainland. Leave the beacon dark.";
-        private const string MissingJeepRadio = "Bring the Jeep radio from the wreck. The spare battery is under the boat-ramp tarp.";
+        private const string MissingJeepRadio = "Bring the Jeep radio from the wreck. The spare battery is under the tarp by the wreck.";
 
         [SerializeField] private RadioRoomDoorLatch doorLatch;
         [SerializeField] private AudioSource radioAudioSource;

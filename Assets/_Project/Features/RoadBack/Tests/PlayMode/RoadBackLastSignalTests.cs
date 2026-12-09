@@ -56,7 +56,7 @@ namespace FWF.RoadBack.Tests.PlayMode
                 .Single(note => note.Prompt == "Inspect Station Log & Torn Note");
             log.Interact(null);
             var clue = RoadBackState.Instance.DiscoveredClues.Single(record => record.Id == "station_handwriting_reveal");
-            StringAssert.Contains("Spare battery under the boat-ramp tarp.", clue.Body);
+            StringAssert.Contains("Spare battery under the tarp by the wreck.", clue.Body);
         }
 
         [UnityTest]
@@ -67,7 +67,7 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.AreEqual(RoadBackCheckpoint.Wreck, state.ActiveCheckpoint);
             Assert.IsFalse(state.FuseCollected || state.CableCollected || state.GeneratorRunning);
             Assert.IsFalse(Object.FindAnyObjectByType<RoadBackFieldKit>().HasHandset);
-            StringAssert.Contains("boat ramp", state.CurrentObjective);
+            StringAssert.Contains("tarp by the wreck", state.CurrentObjective);
 
             state.GetCheckpointSpawn(out Vector3 spawn, out _);
             var player = Object.FindAnyObjectByType<RoadBackPlayerController>();

@@ -8,6 +8,9 @@ namespace FWF.RoadBack
     /// </summary>
     public class RoadBackAudio : MonoBehaviour
     {
+        /// <summary>The player's effects-volume setting, for sounds owned by other features.</summary>
+        public static float SfxVolume => RoadBackGraphicsSettings.CurrentSfxVolume;
+
         public static RoadBackAudio Instance { get; private set; }
 
         private const int SampleRate = 22050;

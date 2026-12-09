@@ -98,7 +98,7 @@ namespace FWF.RoadBack
                 case YardAction.Gate:
                     if (state.NeedsJeepRadio)
                     {
-                        state.AddCaption("[I need the radio from the wreck. The spare battery is under the boat-ramp tarp.]");
+                        state.AddCaption("[I need the radio from the wreck. The spare battery is under the tarp by the wreck.]");
                         return;
                     }
                     if (RoadBackAudio.Instance)

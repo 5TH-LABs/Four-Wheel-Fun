@@ -604,7 +604,7 @@ namespace FWF.RoadBack
         public void BeginLastSignalLoop()
         {
             if (!IsLastSignalLoop || JeepParts != JeepPartsStage.AtTarp) return;
-            SetObjective("Look under the tarp at the boat ramp for a spare battery.");
+            SetObjective("Look under the tarp by the wreck for a spare battery.");
         }
 
         public bool CanTakeJeepBattery => IsLastSignalLoop && JeepParts == JeepPartsStage.AtTarp;
