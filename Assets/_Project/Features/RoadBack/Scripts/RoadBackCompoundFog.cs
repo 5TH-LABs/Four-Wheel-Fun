@@ -37,8 +37,14 @@ namespace FWF.RoadBack
 
         // The compound as RoadBackPackDYard builds it: front wall at Z=54, west pier at X=40.24,
         // east pier at X=57.62, north wall at Z=69.60, parapet tops near Y=6.0.
-        [SerializeField] private Vector3 concealCenter = new Vector3(48.93f, 4.50f, 61.80f);
-        [SerializeField] private Vector3 concealSize = new Vector3(20.0f, 9.0f, 19.0f);
+        /// <summary>Default compound volume, so placement can be checked without a scene.</summary>
+        public static readonly Vector3 DefaultConcealCenter = new Vector3(48.93f, 4.50f, 61.80f);
+
+        /// <summary>Default compound extents. Pairs with <see cref="DefaultConcealCenter"/>.</summary>
+        public static readonly Vector3 DefaultConcealSize = new Vector3(20.0f, 9.0f, 19.0f);
+
+        [SerializeField] private Vector3 concealCenter = DefaultConcealCenter;
+        [SerializeField] private Vector3 concealSize = DefaultConcealSize;
 
         // Pack28_Crouch_Only_Blockade, as the Pack 26-31 pass places it. Its renderer bounds are
         // centred (44.74, 3.74, 43.03), 9.25 x 2.47 x 2.34. The volume is grown down and out so

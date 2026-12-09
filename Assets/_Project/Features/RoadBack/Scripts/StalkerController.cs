@@ -918,10 +918,39 @@ namespace FWF.RoadBack
             }
             if (RoadBackState.Instance != null)
             {
-                RoadBackState.Instance.AddCaption("[Heavy blow slams the radio room door — a ragged growl, then silence]", 4.5f);
+                RoadBackState.Instance.AddCaption("[Heavy blow slams the radio room door]", 3.2f);
             }
 
-            yield return new WaitForSeconds(1.2f);
+            // The latch taking his weight. This is the beat that sells the door as the only
+            // thing between you and him, and it is the reason the second blow lands at all.
+            yield return AmbientCueTrigger.WaitPausable(0.26f, null);
+            if (RoadBackAudio.Instance != null)
+            {
+                RoadBackAudio.Instance.PlayAtPoint(
+                    RoadBackAudio.Instance.GateRattleClip, doorPos, 0.7f, 22f, 0.8f);
+            }
+
+            // Second blow, a shade softer: he is already giving up, he just has not said so.
+            yield return AmbientCueTrigger.WaitPausable(0.42f, null);
+            TriggerAnimator(AttackHash);
+            if (RoadBackAudio.Instance != null)
+            {
+                RoadBackAudio.Instance.PlayAtPoint(
+                    RoadBackAudio.Instance.DoorThudClip, doorPos, 0.8f, 24f, 0.92f);
+            }
+            if (playerRef != null)
+            {
+                playerRef.TriggerCameraShake(0.3f, 0.1f);
+            }
+
+            // Then nothing, held long enough that the player starts to believe it.
+            yield return AmbientCueTrigger.WaitPausable(1.5f, null);
+            if (RoadBackState.Instance != null)
+            {
+                RoadBackState.Instance.AddCaption("[Then silence. The footsteps go away.]", 4f);
+            }
+
+            yield return AmbientCueTrigger.WaitPausable(0.6f, null);
             SuppressForRescue();
         }
 
