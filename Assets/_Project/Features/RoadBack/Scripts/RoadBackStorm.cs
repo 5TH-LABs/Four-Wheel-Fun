@@ -36,12 +36,12 @@ namespace FWF.RoadBack
 
         [Header("Darkness")]
         // Everything the scene lights with is multiplied by this. 1 = as authored.
-        [SerializeField, Range(0.1f, 1f)] private float darkness = 0.50f;
+        [SerializeField, Range(0.1f, 1f)] private float darkness = 0.36f;
         // Ambient is graded harder than the sun on purpose. Ambient is flat fill: it lights
         // every surface from every side, so it is what makes a torch beam and a lightning flash
         // read as "a bit brighter" instead of as the only light there is. Drop it and both
         // carry the scene.
-        [SerializeField, Range(0.05f, 1f)] private float ambientDarkness = 0.30f;
+        [SerializeField, Range(0.05f, 1f)] private float ambientDarkness = 0.17f;
 
         [Header("Lightning")]
         [SerializeField] private float minSecondsBetweenStrikes = 9f;
