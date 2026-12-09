@@ -46,6 +46,7 @@ namespace FWF.RoadBack
             public bool torchOn;
             public bool hasAxe;
             public bool gateOpened;
+            public int medkits;
         }
 
         RoadBackState State => RoadBackState.Instance;
@@ -57,6 +58,9 @@ namespace FWF.RoadBack
         public bool ClearedCulvert { get; private set; }
         public HeldTool ActiveTool => activeTool;
         public bool HasAxe { get; private set; }
+
+        /// <summary>Medic packs carried. Each one fills the health bar when it is used.</summary>
+        public int Medkits { get; private set; }
         /// <summary>The chain on the main gate has been cut: it is a second way in and out.</summary>
         public bool YardGateOpened { get; private set; }
         public bool TorchOn => torchOn;
@@ -265,6 +269,7 @@ namespace FWF.RoadBack
                 activeTool = speaking ? toolBeforeHandset : activeTool,
                 torchOn = speaking ? torchOnBeforeHandset : torchOn,
                 hasAxe = HasAxe,
+                medkits = Medkits,
                 gateOpened = YardGateOpened
             };
         }
@@ -293,6 +298,7 @@ namespace FWF.RoadBack
                 activeTool = snapshot.activeTool;
                 torchOn = snapshot.torchOn;
                 HasAxe = snapshot.hasAxe;
+                Medkits = snapshot.medkits;
                 YardGateOpened = snapshot.gateOpened;
                 if (shelfHandsetObject) shelfHandsetObject.SetActive(!HasHandset && !RoadBackState.IsLastSignalLoop);
                 foreach (var pickup in FindObjectsByType<AxePickupInteractable>(FindObjectsInactive.Include)) pickup.SetTaken(HasAxe);
@@ -427,6 +433,29 @@ namespace FWF.RoadBack
         }
 
         public void ConfigureAxe(HeldAxe axe) => heldAxe = axe;
+
+        /// <summary>Picks a medic pack up off the ground and into the kit.</summary>
+        public void TakeMedkit()
+        {
+            Medkits++;
+            SaveCheckpointSnapshot();
+        }
+
+        /// <summary>
+        /// Spends one medic pack and fills the health bar. False when there is nothing to spend or
+        /// nothing to heal, so a full-health player cannot waste one.
+        /// </summary>
+        public bool UseMedkit()
+        {
+            var state = State;
+            if (Medkits <= 0 || state == null || state.Health >= RoadBackState.MaxHealth) return false;
+            Medkits--;
+            state.RestoreHealth();
+            SaveCheckpointSnapshot();
+            var hud = FindAnyObjectByType<RoadBackHUD>();
+            if (hud != null) hud.ShowToast("Patched up. The bar is full again.", 3f);
+            return true;
+        }
 
         public void TakeAxe()
         {

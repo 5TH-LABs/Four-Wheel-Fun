@@ -38,9 +38,12 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.IsNull(Object.FindAnyObjectByType<TowerRelayPuzzle>(), "Relays belong to the last-signal loop only.");
             Assert.AreEqual(RoadBackCheckpoint.Wreck, state.ActiveCheckpoint);
 
-            state.TakeDamage();
-            state.TakeDamage();
-            state.TakeDamage();
+            for (int run = 0; run < RoadBackState.MaxRunsPerLoop; run++)
+            {
+                state.RestoreHealth();
+                for (int hit = 0; hit < RoadBackState.MaxHealth; hit++) state.TakeDamage();
+                yield return new WaitForSecondsRealtime(0.2f);
+            }
             yield return new WaitForSecondsRealtime(4f);
             for (int i = 0; i < 8; i++) yield return null;
             Assert.AreEqual(1, RoadBackState.LoopCount);

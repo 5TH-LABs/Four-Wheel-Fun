@@ -1,0 +1,154 @@
+using System.Collections;
+using System.Linq;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+#if UNITY_EDITOR
+using UnityEditor.SceneManagement;
+#endif
+
+namespace FWF.RoadBack.Tests.PlayMode
+{
+    /// <summary>
+    /// The medic packs and the run/loop rule they feed (D-045): a hit costs one health and leaves
+    /// the player where they are, an empty bar ends the run at the last checkpoint, and three
+    /// spent runs end the loop. A pack fills the bar again.
+    /// </summary>
+    public class RoadBackMedkitTests
+    {
+        private const string ScenePath = "Assets/_Project/Scenes/RoadBack_Graybox.unity";
+
+        private IEnumerator Load()
+        {
+#if UNITY_EDITOR
+            RoadBackState.SkipStartFlowOnNextLoad = true;
+            RoadBackState.RescueLoopCompleted = false;
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
+            for (int i = 0; i < 6; i++) yield return null;
+#else
+            yield break;
+#endif
+        }
+
+        [TearDown]
+        public void Restore() => RoadBackState.SkipStartFlowOnNextLoad = false;
+
+        [UnityTest]
+        public IEnumerator FourPacks_AreLaidOutWithOneBesideTheWreck()
+        {
+            yield return Load();
+            var medkits = Object.FindAnyObjectByType<RoadBackMedkits>();
+            Assert.IsNotNull(medkits, "The medic packs should lay themselves out at load.");
+            Assert.AreEqual(4, RoadBackMedkits.Spots.Length, "The route is planned around four packs.");
+            Assert.AreEqual(4, medkits.Packs.Count, "Every planned spot should hold a pack.");
+
+            var state = RoadBackState.Instance;
+            Assert.AreEqual(RoadBackCheckpoint.Wreck, RoadBackMedkits.Spots[0].At,
+                "The first pack is the one beside the Jeep at the start.");
+
+            // Every pack sits a couple of steps from the checkpoint it belongs to, so a run that
+            // begins there always has something to patch up with.
+            foreach (var (at, forward, side) in RoadBackMedkits.Spots)
+            {
+                state.GetCheckpointSpawn(at, out Vector3 spawn, out float yaw);
+                var pack = medkits.Packs.Single(p => p.name == "Medkit_" + at);
+                float flat = Vector2.Distance(
+                    new Vector2(pack.transform.position.x, pack.transform.position.z),
+                    new Vector2(spawn.x, spawn.z));
+                Assert.Less(flat, 6f, $"The {at} pack should be within a few steps of its checkpoint.");
+                Assert.Greater(flat, 0.5f, $"The {at} pack should not be standing inside the player.");
+                Assert.AreEqual(RoadBackMedkits.SpotFor(spawn, yaw, forward, side).y, pack.transform.position.y, 0.01f,
+                    $"The {at} pack should be grounded where its spot lands.");
+            }
+
+            foreach (var pack in medkits.Packs)
+            {
+                Assert.IsFalse(pack.IsTaken);
+                Assert.IsNotNull(pack.GetComponent<Collider>(), "A pack needs a trigger the interact ray can find.");
+                Assert.Greater(pack.transform.position.y, -50f, "A pack should not fall through the world.");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator TakingAPack_FillsTheKitAndClearsItFromTheWorld()
+        {
+            yield return Load();
+            var medkits = Object.FindAnyObjectByType<RoadBackMedkits>();
+            var kit = Object.FindAnyObjectByType<RoadBackFieldKit>();
+            var player = Object.FindAnyObjectByType<RoadBackPlayerController>();
+            int before = kit.Medkits;
+
+            var pack = medkits.Packs[0];
+            pack.Interact(player);
+            yield return null;
+
+            Assert.IsTrue(pack.IsTaken);
+            Assert.IsFalse(pack.gameObject.activeSelf, "A taken pack leaves the world.");
+            Assert.AreEqual(before + 1, kit.Medkits);
+        }
+
+        [UnityTest]
+        public IEnumerator UsingAPack_FillsTheBarAndSpendsOnlyOne()
+        {
+            yield return Load();
+            var kit = Object.FindAnyObjectByType<RoadBackFieldKit>();
+            var player = Object.FindAnyObjectByType<RoadBackPlayerController>();
+            var state = RoadBackState.Instance;
+            var medkits = Object.FindAnyObjectByType<RoadBackMedkits>();
+
+            medkits.Packs[0].Interact(player);
+            medkits.Packs[1].Interact(player);
+            yield return null;
+            Assert.AreEqual(2, kit.Medkits);
+
+            Assert.IsFalse(kit.UseMedkit(), "At full health a pack must not be wasted.");
+            Assert.AreEqual(2, kit.Medkits);
+
+            state.TakeDamage();
+            Assert.AreEqual(RoadBackState.MaxHealth - 1, state.Health);
+
+            Assert.IsTrue(kit.UseMedkit());
+            Assert.AreEqual(RoadBackState.MaxHealth, state.Health, "A pack fills the whole bar.");
+            Assert.AreEqual(1, kit.Medkits, "Only one pack is spent.");
+        }
+
+        [UnityTest]
+        public IEnumerator AHit_CostsOneHealthAndLeavesThePlayerWhereTheyAre()
+        {
+            yield return Load();
+            var state = RoadBackState.Instance;
+            var player = Object.FindAnyObjectByType<RoadBackPlayerController>();
+            Vector3 before = player.transform.position;
+
+            Assert.IsTrue(state.TakeDamage("test"), "The first hit must not end the run.");
+            Assert.AreEqual(RoadBackState.MaxHealth - 1, state.Health);
+            Assert.AreEqual(0, state.RunsEndedThisLoop);
+            yield return null;
+            Assert.IsFalse(state.IsTransitioning, "A survivable hit must not start a checkpoint reset.");
+            Assert.Less(Vector3.Distance(player.transform.position, before), 1f,
+                "A survivable hit leaves the player standing where they were.");
+        }
+
+        [UnityTest]
+        public IEnumerator StalkerHits_AreGracedSoOnePounceCannotSpendTheWholeBar()
+        {
+            yield return Load();
+            var state = RoadBackState.Instance;
+
+            Assert.IsTrue(state.NotifyCaptured("first"));
+            Assert.AreEqual(RoadBackState.MaxHealth - 1, state.Health);
+
+            // Everything inside the grace window is shrugged off.
+            Assert.IsTrue(state.InCaptureGrace);
+            Assert.IsTrue(state.NotifyCaptured("second"));
+            Assert.IsTrue(state.NotifyCaptured("third"));
+            Assert.AreEqual(RoadBackState.MaxHealth - 1, state.Health,
+                "One pounce must cost one point of health, not the bar.");
+
+            // The grace covers stalkers only; the world still hurts.
+            Assert.IsTrue(state.TakeDamage("ravine"));
+            Assert.AreEqual(RoadBackState.MaxHealth - 2, state.Health);
+        }
+    }
+}

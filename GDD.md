@@ -97,9 +97,10 @@ still hurts in loop 2.
 |---|---|
 | Move | Walk, sprint (stamina), crouch/crawl, hop a low log |
 | Use | One key, one prompt |
-| Health | 3 hits: capture, ravine fall, gate strike, wrong crate, transmitting on the mimic carrier. At 0 you wake at the car (new loop) |
+| Health | 3 hits: capture, ravine fall, gate strike, wrong crate, transmitting on the mimic carrier. A hit never moves you; at 0 the run ends and you restart from the last checkpoint with a full bar. Three spent runs end the loop and you wake at the car (D-045) |
 | The Butcher | One stalker, on the ravine and station. Sight cone and noise; rain masks steps |
 | Checkpoints | Wreck, camp, cable shed, generator |
+| Medic packs | Four along the route, one beside the Jeep at the start and one near each later checkpoint. Taken into the field kit (Tab) and opened there; each fills the whole health bar (D-045) |
 | Walkie-talkie | Captioned calls at each story step, and a tunable band (146–158 MHz) of clues and traps while it is held up; `RadioStations.cs` |
 | Wreck respite | An optional seat on the bonnet with the cab radio, a limited camera view, and a single Exit button. The gameplay HUD is hidden while seated. |
 
@@ -122,11 +123,13 @@ amber "click to start" with a rare glitch; any key or click) · title · intro c
 your eyes blink open from black while you lie on your back looking up into the rain, then you sit up and stand
 (~4.4 s, no control, captions stay). Reduce camera motion keeps the blink only, already standing.
 Settings include **Upscaling** (Off / DLSS / FSR): DLSS on NVIDIA RTX cards, FSR on other desktop GPUs, plain lower resolution (On) in the browser. DLSS adds about 55 MB to the Windows build.
-**Vitals badge** (D-044): health and stamina read as one winged emblem at the top centre of the gameplay HUD — a red
-health wing sweeping out to both sides above the centre line, a blue stamina wing below, each tapering to a point,
-with the percentages above and below a compass dial that shows the direction the player faces (N…NW) and the heading
-in degrees. Presentation only: the health model, stamina drain and recovery are unchanged. At one hit from death the
-health wing fades slowly between two reds at 0.5 Hz, and holds a steady darker red under reduce effects (D-015).
+**Vitals gauge** (D-044): health and stamina read together on one narrow salvaged-metal plate at the top centre of
+the gameplay HUD — a compass dial showing the direction the player faces (N…NW) and the heading in degrees, and
+beside it the health and stamina bars stacked in their wells with a stencil tag and a percentage each. Built from
+the same ui_plate frame as the badges and the same ui_well track as the other bars. Presentation only: the health
+model, stamina drain and recovery are unchanged. The health bar is divided into one segment per hit left, and at
+one hit from death it fades slowly between two reds at 0.5 Hz, holding a steady darker red under reduce effects
+(D-015).
 
 Text ≥ 18 px at 1080p; never colour alone; captions on by default; **Reduce effects** removes camera shake and keeps the rain in the eyes still and gentler.
 The menu uses its own score. The game music starts on the first opening card, crossfades into the Butcher track during an active encounter, and gives way to the rescue track after the coast guard reply in loop 2. Rain leads the mix wherever it is active.
@@ -194,7 +197,8 @@ Windows build on a clean PC · full run to the ending and into loop 2 · 5-minut
 | D-039 | 12-09 | The forestry compound (front brick wall, locked gate, ladder) and `Pack28_Crouch_Only_Blockade` are concealed from the first frame by weather, never by switching the asset off: every renderer and collider stays as the Pack passes left it, and a world-anchored fog curtain stands in front of each, so closing in does not reveal them. Reveal trigger not yet chosen | the wall sat on the skyline from the wreck and gave the gate away before the road led there; hiding renderers made the structures vanish instead of fogging over | conceal approved, reveal open |
 | D-040 | 12-09 | The Road Back is graded darker, ambient harder than the sun (sun 0.36, ambient 0.17, fog colour dropped to match) so the torch and the flashes are the light that matters, and it carries a live storm: lightning on a random interval with a randomised multi-pulse flicker, and one of three recorded claps after a random 1.6-9 s gap, its volume set by that gap so distance reads. A flash lights the fog colour too, but never more than 45% of the way to white, and the fog returns to the weather's own colour when the flash ends | the scene was flat and the weather was silent; the storm sells "Last Signal" without new art. The lift cap and the restore exist because an uncapped, self-sampling lift bleached the whole scene white a strike at a time | approved |
 | D-041 | 12-09 | Darkness is graded with an in-game calibrator (F9, editor and development builds only) rather than by editing numbers blind: sliders for the sun grade, the ambient fill and the fog colour, applied live, with the values printed to paste back into the code. Nothing is saved — the code stays the source of truth so everyone gets the same scene | night lighting cannot be judged from the inspector; the only real question is whether the road still reads by torchlight while you walk it | approved |
-| D-044 | 12-09 | Health and stamina share one winged badge with a compass dial, top centre of the HUD | the two readouts sat apart (a label in the objective card, a bar bottom-left) and neither told the player which way they were facing; the emblem shows all three at a glance without touching either model | approved |
+| D-044 | 12-10 | Health and stamina share one narrow plate with a compass dial, top centre of the HUD, drawn from the HUD's own plate and well frames | the two readouts sat apart (a label in the objective card, a bar bottom-left) and neither told the player which way they were facing. A first pass drew it as a wide winged emblem, which read as a fighting game and took the whole width; the plate keeps the three readings together and still looks like salvaged kit | approved |
+| D-045 | 12-10 | A hit costs one health and leaves you standing. An empty bar ends the run and restarts it from the last checkpoint with a full bar; three spent runs end the loop and you wake at the car. A stalker hit is followed by 2.5 s in which another stalker hit is shrugged off and the stalker loses you; the world (ravine, gate, crate, mimic carrier) is never graced. Four medic packs along the route go into the field kit and fill the bar | every capture used to yank the player back to a checkpoint, so one touch read as a death and the 3-hit bar in the GDD was never felt. Hits now have weight of their own, and the packs give the health bar something to spend | approved |
 
 ### The Road Back playable branch — forestry yard and handset
 

@@ -906,6 +906,7 @@ namespace FWF.RoadBack
                 if (generator != null) generator.RearmAfterCapture();
             }
 
+            state.RestoreHealth();            // the run starts again with a full bar
             state.NotifyCheckpointRestored(); // the field kit restores its checkpoint snapshot
 
             foreach (var each in allStalkers)
@@ -1020,7 +1021,7 @@ namespace FWF.RoadBack
         }
 
         /// <summary>
-        /// Feeds the winged vitals badge. Presentation only: it reads the health and stamina the
+        /// Feeds the vitals gauge. Presentation only: it reads the health and stamina the
         /// game already tracks and never writes back to either, so the bars behave exactly as
         /// they did when they were two separate readouts.
         /// </summary>
@@ -1034,9 +1035,7 @@ namespace FWF.RoadBack
                 : Camera.main != null ? Camera.main.transform.eulerAngles.y : 0f;
             bool lowHealth = state.Health > 0 && state.Health <= 1;
 
-            vitals.HealthPaintColor = RoadBackVitalsBadge.HealthWingColor(
-                lowHealth, state.ReduceCameraMotion, Time.unscaledTime);
-            vitals.SetVitals(healthNormalized, staminaNormalized, heading, lowHealth);
+            vitals.SetVitals(healthNormalized, staminaNormalized, heading, lowHealth, state.ReduceCameraMotion);
         }
 
         private static void Show(VisualElement element, bool visible)

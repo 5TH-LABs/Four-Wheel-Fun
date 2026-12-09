@@ -102,13 +102,23 @@ namespace FWF.RoadBack.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator ThreeHits_EndTheLoopAndWakeOnTheShore()
+        public IEnumerator ThreeSpentRuns_EndTheLoopAndWakeOnTheShore()
         {
             yield return Load();
             var state = RoadBackState.Instance;
-            Assert.IsTrue(state.TakeDamage());
-            Assert.IsTrue(state.TakeDamage());
-            Assert.IsFalse(state.TakeDamage());
+
+            // Three hits end a run and send the player back to a checkpoint with a full bar;
+            // only the third spent run ends the loop itself (D-045).
+            for (int run = 0; run < RoadBackState.MaxRunsPerLoop; run++)
+            {
+                state.RestoreHealth();
+                for (int hit = 1; hit < RoadBackState.MaxHealth; hit++)
+                    Assert.IsTrue(state.TakeDamage(), $"Hit {hit} of run {run + 1} must leave the player standing.");
+                Assert.IsFalse(state.TakeDamage(), $"Run {run + 1} should end on the last hit.");
+                Assert.AreEqual(run + 1, state.RunsEndedThisLoop);
+                yield return new WaitForSecondsRealtime(0.2f);
+            }
+
             yield return new WaitForSecondsRealtime(4f);
             for (int i = 0; i < 6; i++) yield return null;
             Assert.AreEqual(1, RoadBackState.LoopCount);
