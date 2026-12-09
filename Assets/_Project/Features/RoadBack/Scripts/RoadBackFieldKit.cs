@@ -17,6 +17,7 @@ namespace FWF.RoadBack
         [SerializeField] GameObject torch, handset;
         [SerializeField] Light beam;
         [SerializeField] Renderer receiveLed;
+        [SerializeField] Renderer torchLens;
         [SerializeField] HeldAxe heldAxe;
 
         [Header("Optional Handset Audio (leave empty for silent captioned mode)")]
@@ -123,13 +124,18 @@ namespace FWF.RoadBack
         Coroutine activeCallRoutine;
         GameObject shelfHandsetObject;
         CheckpointSnapshot snapshot;
+        Camera carryCamera;
+        Vector3 torchRest, handsetRest, axeRest, collarBeamPosition;
+        float framedFov = float.NaN;
+        static readonly float ReferenceHalfHeight = Mathf.Tan(35f * Mathf.Deg2Rad);
 
-        public void Configure(GameObject flashlight, GameObject walkie, Light lamp, Renderer led)
+        public void Configure(GameObject flashlight, GameObject walkie, Light lamp, Renderer led, Renderer lens = null)
         {
             torch = flashlight;
             handset = walkie;
             beam = lamp;
             receiveLed = led;
+            torchLens = lens;
         }
 
         public void CompleteCrawl()
@@ -151,6 +157,11 @@ namespace FWF.RoadBack
             motor = GetComponent<CharacterController>();
             driver = GetComponent<RoadBackPlayerController>();
             phoneMap = GetComponent<RoadBackPhoneMap>();
+            if (driver) carryCamera = driver.PlayerCamera;
+            if (torch) torchRest = torch.transform.localPosition;
+            if (handset) handsetRest = handset.transform.localPosition;
+            if (heldAxe) axeRest = heldAxe.transform.localPosition;
+            if (beam) collarBeamPosition = beam.transform.localPosition;
             if (!GetComponent<WalkieTuner>()) gameObject.AddComponent<WalkieTuner>();
             stalker = StalkerController.FindMain();
             stalkerSearched = true;
@@ -174,6 +185,32 @@ namespace FWF.RoadBack
 
             SaveCheckpointSnapshot();
             RefreshHands();
+        }
+
+        internal static Vector3 FrameHeldItem(Vector3 rest, float fieldOfView)
+        {
+            // Preserve the grip's distance from the bottom of the view when the vertical FOV changes.
+            float halfHeight = Mathf.Tan(fieldOfView * 0.5f * Mathf.Deg2Rad);
+            rest.y -= rest.z * (halfHeight - ReferenceHalfHeight);
+            return rest;
+        }
+
+        void UpdateCarryFraming()
+        {
+            if (!carryCamera || Mathf.Approximately(framedFov, carryCamera.fieldOfView)) return;
+            framedFov = carryCamera.fieldOfView;
+            if (torch) torch.transform.localPosition = FrameHeldItem(torchRest, framedFov);
+            if (handset) handset.transform.localPosition = FrameHeldItem(handsetRest, framedFov);
+            if (heldAxe) heldAxe.transform.localPosition = FrameHeldItem(axeRest, framedFov);
+            PositionBeam();
+        }
+
+        void PositionBeam()
+        {
+            if (!carryCamera || !beam || !torchLens) return;
+            beam.transform.localPosition = activeTool == HeldTool.Torch
+                ? carryCamera.transform.InverseTransformPoint(torchLens.bounds.center) + Vector3.forward * 0.02f
+                : collarBeamPosition;
         }
 
         void OnDestroy()
@@ -639,6 +676,7 @@ namespace FWF.RoadBack
             if (heldAxe) heldAxe.gameObject.SetActive(showAxe);
             // The torch clips to your collar while both hands swing the axe; only the walkie takes the light away.
             if (beam) beam.enabled = (showTorch || showAxe) && torchOn;
+            PositionBeam();
             if (handset) handset.SetActive(showHandset);
         }
 

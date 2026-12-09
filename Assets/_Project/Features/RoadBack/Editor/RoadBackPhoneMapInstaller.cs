@@ -28,8 +28,7 @@ namespace FWF.RoadBack.EditorTools
 
             var phone = new GameObject(PhoneName).transform;
             phone.SetParent(camera, false);
-            phone.localPosition = new Vector3(-0.17f, -0.095f, 0.36f);
-            phone.localRotation = Quaternion.Euler(0f, -16f, 3f); // turned slightly towards the eyes
+            PlaceInHand(phone);
 
             var caseMaterial = Material("M_RB_PhoneCase", new Color(0.035f, 0.038f, 0.045f));
             var body = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -53,6 +52,12 @@ namespace FWF.RoadBack.EditorTools
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             Debug.Log("[FWF] Phone map installed.");
+        }
+
+        internal static void PlaceInHand(Transform phone)
+        {
+            // Keep the display facing the player as the phone rises from the lower-left edge.
+            phone.SetLocalPositionAndRotation(new Vector3(-.19f, -.153f, .325f), Quaternion.Euler(-10f, -18f, -8f));
         }
 
         static MeshRenderer Surface(string name, Transform parent, float depth, Material material)

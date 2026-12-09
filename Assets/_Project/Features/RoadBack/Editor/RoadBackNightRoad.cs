@@ -78,6 +78,11 @@ namespace FWF.RoadBack.EditorTools
             {
                 var g=GameObject.Find(path+" Surface");var mesh=g.GetComponent<MeshFilter>().sharedMesh;
                 var verts=mesh.vertices;
+                if (path == "RescueSwitchbackDescent" && GameObject.Find(path + " Collision") != null)
+                {
+                    RoadBackBlenderVisualPass.MarkDescent(root, g.transform, paint);
+                    continue;
+                }
                 // The authored ribbon has two shoulder points and two asphalt points in each cross-section.
                 var left=new List<Vector3>();var right=new List<Vector3>();
                 for(int i=0;i<verts.Length;i+=4){left.Add(g.transform.TransformPoint(verts[i+1]));right.Add(g.transform.TransformPoint(verts[i+2]));}

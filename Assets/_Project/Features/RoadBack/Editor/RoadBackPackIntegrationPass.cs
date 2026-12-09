@@ -582,7 +582,7 @@ namespace FWF.RoadBack.EditorTools
 
             // Practical warm red-orange pier lamp light (epilepsy-safe DimmingBulkhead)
             AddPracticalLight(colHost, "BlockadePierLampLight", new Vector3(-1.04f, 1.18f, -0.72f),
-                new Color(1.0f, 0.34f, 0.10f), 3.4f, 7.5f, HorrorLightMode.DimmingBulkhead, 1.1f);
+                new Color(1.0f, 0.50f, 0.25f), 1.45f, 4.25f, HorrorLightMode.DimmingBulkhead, 1.1f);
 
             log.Add($"C3: Placed Pack 28 Crouch-Only Blockade at {inst.transform.position:F2} (hid {hidden} legacy log objects)");
         }
@@ -631,7 +631,7 @@ namespace FWF.RoadBack.EditorTools
             // Hairpin Bend outer East shoulder (X ~ 39.2, Z = 29..41, strictly east of the U-turn asphalt!)
             foreach (float z in new[] { 30.5f, 34.5f, 38.5f })
             {
-                SpawnSubMesh(fbx, "Guardrail_Straight_4m", grp, $"GR_HairpinE_{z:0}", new Vector3(39.4f, 2f, z), new Vector3(0, 90f, 0), true, true);
+                SpawnSubMesh(fbx, "Guardrail_Straight_4m", grp, $"GR_HairpinE_{z:0}", new Vector3(39.9f, 2f, z), new Vector3(0, 90f, 0), true, true);
                 placed++;
             }
             SpawnSubMesh(fbx, "Guardrail_Curved_4m", grp, "GR_HairpinCurve_NE", new Vector3(37.6f, 2f, 44.8f), new Vector3(0, 128f, 0), true, true);

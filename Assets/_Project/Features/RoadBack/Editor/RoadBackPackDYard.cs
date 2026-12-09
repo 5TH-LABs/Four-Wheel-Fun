@@ -19,6 +19,40 @@ namespace FWF.RoadBack.EditorTools
         const string Group = "Forestry yard and field equipment";
         static Terrain ground;
         static readonly Vector3 Front = new(47f, 2.98f, 54f);
+
+        [MenuItem("Tools/FWF/RoadBack/Fit first-person item poses")]
+        public static void FitHeldItemPoses()
+        {
+            var scene = SceneManager.GetActiveScene();
+            if (Application.isPlaying || scene.path != RoadBackGrayboxBuilder.ScenePath)
+                throw new InvalidOperationException("Open RoadBack in Edit Mode first.");
+
+            var player = Object.FindAnyObjectByType<RoadBackPlayerController>();
+            var eye = player.GetComponentInChildren<Camera>().transform;
+            var torch = eye.Find("Held inspection torch");
+            var walkie = eye.Find("Held forestry handset");
+            var phone = eye.Find("Held phone map");
+            Undo.RecordObjects(new Object[] { torch, walkie, phone }, "Fit first-person item poses");
+            var lens = PlaceHeldTorch(torch);
+            walkie.SetLocalPositionAndRotation(RoadBackRadioPass.HeldPosition, RoadBackRadioPass.HeldRotation);
+            RoadBackPhoneMapInstaller.PlaceInHand(phone);
+
+            var kit = new SerializedObject(player.GetComponent<RoadBackFieldKit>());
+            kit.FindProperty("torchLens").objectReferenceValue = lens;
+            kit.ApplyModifiedProperties();
+            EditorSceneManager.MarkSceneDirty(scene);
+        }
+
+        static Renderer PlaceHeldTorch(Transform torch)
+        {
+            var lens = torch.GetComponentsInChildren<Renderer>(true).First(r => r.name == "Torch_Lens");
+            bool lensFacesBack = torch.InverseTransformPoint(lens.bounds.center).z < 0f;
+            var angle = Quaternion.Euler(-21f, -15f, 0f);
+            if (lensFacesBack) angle *= Quaternion.Euler(0f, 180f, 0f);
+            torch.SetLocalPositionAndRotation(new Vector3(.265f, -.251f, .378f), angle);
+            return lens;
+        }
+
         static readonly string[] StraightWalls =
         {
             "WallPattern_A_IntactWeathered_4m",
@@ -988,12 +1022,11 @@ namespace FWF.RoadBack.EditorTools
             var held = Model("22_Handheld_Walkie_Talkie", camera.transform, Vector3.zero, 0f);
             torch.name = "Held inspection torch";
             held.name = "Held forestry handset";
-            torch.transform.SetLocalPositionAndRotation(new Vector3(0.15f, -0.145f, 0.38f), Quaternion.identity);
-            held.transform.SetLocalPositionAndRotation(new Vector3(0.13f, -0.16f, 0.40f), Quaternion.identity);
-            if (torch.transform.InverseTransformPoint(BoundsOf(Part(torch, "Torch_Lens")).center).z < 0f)
-                torch.transform.Rotate(0f, 180f, 0f);
+            var lens = PlaceHeldTorch(torch.transform);
+            held.transform.SetLocalPositionAndRotation(RoadBackRadioPass.HeldPosition, Quaternion.identity);
             if (held.transform.InverseTransformPoint(BoundsOf(Part(held, "Walkie_Receive_LED")).center).z > 0f)
                 held.transform.Rotate(0f, 180f, 0f);
+            held.transform.localRotation = RoadBackRadioPass.HeldRotation * held.transform.localRotation;
 
             // Disable shadow casting on held FPS viewmodels so PlayerFlashlight NEVER self-shadows the beam!
             foreach (var r in torch.GetComponentsInChildren<Renderer>(true).Concat(held.GetComponentsInChildren<Renderer>(true)))
@@ -1005,7 +1038,7 @@ namespace FWF.RoadBack.EditorTools
 
             var beamGo = GameObject.Find("PlayerFlashlight");
             var beam = beamGo.GetComponent<Light>();
-            // Seat PlayerFlashlight cleanly just ahead of Torch_Lens (camera-local Z = 0.50 -> light at Z = 0.52)
+            // Rest at the collar for the axe. The field kit moves the beam to the torch lens when held.
             beam.transform.SetParent(camera.transform, false);
             beam.transform.SetLocalPositionAndRotation(new Vector3(0.14f, -0.13f, 0.52f), Quaternion.Euler(0.4f, -0.8f, 0f));
             beam.shadows = LightShadows.Soft;
@@ -1015,7 +1048,7 @@ namespace FWF.RoadBack.EditorTools
 
             var kit = player.GetComponent<RoadBackFieldKit>();
             if (!kit) kit = player.gameObject.AddComponent<RoadBackFieldKit>();
-            kit.Configure(torch, held, beam, Part(held, "Walkie_Receive_LED").GetComponent<Renderer>());
+            kit.Configure(torch, held, beam, Part(held, "Walkie_Receive_LED").GetComponent<Renderer>(), lens);
             held.SetActive(false);
             EditorUtility.SetDirty(kit);
 

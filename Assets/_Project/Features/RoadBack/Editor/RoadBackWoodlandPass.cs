@@ -50,7 +50,12 @@ namespace FWF.RoadBack.EditorTools
             BuildPoles(terrain, Child("Utility Line", art));
             SeatRocks(dressing, terrain);
             foreach (string path in new[]{"HairpinRoad", "ForestSpurTrail", "ShelteredQuietLedge", "RescueSwitchbackDescent"})
-                BuildPath(walk, art, terrain, path);
+            {
+                if (path == "RescueSwitchbackDescent" && walk.Find(path + " Collision") != null)
+                    RoadBackBlenderVisualPass.BuildDescentSurface(walk, art, terrain);
+                else
+                    BuildPath(walk, art, terrain, path);
+            }
             LightScene();
             RoadBackSetDressing.Dress(art,terrain);
             ThinGroundMist();
@@ -256,11 +261,11 @@ namespace FWF.RoadBack.EditorTools
             }
         }
 
-        internal static void BuildPath(Transform walk, Transform art, Terrain terrain, string path)
+        internal static void BuildPath(Transform walk, Transform art, Terrain terrain, string path, Vector3[] centreline = null)
         {
             var nodes=walk.Cast<Transform>().Where(n=>n.name.StartsWith(path+"_Node_")).OrderBy(n=>int.Parse(n.name.Substring(n.name.LastIndexOf('_')+1))).ToArray();
             if(nodes.Length<2)return;
-            var points=nodes.Select(n=>{var b=n.GetComponent<Collider>().bounds;return new Vector3(b.center.x,b.max.y,b.center.z);}).ToArray();
+            var points=centreline ?? nodes.Select(n=>{var b=n.GetComponent<Collider>().bounds;return new Vector3(b.center.x,b.max.y,b.center.z);}).ToArray();
             var surface=nodes[0].GetComponent<Renderer>().sharedMaterial;
             foreach(Transform t in walk)
                 if(t.name.StartsWith(path+"_"))t.GetComponent<MeshRenderer>().enabled=false;
