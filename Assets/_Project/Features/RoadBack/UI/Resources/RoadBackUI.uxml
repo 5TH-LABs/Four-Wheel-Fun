@@ -226,6 +226,8 @@
                     <ui:VisualElement class="column settings-left">
                         <ui:Label text="GAME" class="eyebrow" />
                         <ui:Slider name="volume" label="Volume" low-value="0" high-value="1" class="slider" />
+                        <ui:Slider name="music-volume" label="Music volume" low-value="0" high-value="1" class="slider" />
+                        <ui:Slider name="sfx-volume" label="SFX volume" low-value="0" high-value="1" class="slider" />
                         <ui:Slider name="sensitivity" label="Mouse sensitivity" low-value="0.04" high-value="0.5" class="slider" />
                         <ui:Slider name="fov" label="Field of view" low-value="60" high-value="90" class="slider" />
                         <ui:Label text="ACCESSIBILITY" class="eyebrow settings-section" />

@@ -8,7 +8,7 @@ namespace FWF.RoadBack
     [RequireComponent(typeof(AudioSource))]
     public class AmbientLoopPlayer : MonoBehaviour
     {
-        [SerializeField] private float volume = 0.55f;
+        [SerializeField] private float volume = 0.30f;
 
         private AudioSource source;
         private bool started;
@@ -22,13 +22,19 @@ namespace FWF.RoadBack
 
         private void Update()
         {
+            if (RoadBackState.Instance != null && RoadBackState.Instance.IsInStartFlow) return;
+
             if (!started && RoadBackAudio.Instance != null && source != null)
             {
                 started = true;
                 source.clip = RoadBackAudio.Instance.WaterRumbleLoop;
                 source.loop = true;
-                source.volume = volume;
+                source.volume = volume * RoadBackGraphicsSettings.CurrentSfxVolume;
                 source.Play();
+            }
+            else if (started && source != null)
+            {
+                source.volume = volume * RoadBackGraphicsSettings.CurrentSfxVolume;
             }
 
             if (!proximityCaptionShown && RoadBackState.Instance != null)
