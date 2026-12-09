@@ -106,10 +106,17 @@ namespace FWF.RoadBack.Tests.PlayMode
             yield return null;
             Assert.IsFalse(Visible(hud, "startup"));
             Assert.IsTrue(Visible(hud, "title"));
+            var score = Object.FindAnyObjectByType<RoadBackScore>();
+            Assert.AreEqual(RoadBackScore.Cue.Menu, score.CurrentCue);
+            yield return new WaitForSecondsRealtime(0.35f);
 
             Press(hud, "play");
             yield return null;
             Assert.IsTrue(Visible(hud, "comic"), "First play shows the comic intro.");
+            Assert.AreEqual(RoadBackScore.Cue.Game, score.CurrentCue, "Gameplay music starts on the first comic card.");
+            var sources = score.GetComponents<AudioSource>();
+            Assert.That(System.Array.Find(sources, source => source.clip != null && source.clip.name == "Menu").volume, Is.GreaterThan(0f));
+            Assert.That(System.Array.Find(sources, source => source.clip != null && source.clip.name == "Game").volume, Is.GreaterThan(0f));
             Press(hud, "comic-skip");
             yield return null;
             Assert.IsFalse(Visible(hud, "title"));

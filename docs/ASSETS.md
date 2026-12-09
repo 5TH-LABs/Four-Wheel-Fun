@@ -87,3 +87,9 @@ Kits 21–25 are the team's custom Blender inspection torch, forestry handset, e
 | Asset | Source and licence |
 |---|---|
 | `Assets/_Project/Audio/Resources/RoadBack/WreckRadio.ogg` | User-supplied `Audio assets/Dase Angana Chandunu Maneth ft. Rashod Dewmin Perera.mp3`, converted to a mono radio mix. Licence status unverified. |
+| `Assets/_Project/Audio/Resources/RoadBack/Mix/{Menu,Game,Butcher,Ending}.ogg` | Team handoff in `../Audio/audio-assets`. Originals are `menu.MP3`, `Game audio.MP3`, `boss battle 01.MP3` and `game ending scene.MP3`. Source licences are unverified. |
+| `Mix/{Equip,PlaceEquipment,MetalDoor,Generator,Helicopter}.ogg` | Team handoff in `../Audio/sfx`. Original filenames identify the item equip, rattling keys, opening metal door and small diesel generator clips as Freesound Community and the helicopter as clip 241421. Source licences are unverified. |
+
+The music transitions at menu entry, the first opening card, an active Butcher chase and the rescue after the coast guard reply. The existing rain leads the mix. The placement clip plays when the fuse, cable, gate wedge or Jeep battery is fitted.
+
+The inside-car acceleration, driving ambience and crash clips stay in the handoff folder for Tharindu's rail start, speed and impact cues.

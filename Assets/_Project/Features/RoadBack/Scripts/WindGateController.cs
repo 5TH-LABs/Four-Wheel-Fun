@@ -167,6 +167,7 @@ namespace FWF.RoadBack
             if (phase == WindGatePhase.WedgedOpen) return;
             phase = WindGatePhase.WedgedOpen;
             if (strikeTrigger != null) strikeTrigger.enabled = false;
+            RoadBackAudio.Instance?.PlayEquipmentPlacement(transform.position);
 
             if (RoadBackState.Instance != null)
             {

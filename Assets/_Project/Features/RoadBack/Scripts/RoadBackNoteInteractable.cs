@@ -56,7 +56,6 @@ namespace FWF.RoadBack
             {
                 copied = true;
                 if (state != null) state.MarkWarningCopied();
-                if (RoadBackAudio.Instance != null) RoadBackAudio.Instance.PlayUi(RoadBackAudio.Instance.InteractChimeClip, 0.55f);
                 if (hud != null)
                 {
                     hud.OpenNotePanel(title, body);
@@ -75,11 +74,6 @@ namespace FWF.RoadBack
             {
                 state.RecordClue(clueId, shownTitle, shownBody, otherColumn);
                 if (marksCampWarning) state.MarkCampWarningRead();
-            }
-
-            if (RoadBackAudio.Instance != null)
-            {
-                RoadBackAudio.Instance.PlayUi(RoadBackAudio.Instance.InteractChimeClip, 0.45f);
             }
 
             if (hud != null)

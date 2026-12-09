@@ -46,11 +46,6 @@ namespace FWF.RoadBack
                 RoadBackState.Instance.MarkTinTagTied();
                 RoadBackState.Instance.AddCaption("[Tin tag secured silently]");
             }
-
-            if (RoadBackAudio.Instance != null)
-            {
-                RoadBackAudio.Instance.PlayAtPoint(RoadBackAudio.Instance.InteractChimeClip, transform.position, 0.35f, 10f, 0.9f);
-            }
         }
 
         private void OnTriggerEnter(Collider other)
