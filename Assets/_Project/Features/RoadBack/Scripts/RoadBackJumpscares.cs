@@ -51,8 +51,12 @@ namespace FWF.RoadBack
 
             var gap = MakeTrigger(
                 "ScareBeat_CrouchGapSettle", CrouchGapTrigger, new Vector3(3.4f, 2.4f, 1.6f));
+            // A hard first jolt: the beam gives way rather than settling. Halved and repeated
+            // half a second later by the beat itself, so it reads as a structure moving and
+            // then thinking about it, not as one buzz. Reduce-motion drops the shake downstream.
             gap.Configure(ScareBeat.CrouchGapSettle,
-                "[The beam above you shifts and drops its grit.]", 0.32f, 0.11f);
+                "[The beam above you cracks and drops — debris spills past your face.]",
+                0.55f, 0.24f);
 
             var gate = MakeTrigger(
                 "ScareBeat_GateFlashSilhouette", GateTrigger, new Vector3(6f, 2.6f, 2.2f));
@@ -127,7 +131,14 @@ namespace FWF.RoadBack
             if (col != null) Destroy(col);
         }
 
-        private static float SampleGround(Vector3 at)
+        /// <summary>
+        /// Ground height under a point, for anything that has to sit on the terrain. Shared with
+        /// <see cref="ScareBeatTrigger"/> rather than copied, so the two cannot drift apart.
+        ///
+        /// Callers pass a point that may be well above the ground, so when neither the terrain
+        /// nor a raycast answers, they say how far below themselves to assume it is.
+        /// </summary>
+        internal static float SampleGround(Vector3 at, float fallbackDrop = 0f)
         {
             var terrain = Terrain.activeTerrain;
             if (terrain != null) return terrain.SampleHeight(at) + terrain.transform.position.y;
@@ -135,7 +146,7 @@ namespace FWF.RoadBack
             return Physics.Raycast(at + Vector3.up * 3f, Vector3.down, out var hit, 12f,
                                    ~0, QueryTriggerInteraction.Ignore)
                 ? hit.point.y
-                : at.y;
+                : at.y - fallbackDrop;
         }
     }
 }
