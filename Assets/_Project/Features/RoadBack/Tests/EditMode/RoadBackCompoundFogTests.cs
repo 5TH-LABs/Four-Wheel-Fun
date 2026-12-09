@@ -76,5 +76,44 @@ namespace FWF.RoadBack.Tests.EditMode
                 Object.DestroyImmediate(go);
             }
         }
+
+        /// <summary>
+        /// The blockade volume must swallow Pack28_Crouch_Only_Blockade's whole silhouette, the
+        /// lit crouch entrance included — its renderer bounds are centred (44.74, 3.74, 43.03),
+        /// 9.25 x 2.47 x 2.34 as the Pack 26-31 pass leaves it.
+        /// </summary>
+        [Test]
+        public void BlockadeVolumeCoversTheBlockade()
+        {
+            var go = new GameObject("BlockadeFogProbe");
+            try
+            {
+                var fog = go.AddComponent<RoadBackCompoundFog>();
+                var volume = fog.BlockadeVolume;
+                var mesh = new Bounds(new Vector3(44.74f, 3.74f, 43.03f),
+                                      new Vector3(9.25f, 2.47f, 2.34f));
+
+                foreach (var corner in Corners(mesh))
+                    Assert.IsTrue(volume.Contains(corner),
+                        $"The blockade volume should cover its mesh corner {corner}.");
+
+                // The ground under the entrance goes too, or the gap reads as a lit doorway.
+                Assert.IsTrue(volume.Contains(new Vector3(44.74f, 1.0f, 43.03f)),
+                    "The blockade volume should reach the road under the crouch gap.");
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        private static Vector3[] Corners(Bounds b)
+        {
+            var min = b.min; var max = b.max;
+            return new[]
+            {
+                new Vector3(min.x, min.y, min.z), new Vector3(max.x, min.y, min.z),
+                new Vector3(min.x, max.y, min.z), new Vector3(max.x, max.y, min.z),
+                new Vector3(min.x, min.y, max.z), new Vector3(max.x, min.y, max.z),
+                new Vector3(min.x, max.y, max.z), new Vector3(max.x, max.y, max.z)
+            };
+        }
     }
 }

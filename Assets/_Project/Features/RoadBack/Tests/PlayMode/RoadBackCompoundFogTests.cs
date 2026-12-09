@@ -104,5 +104,87 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.AreEqual(litBefore, GateRenderers().Count(r => r.enabled),
                 "Revealing must not change the compound's renderers — it only clears the fog.");
         }
+
+        /// <summary>
+        /// Turning on the spot must not move a curtain. The first version parked the plane
+        /// relative to the camera's forward vector, so looking away yanked a 50 m quad to
+        /// half a metre from the lens, edge-on — a hard line of fog across open ground.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator CurtainsIgnoreWhereTheCameraIsLooking()
+        {
+            yield return LoadRig();
+
+            rigCamera.transform.rotation = Quaternion.LookRotation(Vector3.forward);
+            yield return null;
+            var before = new[] { fog.GetCurtain(0).position, fog.GetCurtain(1).position };
+
+            foreach (float yaw in new[] { 90f, 180f, 270f })
+            {
+                rigCamera.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+                yield return null;
+
+                for (int i = 0; i < before.Length; i++)
+                    Assert.Less(Vector3.Distance(before[i], fog.GetCurtain(i).position), 0.01f,
+                        $"Curtain {i} moved when the camera only turned to yaw {yaw}.");
+            }
+        }
+
+        /// <summary>A curtain must never come near the lens, from any approach.</summary>
+        [UnityTest]
+        public IEnumerator CurtainsKeepTheirStandoffFromTheCamera()
+        {
+            yield return LoadRig();
+
+            foreach (var volume in fog.Volumes)
+            {
+                // Walk in along one axis, from well outside to right up against the structure.
+                for (float back = 60f; back >= 1f; back -= 6f)
+                {
+                    rigCamera.transform.position = volume.center + Vector3.back * back;
+                    rigCamera.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+                    yield return null;
+
+                    for (int i = 0; i < fog.CurtainCount; i++)
+                    {
+                        float d = Vector3.Distance(rigCamera.transform.position, fog.GetCurtain(i).position);
+                        // Inside the structure's own standoff there is nothing left to hold back.
+                        if (fog.Volumes[i].SqrDistance(rigCamera.transform.position) <= 0.01f) continue;
+                        Assert.GreaterOrEqual(d, fog.MinCurtainDistance - 0.5f,
+                            $"Curtain {i} came within {d:0.00} m of the camera.");
+                    }
+                }
+            }
+        }
+
+        private static int rigCount;
+        private Camera rigCamera;
+        private RoadBackCompoundFog fog;
+
+        /// <summary>
+        /// A bare scene with our own main camera: the graybox player controller fights any
+        /// camera we move, which would make these readings race.
+        /// </summary>
+        private IEnumerator LoadRig()
+        {
+            // An empty scene, so the graybox player controller is not around to fight the
+            // camera we move. CreateScene is the only way to make one during play mode.
+            var rig = SceneManager.CreateScene("CompoundFogRig" + (++rigCount));
+            SceneManager.SetActiveScene(rig);
+            yield return null;
+
+            // Anything already loaded keeps its own camera; ours has to be the one Camera.main
+            // finds, or the fog would place its curtains for somebody else's viewpoint.
+            foreach (var other in Object.FindObjectsByType<Camera>())
+                other.gameObject.SetActive(false);
+
+            var camGo = new GameObject("RigCamera") { tag = "MainCamera" };
+            rigCamera = camGo.AddComponent<Camera>();
+            camGo.transform.position = new Vector3(18f, 2f, 25f);
+
+            fog = new GameObject("RigFog").AddComponent<RoadBackCompoundFog>();
+            yield return null;
+        }
+
     }
 }

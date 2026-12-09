@@ -23,7 +23,10 @@ namespace FWF.RoadBack
         // At 0.055: ~74% at 10 m, ~30% at 20 m, ~5% at 32 m, ~0.5% at 42 m (the camp).
         // The wreck and the first stretch of road stay readable; the camp does not.
         [SerializeField] private float concealedDensity = 0.055f;
-        [SerializeField] private Color concealedColor = new Color(0.105f, 0.133f, 0.15f);
+        // Kept darker than it looks like it should be. Fog colour does not scale with the
+        // lighting grade, so a fog that reads fine by day becomes the brightest thing on screen
+        // once the scene is graded down — a pale sheet the torch and the lightning cannot beat.
+        [SerializeField] private Color concealedColor = new Color(0.047f, 0.060f, 0.068f);
 
         private bool authoredCaptured;
         private bool authoredFog;

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
@@ -5,24 +6,25 @@ using UnityEngine.SceneManagement;
 namespace FWF.RoadBack
 {
     /// <summary>
-    /// Hides the walled forestry compound — its front brick wall, the locked gate and the
-    /// blind-corner ladder — behind a bank of fog until the story reveals it.
+    /// Hides the structures the story is not ready to show — the walled forestry compound (front
+    /// brick wall, locked gate, blind-corner ladder) and the crouch-only roadway blockade —
+    /// behind banks of fog until the story reveals them.
     ///
-    /// The compound itself is never touched: every renderer stays on, every collider stays up,
-    /// and the asset is exactly where the Pack D pass put it. What stands between the player and
-    /// the wall is a fog curtain — a camera-facing plane, fog-coloured, feathered at the rim —
-    /// parked at the near face of the compound. Anything in front of it (road, trees, props)
-    /// draws over it as usual, because it is ordinary transparent geometry with a depth test.
-    /// Only what is behind it, the compound, is lost in the weather.
+    /// The structures themselves are never touched: every renderer stays on, every collider
+    /// stays up, and the assets are exactly where the Pack passes put them. What stands between
+    /// the player and each one is a fog curtain — a camera-facing plane, fog-coloured, feathered
+    /// to nothing at the rim — parked just in front of that structure. Anything nearer the
+    /// player (road, trees, props) draws over it as usual, because it is ordinary transparent
+    /// geometry with a depth test. Only what is behind it is lost in the weather.
     ///
     /// Plain distance fog cannot do this on its own: fog thins as you walk toward a thing, so
-    /// the wall would fade back in on approach. The curtain sits at a fixed place in the world
+    /// the wall would fade back in on approach. A curtain sits at a fixed place in the world
     /// instead, so closing in does not reveal it. The global fog is thickened a little alongside
-    /// it, purely so the curtain blends into the weather instead of reading as a grey disc.
+    /// them, purely so the curtains blend into the weather instead of reading as grey discs.
     ///
     /// The reveal trigger is still open (see GDD §"Locked gate with a warning"). Call
-    /// <see cref="Reveal"/> from whatever we settle on and the curtain fades out, leaving the
-    /// compound lit and solid as it always was.
+    /// <see cref="Reveal"/> from whatever we settle on and the curtains fade out, leaving the
+    /// structures lit and solid as they always were.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class RoadBackCompoundFog : MonoBehaviour
@@ -38,39 +40,71 @@ namespace FWF.RoadBack
         [SerializeField] private Vector3 concealCenter = new Vector3(48.93f, 4.50f, 61.80f);
         [SerializeField] private Vector3 concealSize = new Vector3(20.0f, 9.0f, 19.0f);
 
+        // Pack28_Crouch_Only_Blockade, as the Pack 26-31 pass places it. Its renderer bounds are
+        // centred (44.74, 3.74, 43.03), 9.25 x 2.47 x 2.34. The volume is grown down and out so
+        // the lit entrance and the overhead beam go with it, not just the mesh.
+        [SerializeField] private Vector3 blockadeCenter = new Vector3(44.74f, 3.30f, 43.03f);
+        [SerializeField] private Vector3 blockadeSize = new Vector3(12.5f, 7.0f, 6.0f);
+
         [Header("Fog bank")]
-        // Alpha at the middle of the curtain. 1 = the compound is fully lost in it.
+        // Alpha at the middle of a curtain. 1 = the structure is fully lost in it.
         [SerializeField, Range(0f, 1f)] private float curtainOpacity = 1f;
         // Where the feathered rim begins, as a fraction of the curtain's half-width. Everything
         // inside this is solid fog; beyond it the curtain fades to nothing so it has no edge.
-        [SerializeField, Range(0.2f, 0.95f)] private float edgeStart = 0.55f;
-        // Seconds the curtain takes to fade away on Reveal().
+        [SerializeField, Range(0.2f, 0.95f)] private float edgeStart = 0.45f;
+        // Seconds the curtains take to fade away on Reveal().
         [SerializeField] private float revealSeconds = 2.5f;
+        // How close a curtain may ever come to the camera. The plane is tens of metres across,
+        // so letting it near the lens would show its straight edge sweeping past as you turn.
+        [SerializeField] private float minCurtainDistance = 6f;
 
         [Header("Surrounding fog")]
-        // The curtain does the hiding; this only keeps the weather around it consistent, so the
+        // The curtains do the hiding; this only keeps the weather around them consistent, so a
         // bank does not float in clear air. Much gentler than hiding by fog density alone.
         [SerializeField, Range(0.01f, 0.9f)] private float targetVisibility = 0.08f;
         [SerializeField] private float maxDensity = 0.12f;
         [SerializeField] private float minDistance = 2.5f;
 
-        private Transform curtain;
-        private Renderer curtainRenderer;
-        private Material curtainMaterial;
+        private readonly List<Shroud> shrouds = new List<Shroud>();
         private RoadBackStartFog startFog;
         private Camera view;
         private float fade = 1f;
 
-        /// <summary>True while the fog bank is hiding the compound.</summary>
+        /// <summary>One structure's fog bank: the box it covers and the plane that covers it.</summary>
+        private sealed class Shroud
+        {
+            public Bounds Volume;
+            public Transform Curtain;
+            public Renderer Renderer;
+            public Material Material;
+        }
+
+        /// <summary>True while the fog banks are hiding their structures.</summary>
         public bool IsConcealing { get; private set; }
 
-        /// <summary>The box the fog bank is sized and placed around, in world space.</summary>
+        /// <summary>The compound's box, in world space.</summary>
         public Bounds ConcealVolume => new Bounds(concealCenter, concealSize);
 
-        /// <summary>The fog curtain's transform, so tests and tools can check where it sits.</summary>
-        public Transform Curtain => curtain;
+        /// <summary>The blockade's box, in world space.</summary>
+        public Bounds BlockadeVolume => new Bounds(blockadeCenter, blockadeSize);
 
-        /// <summary>How opaque the curtain is right now (1 while concealing, 0 once revealed).</summary>
+        /// <summary>Every box a curtain covers, so tests and tools can check them all.</summary>
+        public Bounds[] Volumes => new[] { ConcealVolume, BlockadeVolume };
+
+        /// <summary>The compound's curtain, so tests and tools can check where it sits.</summary>
+        public Transform Curtain => shrouds.Count > 0 ? shrouds[0].Curtain : null;
+
+        /// <summary>How many curtains are up. One per concealed structure.</summary>
+        public int CurtainCount => shrouds.Count;
+
+        /// <summary>One curtain's transform, for tests and tools. Null if the index is unused.</summary>
+        public Transform GetCurtain(int index) =>
+            index >= 0 && index < shrouds.Count ? shrouds[index].Curtain : null;
+
+        /// <summary>How close a curtain is ever allowed to get to the camera.</summary>
+        public float MinCurtainDistance => minCurtainDistance;
+
+        /// <summary>How opaque the curtains are right now (1 while concealing, 0 once revealed).</summary>
         public float CurtainFade => fade;
 
         /// <summary>
@@ -105,21 +139,21 @@ namespace FWF.RoadBack
 
         private void Awake() => Conceal();
 
-        /// <summary>Raises the fog bank in front of the compound.</summary>
+        /// <summary>Raises a fog bank in front of each concealed structure.</summary>
         public void Conceal()
         {
             if (IsConcealing) return;
-            if (curtain == null) BuildCurtain();
+            if (shrouds.Count == 0) BuildShrouds();
 
             fade = 1f;
-            curtainRenderer.enabled = true;
+            foreach (var s in shrouds) s.Renderer.enabled = true;
             startFog = FindAnyObjectByType<RoadBackStartFog>();
             IsConcealing = true;
-            PlaceCurtain();
+            PlaceCurtains();
         }
 
         /// <summary>
-        /// Fades the fog bank away, leaving the compound untouched and visible.
+        /// Fades the banks away, leaving the structures untouched and visible.
         /// Call this from whatever we decide the reveal should be.
         /// </summary>
         public void Reveal()
@@ -132,18 +166,26 @@ namespace FWF.RoadBack
             if (startFog != null && startFog.IsConcealing) startFog.SetDensity(startFog.ConcealedDensity);
         }
 
-        /// <summary>Drops the bank immediately, with no fade. For tests and tools.</summary>
+        /// <summary>Drops the banks immediately, with no fade. For tests and tools.</summary>
         public void RevealInstantly()
         {
             Reveal();
             fade = 0f;
-            if (curtainRenderer != null) curtainRenderer.enabled = false;
+            foreach (var s in shrouds) if (s.Renderer != null) s.Renderer.enabled = false;
         }
 
         /// <summary>
-        /// Distance from the viewer to the nearest face of the conceal volume, 0 when inside.
+        /// Distance from the viewer to the nearest face of the compound volume, 0 when inside.
         /// </summary>
         public float DistanceToVolume(Vector3 eye) => Mathf.Sqrt(ConcealVolume.SqrDistance(eye));
+
+        /// <summary>Distance to whichever concealed structure is nearest, 0 when inside one.</summary>
+        public float DistanceToNearestVolume(Vector3 eye)
+        {
+            float best = float.MaxValue;
+            foreach (var s in shrouds) best = Mathf.Min(best, s.Volume.SqrDistance(eye));
+            return best == float.MaxValue ? DistanceToVolume(eye) : Mathf.Sqrt(best);
+        }
 
         private void LateUpdate()
         {
@@ -155,103 +197,110 @@ namespace FWF.RoadBack
                 if (fade <= 0f) return;
                 fade = revealSeconds > 0f ? Mathf.Max(0f, fade - Time.deltaTime / revealSeconds) : 0f;
                 ApplyFade();
-                if (fade <= 0f && curtainRenderer != null) curtainRenderer.enabled = false;
+                if (fade <= 0f)
+                    foreach (var s in shrouds) if (s.Renderer != null) s.Renderer.enabled = false;
                 return;
             }
 
-            PlaceCurtain();
+            PlaceCurtains();
 
-            // Keep the weather around the bank consistent so it does not float in clear air.
-            float distance = Mathf.Max(DistanceToVolume(view.transform.position), minDistance);
+            // Keep the weather around the banks consistent so they do not float in clear air.
+            float distance = Mathf.Max(DistanceToNearestVolume(view.transform.position), minDistance);
             float needed = DensityForVisibility(targetVisibility, distance);
             float floor = startFog != null && startFog.IsConcealing ? startFog.ConcealedDensity : 0f;
             RenderSettings.fogDensity = Mathf.Clamp(Mathf.Max(needed, floor), 0f, maxDensity);
         }
 
-        /// <summary>
-        /// Parks the curtain at the near face of the compound, square on to the camera and big
-        /// enough that its solid core covers the whole structure.
-        /// </summary>
-        private void PlaceCurtain()
+        private void PlaceCurtains()
         {
-            if (curtain == null || view == null) return;
+            foreach (var s in shrouds) PlaceCurtain(s);
+            ApplyFade();
+        }
 
-            var volume = ConcealVolume;
+        /// <summary>
+        /// Parks one curtain just in front of its structure, square on to the camera and big
+        /// enough that its solid core covers the whole silhouette.
+        /// </summary>
+        private void PlaceCurtain(Shroud s)
+        {
+            if (s.Curtain == null || view == null) return;
+
             Vector3 eye = view.transform.position;
-            Vector3 away = volume.center - eye;
+            Vector3 away = s.Volume.center - eye;
+            float toCenter = away.magnitude;
 
             // Standing inside the volume there is no "in front" to park on; fall back to the
             // way the camera is looking so the bank still reads as weather rather than snapping.
-            Vector3 dir = away.sqrMagnitude > 0.0001f ? away.normalized : view.transform.forward;
+            Vector3 dir = toCenter > 0.0001f ? away / toCenter : view.transform.forward;
 
             // Radius of the volume's bounding sphere: the silhouette the curtain has to cover.
-            float radius = volume.extents.magnitude;
+            float radius = s.Volume.extents.magnitude;
             // The core is solid only out to edgeStart, so oversize the plane to suit.
             float half = radius / Mathf.Max(edgeStart, 0.05f);
 
-            Vector3 pos = volume.center - dir * radius;
+            // Sit at the near face, but never nearer the camera than minCurtainDistance. The
+            // plane is tens of metres across: close to the lens it is seen as geometry — turn
+            // and its straight edge sweeps the view as a line. It only ever moves along the
+            // eye-to-structure line, so it always stays in front of what it is hiding.
+            float standoff = Mathf.Clamp(toCenter - minCurtainDistance, 0f, radius);
+            Vector3 pos = s.Volume.center - dir * standoff;
 
-            // Never let the plane cross the camera, or it would vanish behind the near clip.
-            float ahead = Vector3.Dot(pos - eye, view.transform.forward);
-            float minAhead = view.nearClipPlane + 0.5f;
-            if (ahead < minAhead) pos = eye + dir * minAhead;
-
-            curtain.SetPositionAndRotation(pos, Quaternion.LookRotation(dir, Vector3.up));
-            curtain.localScale = new Vector3(half * 2f, half * 2f, 1f);
-
-            ApplyFade();
+            s.Curtain.SetPositionAndRotation(pos, Quaternion.LookRotation(dir, Vector3.up));
+            s.Curtain.localScale = new Vector3(half * 2f, half * 2f, 1f);
         }
 
         private void ApplyFade()
         {
-            if (curtainMaterial == null) return;
             var c = RenderSettings.fogColor;
             c.a = Mathf.Clamp01(curtainOpacity) * Mathf.Clamp01(fade);
-            curtainMaterial.SetColor("_BaseColor", c);
+            foreach (var s in shrouds)
+                if (s.Material != null) s.Material.SetColor("_BaseColor", c);
         }
 
-        /// <summary>Builds the curtain in code, so there is no asset and no scene edit.</summary>
-        private void BuildCurtain()
+        /// <summary>Builds the curtains in code, so there is no asset and no scene edit.</summary>
+        private void BuildShrouds()
         {
-            var go = new GameObject("CompoundFogCurtain");
+            shrouds.Add(BuildShroud("CompoundFogCurtain", ConcealVolume));
+            shrouds.Add(BuildShroud("BlockadeFogCurtain", BlockadeVolume));
+        }
+
+        private Shroud BuildShroud(string name, Bounds volume)
+        {
+            var go = new GameObject(name);
             go.transform.SetParent(transform, false);
-            curtain = go.transform;
 
-            var filter = go.AddComponent<MeshFilter>();
-            filter.sharedMesh = PlaneMesh();
+            go.AddComponent<MeshFilter>().sharedMesh = PlaneMesh(name);
 
-            curtainRenderer = go.AddComponent<MeshRenderer>();
-            curtainRenderer.shadowCastingMode = ShadowCastingMode.Off;
-            curtainRenderer.receiveShadows = false;
-            curtainRenderer.lightProbeUsage = LightProbeUsage.Off;
-            curtainRenderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
+            var r = go.AddComponent<MeshRenderer>();
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            r.lightProbeUsage = LightProbeUsage.Off;
+            r.reflectionProbeUsage = ReflectionProbeUsage.Off;
 
-            curtainMaterial = new Material(Shader.Find("Universal Render Pipeline/Unlit"))
+            var m = new Material(Shader.Find("Universal Render Pipeline/Unlit"))
             {
-                name = "M_CompoundFogCurtain",
+                name = "M_" + name,
                 hideFlags = HideFlags.DontSave
             };
-            // Transparent, alpha-blended, no depth write: it paints over what is behind it and
-            // still lets anything nearer draw on top.
-            curtainMaterial.SetFloat("_Surface", 1f);
-            curtainMaterial.SetFloat("_Blend", 0f);
-            curtainMaterial.SetFloat("_ZWrite", 0f);
-            curtainMaterial.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
-            curtainMaterial.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
-            curtainMaterial.SetOverrideTag("RenderType", "Transparent");
-            curtainMaterial.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            curtainMaterial.DisableKeyword("_ALPHATEST_ON");
-            curtainMaterial.renderQueue = (int)RenderQueue.Transparent;
-            curtainMaterial.SetTexture("_BaseMap", FeatherTexture());
-            curtainRenderer.sharedMaterial = curtainMaterial;
+            m.SetFloat("_Surface", 1f);
+            m.SetFloat("_Blend", 0f);
+            m.SetFloat("_ZWrite", 0f);
+            m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            m.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            m.SetOverrideTag("RenderType", "Transparent");
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.DisableKeyword("_ALPHATEST_ON");
+            m.renderQueue = (int)RenderQueue.Transparent;
+            m.SetTexture("_BaseMap", FeatherTexture());
+            r.sharedMaterial = m;
 
-            ApplyFade();
+            return new Shroud { Volume = volume, Curtain = go.transform, Renderer = r, Material = m };
         }
 
         /// <summary>A 1x1 plane facing +Z, built in code so it needs no mesh asset.</summary>
-        private static Mesh PlaneMesh()
+        private static Mesh PlaneMesh(string owner)
         {
-            var mesh = new Mesh { name = "CompoundFogCurtainPlane", hideFlags = HideFlags.DontSave };
+            var mesh = new Mesh { name = owner + "Plane", hideFlags = HideFlags.DontSave };
             mesh.SetVertices(new[]
             {
                 new Vector3(-0.5f, -0.5f, 0f), new Vector3(0.5f, -0.5f, 0f),
@@ -276,7 +325,7 @@ namespace FWF.RoadBack
             const int size = 128;
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
             {
-                name = "T_CompoundFogCurtain",
+                name = "T_RoadBackFogCurtain",
                 wrapMode = TextureWrapMode.Clamp,
                 filterMode = FilterMode.Bilinear,
                 hideFlags = HideFlags.DontSave
@@ -302,20 +351,13 @@ namespace FWF.RoadBack
         private void OnDestroy()
         {
             // EditMode tests tear this down outside play mode, where Destroy is an error.
-            if (curtainMaterial != null)
+            foreach (var s in shrouds)
             {
-                if (Application.isPlaying) Destroy(curtainMaterial);
-                else DestroyImmediate(curtainMaterial);
+                if (s.Material == null) continue;
+                if (Application.isPlaying) Destroy(s.Material);
+                else DestroyImmediate(s.Material);
             }
             if (IsConcealing) Reveal();
-        }
-
-        private void OnDrawGizmosSelected()
-        {
-            Gizmos.color = new Color(0.45f, 0.65f, 0.75f, 0.35f);
-            Gizmos.DrawCube(concealCenter, concealSize);
-            Gizmos.color = new Color(0.45f, 0.65f, 0.75f, 0.9f);
-            Gizmos.DrawWireCube(concealCenter, concealSize);
         }
     }
 }

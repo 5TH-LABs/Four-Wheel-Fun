@@ -36,7 +36,12 @@ namespace FWF.RoadBack
 
         [Header("Darkness")]
         // Everything the scene lights with is multiplied by this. 1 = as authored.
-        [SerializeField, Range(0.3f, 1f)] private float darkness = 0.72f;
+        [SerializeField, Range(0.1f, 1f)] private float darkness = 0.50f;
+        // Ambient is graded harder than the sun on purpose. Ambient is flat fill: it lights
+        // every surface from every side, so it is what makes a torch beam and a lightning flash
+        // read as "a bit brighter" instead of as the only light there is. Drop it and both
+        // carry the scene.
+        [SerializeField, Range(0.05f, 1f)] private float ambientDarkness = 0.30f;
 
         [Header("Lightning")]
         [SerializeField] private float minSecondsBetweenStrikes = 9f;
@@ -61,9 +66,13 @@ namespace FWF.RoadBack
         private Color authoredSky, authoredEquator, authoredGround;
         private bool authoredCaptured;
 
-        // The fog colour the rest of the game wants, sampled whenever we are not flashing, so
-        // RoadBackStartFog and anything else keep ownership of it.
+        /// <summary>Hard ceiling on how far a flash may push the fog toward white.</summary>
+        public const float MaxFogLift = 0.45f;
+
+        // The fog colour the rest of the game wants. Sampled only while no strike is running,
+        // so a flash can never be mistaken for the weather's own colour.
         private Color baseFogColor;
+        private bool fogOverridden;
 
         /// <summary>Brightness multiplier the current flash is applying. 0 between strikes.</summary>
         public float FlashAmount { get; private set; }
@@ -77,8 +86,11 @@ namespace FWF.RoadBack
         /// <summary>The clips that loaded. Empty means the move into Resources went wrong.</summary>
         public AudioClip[] ThunderClips => thunder;
 
-        /// <summary>The darkness grade in force, as a multiplier on the authored lighting.</summary>
+        /// <summary>The darkness grade on the sun, as a multiplier on the authored intensity.</summary>
         public float Darkness => darkness;
+
+        /// <summary>The darkness grade on ambient fill. Lower than <see cref="Darkness"/>.</summary>
+        public float AmbientDarkness => ambientDarkness;
 
         /// <summary>The storm sun's intensity before the grade was laid over it.</summary>
         public float AuthoredSunIntensity => authoredSunIntensity;
@@ -163,7 +175,7 @@ namespace FWF.RoadBack
 
             // Fall back to whatever directional light the scene does have, so a renamed sun
             // only costs us the name lookup rather than the whole effect.
-            foreach (var light in FindObjectsByType<Light>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            foreach (var light in FindObjectsByType<Light>(FindObjectsInactive.Exclude))
             {
                 if (light.type == LightType.Directional) return light;
             }
@@ -200,22 +212,28 @@ namespace FWF.RoadBack
         private void ApplyLighting(float flash)
         {
             FlashAmount = flash;
-            float scale = darkness + flash;
+            float sunScale = darkness + flash;
+            float ambientScale = ambientDarkness + flash;
 
-            if (sun != null) sun.intensity = authoredSunIntensity * scale;
-            RenderSettings.ambientSkyColor = authoredSky * scale;
-            RenderSettings.ambientEquatorColor = authoredEquator * scale;
-            RenderSettings.ambientGroundColor = authoredGround * scale;
+            if (sun != null) sun.intensity = authoredSunIntensity * sunScale;
+            RenderSettings.ambientSkyColor = authoredSky * ambientScale;
+            RenderSettings.ambientEquatorColor = authoredEquator * ambientScale;
+            RenderSettings.ambientGroundColor = authoredGround * ambientScale;
 
-            if (flash <= 0f)
-            {
-                // Idle: let whoever owns the fog colour own it, and remember what they chose.
-                baseFogColor = RenderSettings.fogColor;
-            }
-            else
+            if (flash > 0f)
             {
                 // Lightning lights the fog itself, which is what sells it over the compound.
-                RenderSettings.fogColor = Color.Lerp(baseFogColor, Color.white, Mathf.Clamp01(flash * 0.22f));
+                // Capped well short of white: the fog is lit, not replaced.
+                float lift = Mathf.Min(flash * 0.12f, MaxFogLift);
+                RenderSettings.fogColor = Color.Lerp(baseFogColor, Color.white, lift);
+                fogOverridden = true;
+            }
+            else if (fogOverridden)
+            {
+                // Put the weather's own colour back. Never re-sample here: sampling the colour
+                // we just brightened is what used to bleach the scene a little more per strike.
+                RenderSettings.fogColor = baseFogColor;
+                fogOverridden = false;
             }
         }
 
@@ -234,6 +252,10 @@ namespace FWF.RoadBack
         /// <summary>Runs one strike: the flicker, then the clap a random distance behind it.</summary>
         public IEnumerator Strike()
         {
+            // Whatever owns the fog colour right now (RoadBackStartFog, a later reveal) sets the
+            // base this strike brightens from. Taken before the first pulse, never after one.
+            if (!fogOverridden) baseFogColor = RenderSettings.fogColor;
+
             StrikeInProgress = true;
             StrikeCount++;
 
