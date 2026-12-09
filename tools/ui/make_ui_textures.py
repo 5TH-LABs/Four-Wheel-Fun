@@ -325,6 +325,13 @@ def item(kind):
         box(18, 40, 38, 88, steel)
         box(90, 40, 110, 88, steel)
         d.line([(40 * s, 64 * s), (56 * s, 54 * s), (72 * s, 74 * s), (88 * s, 64 * s)], fill=amber, width=4 * s)
+    elif kind == "medkit":
+        # A field case on its side: olive body, a steel handle and a white cross.
+        box(14, 40, 114, 110, (86, 92, 70, 255), 6)
+        box(14, 40, 114, 56, (66, 72, 54, 255), 6)
+        box(52, 26, 76, 42, steel, 4)
+        box(58, 62, 70, 98, ink, 2)
+        box(40, 74, 88, 86, ink, 2)
     else:  # cable
         for r in (46, 34, 22):
             d.ellipse([(64 - r) * s, (64 - r) * s, (64 + r) * s, (64 + r) * s], outline=steel, width=8 * s)
@@ -350,7 +357,7 @@ def main():
         "ui_key": keycap((64, 64), 20),
         "ui_mouse_left": mouse("left"),
         "ui_mouse_move": mouse("move"),
-        **{"ui_item_" + k: item(k) for k in ("torch", "handset", "fuse", "cable")},
+        **{"ui_item_" + k: item(k) for k in ("torch", "handset", "fuse", "cable", "medkit")},
     }
     for name, img in items.items():
         path = os.path.join(OUT, name + ".png")
