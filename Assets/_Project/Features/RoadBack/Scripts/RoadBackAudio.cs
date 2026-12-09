@@ -35,6 +35,7 @@ namespace FWF.RoadBack
         public AudioClip DoorLatchClip { get; private set; }
         public AudioClip DoorThudClip { get; private set; }
         public AudioClip RadioStaticLoop { get; private set; }
+        public AudioClip WalkieShriekClip { get; private set; }
         public AudioClip RescueTwoNoteClip { get; private set; }
         public AudioClip RadioClickClip { get; private set; }
         public AudioClip SosTransmitClip { get; private set; }
@@ -157,6 +158,7 @@ namespace FWF.RoadBack
             DoorLatchClip = MakeMetallic("DoorLatch", 0.22f, 880f, 0.65f);
             DoorThudClip = MakeThud("DoorThud", 0.45f, 68f, 0.95f);
             RadioStaticLoop = MakeFilteredNoise("RadioStatic", 2.0f, 0.24f, 0.85f);
+            WalkieShriekClip = MakeShriek("WalkieShriek", 0.8f, 0.72f);
             // Two-note rescue beacon pulse (A4 -> C#5)
             RescueTwoNoteClip = MakeNotes("RescueTwoNote", new[] { 440f, 554.37f }, 0.22f, 0.14f, 0.4f, false);
             RadioClickClip = MakeClick("RadioClick", 0.06f, 640f, 0.45f);
@@ -358,6 +360,43 @@ namespace FWF.RoadBack
                 seed = seed * 1664525u + 1013904223u;
                 float rnd = ((seed >> 8) & 0xFFFFFF) / (float)0x7FFFFF - 1f;
                 data[i] = rnd * env * amp;
+            }
+
+            var clip = AudioClip.Create(name, total, 1, SampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        /// <summary>
+        /// Walkie feedback squeal: an instant onset, then an unstable high carrier that slides
+        /// and hunts, saturated the way a small speaker driven too hard saturates. The caption
+        /// in WalkieTuner has always said the walkie shrieks — this is that sound, generated
+        /// rather than imported so it costs the WebGL build nothing.
+        /// </summary>
+        private static AudioClip MakeShriek(string name, float duration, float amp)
+        {
+            int total = Mathf.RoundToInt(duration * SampleRate);
+            float[] data = new float[total];
+            uint seed = 0x5BD1E995u;
+            for (int i = 0; i < total; i++)
+            {
+                float t = i / (float)SampleRate;
+                float u = i / (float)total;
+
+                // All transient: an instant attack and a fast fall, never a swell.
+                float env = u < 0.012f ? u / 0.012f : Mathf.Exp(-(u - 0.012f) * 4.2f);
+
+                // The carrier climbs and wobbles — the hunting is what makes feedback hurt.
+                float freq = 1400f + 700f * u + 90f * Mathf.Sin(2f * Mathf.PI * 11f * t);
+                float s = Mathf.Sin(2f * Mathf.PI * freq * t)
+                        + 0.45f * Mathf.Sin(2f * Mathf.PI * freq * 3f * t);
+
+                seed = seed * 1664525u + 1013904223u;
+                float rnd = ((seed >> 8) & 0xFFFFFF) / (float)0x7FFFFF - 1f;
+
+                // A driven speaker clips; it does not stay a clean sine.
+                s = Mathf.Clamp(s * 1.9f, -1f, 1f) + 0.12f * rnd;
+                data[i] = s * env * amp;
             }
 
             var clip = AudioClip.Create(name, total, 1, SampleRate, false);

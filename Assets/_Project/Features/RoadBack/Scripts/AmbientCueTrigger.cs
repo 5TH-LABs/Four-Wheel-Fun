@@ -345,7 +345,7 @@ namespace FWF.RoadBack
             distantGlimpseSilhouette.SetActive(false);
         }
 
-        private static bool IsCameraLookingAt(Vector3 worldTarget, float minDot)
+        internal static bool IsCameraLookingAt(Vector3 worldTarget, float minDot)
         {
             var cam = Camera.main;
             if (cam == null) return true;
@@ -354,10 +354,10 @@ namespace FWF.RoadBack
             return Vector3.Dot(cam.transform.forward, toTarget.normalized) >= minDot;
         }
 
-        private static bool IsGamePaused() =>
+        internal static bool IsGamePaused() =>
             RoadBackState.Instance != null && RoadBackState.Instance.IsPaused;
 
-        private static IEnumerator WaitPausable(float duration, Animator anim)
+        internal static IEnumerator WaitPausable(float duration, Animator anim)
         {
             float elapsed = 0f;
             while (elapsed < duration)

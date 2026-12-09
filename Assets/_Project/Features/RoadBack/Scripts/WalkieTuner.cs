@@ -174,6 +174,37 @@ namespace FWF.RoadBack
             onTrap = fuse - RepeatSeconds;
             state.EmitNoise(transform.position, Station.Kind == StationKind.Lure ? 26f : 18f, "Walkie-talkie");
             state.AddCaption("[The walkie shrieks. Something turns toward the sound.]", 3.5f);
+
+            // The shriek itself. The caption has promised it since D-030 and nothing ever
+            // played it, so the one scare the player brings on themselves was silent.
+            var audio = RoadBackAudio.Instance;
+            if (audio != null)
+            {
+                // 2D, not positional: the handset is at the player's ear, and the point is that
+                // it is loud enough to make them flinch and let go of the tuner.
+                audio.PlayUi(audio.WalkieShriekClip, Station.Kind == StationKind.Lure ? 0.85f : 0.7f);
+            }
+
+            // A flinch, not a flash — D-015 bars the white-out a scare like this usually gets.
+            FlinchScreen();
+        }
+
+        // Cached because the trap re-fires every RepeatSeconds while the player stays on it.
+        private RoadBackScreenEffects screenFx;
+
+        /// <summary>
+        /// The screen's own reaction to the shriek: the blink the player would make anyway.
+        /// Gated here rather than downstream — TriggerBlinkOrWipe only resets the wipe timer
+        /// and does not check the preference itself.
+        /// </summary>
+        private void FlinchScreen()
+        {
+            var state = RoadBackState.Instance;
+            if (state != null && state.ReduceCameraMotion) return;
+
+            if (screenFx == null) screenFx = FindAnyObjectByType<RoadBackScreenEffects>();
+            var eyes = screenFx != null ? screenFx.Eyes : null;
+            if (eyes != null) eyes.TriggerBlinkOrWipe();
         }
     }
 }
