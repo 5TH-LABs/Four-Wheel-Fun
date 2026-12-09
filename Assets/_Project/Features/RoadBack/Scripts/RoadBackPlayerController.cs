@@ -185,9 +185,6 @@ namespace FWF.RoadBack
                 return;
             }
 
-            // In the Jeep the drive owns the camera: no walking, using or opening the kit.
-            if (state != null && state.JeepDriving) return;
-
             if (fieldKit && fieldKit.ProcessInput()) return;
             HandleGlobalHotkeys(state);
 
