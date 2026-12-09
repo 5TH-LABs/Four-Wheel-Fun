@@ -35,7 +35,7 @@
                 <ui:Label name="posture" class="badge" />
                 <ui:Label text="Tab: Field kit  |  R: Walkie  |  M: Phone  |  J: Journal  |  Esc: Pause" class="hint" />
             </ui:VisualElement>
-            <!-- Winged vitals emblem: health, stamina and compass. Filled by RoadBackVitalsBadge. -->
+            <!-- Vitals gauge: health, stamina and compass. Built by RoadBackVitalsBadge. -->
             <ui:VisualElement name="vitals" class="center-band vitals-band" picking-mode="Ignore" />
             <ui:VisualElement class="center-band caption-band" picking-mode="Ignore">
                 <ui:VisualElement name="captions" class="captions" />
