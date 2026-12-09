@@ -536,7 +536,15 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.IsTrue(state.ActivateBeacon(), "Beacon after SOS.");
             var truck = Object.FindAnyObjectByType<RescueTruckInteractable>();
             truck.Interact(player);
-            Assert.IsTrue(state.EndingPlayed);
+            Assert.IsTrue(state.JeepDriving, "The truck starts the scripted drive.");
+            Assert.IsFalse(state.EndingPlayed, "The ending waits for the crash.");
+            Time.timeScale = 8f;
+            float giveUp = Time.realtimeSinceStartup + 20f;
+            while (!state.EndingPlayed && Time.realtimeSinceStartup < giveUp) yield return null;
+            Time.timeScale = 1f;
+            Assert.IsTrue(state.EndingPlayed, "The crash ends the loop.");
+            Assert.IsTrue(state.JeepBrakesFailed);
+            Assert.IsFalse(state.JeepDriving);
             Assert.IsFalse(state.TriggerEnding(), "Ending must not play twice.");
             int previousLoop = RoadBackState.LoopCount;
             var wake = Object.FindAnyObjectByType<RoadBackHUD>().Root.Q<Button>("ending-again");

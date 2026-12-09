@@ -760,7 +760,7 @@ namespace FWF.RoadBack
             bool seated = player != null && player.IsOnWreckBonnet;
             bool showGameplay = !FrontEndOpen && !showEndingOverlay && fadeAlpha < 0.95f;
             // Waking up: keep captions (you hear the crash with your eyes shut), hide the rest until you stand.
-            hud.EnableInClassList("hud-waking", RoadBackWakeUp.IsWaking);
+            hud.EnableInClassList("hud-waking", RoadBackWakeUp.IsWaking || state.JeepDriving);
             bool showHud = showGameplay && !seated;
             Show(bonnetExit, showGameplay && seated && !paused && !state.IsTransitioning);
             Show(hud, showHud);

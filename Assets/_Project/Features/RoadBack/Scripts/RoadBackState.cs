@@ -510,7 +510,7 @@ namespace FWF.RoadBack
         public bool TakeDamage()
         {
             if (Health <= 0) return false;
-            if (EndingPlayed) return true;
+            if (EndingPlayed || JeepDriving) return true;
             Health--;
             if (Health > 0)
             {
@@ -563,6 +563,7 @@ namespace FWF.RoadBack
         {
             if (JeepBrakesFailed) return;
             JeepBrakesFailed = true;
+            AddCaption("[The pedal goes to the floor. No brakes.]", 4f);
             StateChanged?.Invoke(nameof(JeepBrakesFailed));
         }
 
@@ -637,7 +638,7 @@ namespace FWF.RoadBack
 
         public void NotifyCaptured(string reason)
         {
-            if (IsTransitioning || EndingPlayed) return;
+            if (IsTransitioning || EndingPlayed || JeepDriving) return;
             if (!TakeDamage()) return;
             CaptureTriggered?.Invoke(reason);
         }

@@ -3,6 +3,7 @@
   "rootNamespace": "FWF.RoadBack.EditorTools",
   "references": [
     "FWF.RoadBack",
+    "FWF.Jeep",
     "Unity.AI.Navigation",
     "Unity.AI.Navigation.Editor",
     "Unity.RenderPipelines.Core.Runtime",
