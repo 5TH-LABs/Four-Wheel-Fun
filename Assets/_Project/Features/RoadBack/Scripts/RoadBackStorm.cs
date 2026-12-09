@@ -36,12 +36,12 @@ namespace FWF.RoadBack
 
         [Header("Darkness")]
         // Everything the scene lights with is multiplied by this. 1 = as authored.
-        [SerializeField, Range(0.1f, 1f)] private float darkness = 0.36f;
+        [SerializeField, Range(0f, 1f)] private float darkness = 0.26f;
         // Ambient is graded harder than the sun on purpose. Ambient is flat fill: it lights
         // every surface from every side, so it is what makes a torch beam and a lightning flash
         // read as "a bit brighter" instead of as the only light there is. Drop it and both
         // carry the scene.
-        [SerializeField, Range(0.05f, 1f)] private float ambientDarkness = 0.17f;
+        [SerializeField, Range(0f, 1f)] private float ambientDarkness = 0.10f;
 
         [Header("Lightning")]
         [SerializeField] private float minSecondsBetweenStrikes = 9f;
@@ -295,6 +295,18 @@ namespace FWF.RoadBack
         {
             yield return new WaitForSeconds(delay);
             PlayThunder(delay);
+        }
+
+        /// <summary>
+        /// Sets the grade and applies it on the spot. The grade is otherwise only written
+        /// during a strike, so without this a change would not show until the next flash.
+        /// Ignored mid-strike, which would fight the flash for the same frame.
+        /// </summary>
+        public void SetGrade(float sunGrade, float ambientGrade)
+        {
+            darkness = Mathf.Clamp01(sunGrade);
+            ambientDarkness = Mathf.Clamp01(ambientGrade);
+            if (!StrikeInProgress) ApplyLighting(0f);
         }
 
         /// <summary>Plays one of the three claps at the volume that delay earns it.</summary>
