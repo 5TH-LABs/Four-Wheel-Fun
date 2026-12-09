@@ -157,6 +157,132 @@ namespace FWF.RoadBack.Tests.PlayMode
                 "The flash must not push the fog past the lift ceiling.");
         }
 
+        /// <summary>
+        /// D-015 bars flashing and the project's own standard (AmbientCueTrigger's lamp dip)
+        /// is 1.2 Hz. A strike used to fire 2-4 pulses 0.04-0.19s apart, which is a 2.5-8 Hz
+        /// strobe. Two pulses of one strike must now be a clear 0.85s apart or more.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator AStrikeNeverFlickersFasterThanTheSafetyCap()
+        {
+            Assert.GreaterOrEqual(RoadBackStorm.MinPulseGapSeconds, 1f / 1.2f,
+                "The pulse gap must be at or below 1.2 Hz to satisfy GDD 9.1 / D-015.");
+
+            yield return LoadGrayboxScene();
+            var storm = Object.FindAnyObjectByType<RoadBackStorm>();
+            SetReduceMotion(false);
+
+            // Own the sky for the whole test: an ambient strike landing mid-count would be
+            // tallied as extra pulses of ours.
+            storm.SuppressAmbientFor(120f);
+
+            // Several strikes, because the pulse count is random.
+            for (int i = 0; i < 4; i++)
+            {
+                int pulses = 0;
+                float minGap = float.MaxValue;
+                yield return CountPulses(storm, (p, g) => { pulses = p; minGap = g; });
+
+                Assert.LessOrEqual(pulses, 2, "A strike must never be more than a double flash.");
+                if (pulses > 1)
+                {
+                    Assert.GreaterOrEqual(minGap, RoadBackStorm.MinPulseGapSeconds - 0.05f,
+                        "Two pulses landed closer together than the 1.2 Hz safety cap.");
+                }
+            }
+        }
+
+        /// <summary>
+        /// With reduced motion on, a strike is one slow swell and nothing else — the same
+        /// contract RoadBackHorrorLightFX and the lookout lamp dip already honour.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator ReducedMotionGetsOneSwellAndNoSecondPulse()
+        {
+            yield return LoadGrayboxScene();
+            var storm = Object.FindAnyObjectByType<RoadBackStorm>();
+            SetReduceMotion(true);
+            storm.SuppressAmbientFor(120f);
+
+            try
+            {
+                for (int i = 0; i < 3; i++)
+                {
+                    int pulses = 0;
+                    yield return CountPulses(storm, (p, g) => pulses = p);
+                    Assert.AreEqual(1, pulses,
+                        "Reduced motion must never see more than a single pulse.");
+                }
+            }
+            finally
+            {
+                SetReduceMotion(false);
+            }
+        }
+
+        /// <summary>
+        /// A scripted beat needs the only flash in the sky, so firing one holds the random
+        /// cycle off either side of it.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator AScriptedStrikeHoldsOffTheAmbientCycle()
+        {
+            yield return LoadGrayboxScene();
+            var storm = Object.FindAnyObjectByType<RoadBackStorm>();
+
+            Assert.IsFalse(storm.AmbientSuppressed, "Nothing should be holding the cycle at rest.");
+
+            storm.SuppressAmbientFor(5f);
+            Assert.IsTrue(storm.AmbientSuppressed, "Suppression should take effect immediately.");
+
+            // And it never shortens an existing hold.
+            storm.SuppressAmbientFor(0.01f);
+            Assert.IsTrue(storm.AmbientSuppressed, "A shorter request must not cut a longer hold.");
+
+            yield return null;
+        }
+
+        private static void SetReduceMotion(bool on)
+        {
+            if (RoadBackState.Instance != null) RoadBackState.Instance.ReduceCameraMotion = on;
+        }
+
+        /// <summary>
+        /// Drives one strike and reports how many separate pulses it had and the smallest gap
+        /// between them, so the safety cap can be checked on real timings.
+        /// </summary>
+        private static IEnumerator CountPulses(RoadBackStorm storm, System.Action<int, float> report)
+        {
+            int pulses = 0;
+            float minGap = float.MaxValue;
+            float lastEnd = -1f;
+            bool inPulse = false;
+            float elapsed = 0f;
+
+            var strike = storm.Strike();
+            while (strike.MoveNext())
+            {
+                elapsed += Time.deltaTime;
+                bool lit = storm.FlashAmount > 0.001f;
+
+                if (lit && !inPulse)
+                {
+                    pulses++;
+                    if (lastEnd >= 0f) minGap = Mathf.Min(minGap, elapsed - lastEnd);
+                    inPulse = true;
+                }
+                else if (!lit && inPulse)
+                {
+                    inPulse = false;
+                    lastEnd = elapsed;
+                }
+
+                yield return strike.Current;
+            }
+
+            report(pulses, minGap);
+        }
+
         private static IEnumerator WatchStrike(RoadBackStorm storm, System.Action<float> sample)
         {
             var strike = storm.Strike();

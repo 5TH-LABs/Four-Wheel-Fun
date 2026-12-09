@@ -155,8 +155,34 @@ namespace FWF.RoadBack
             }
         }
 
-        private static bool IsGamePaused() =>
+        internal static bool IsGamePaused() =>
             RoadBackState.Instance != null && RoadBackState.Instance.IsPaused;
+
+        internal static bool IsCameraLookingAt(Vector3 worldTarget, float minDot)
+        {
+            var cam = Camera.main;
+            if (cam == null) return true;
+            Vector3 toTarget = worldTarget - cam.transform.position;
+            if (toTarget.sqrMagnitude < 0.01f) return true;
+            return Vector3.Dot(cam.transform.forward, toTarget.normalized) >= minDot;
+        }
+
+        internal static IEnumerator WaitPausable(float duration, Animator anim)
+        {
+            float elapsed = 0f;
+            while (elapsed < duration)
+            {
+                if (IsGamePaused())
+                {
+                    if (anim != null) anim.speed = 0f;
+                    yield return null;
+                    continue;
+                }
+                if (anim != null) anim.speed = 1f;
+                elapsed += Time.deltaTime;
+                yield return null;
+            }
+        }
 
         private static IEnumerator PlaySingleLookoutLampDip()
         {

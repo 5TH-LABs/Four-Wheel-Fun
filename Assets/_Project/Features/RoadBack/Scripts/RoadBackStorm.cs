@@ -48,8 +48,12 @@ namespace FWF.RoadBack
         [SerializeField] private float maxSecondsBetweenStrikes = 27f;
         // How much brighter the scene goes at the peak of a pulse.
         [SerializeField] private float flashStrength = 3.4f;
-        [SerializeField] private int minPulses = 2;
-        [SerializeField] private int maxPulses = 4;
+        // Two pulses at most, and never closer together than MinPulseGapSeconds. D-015 bars
+        // flashing outright and the project's standard (see AmbientCueTrigger's lamp dip) is
+        // 1.2 Hz: a fast 2-4 pulse burst reads as a strobe, so a strike is a swell or a
+        // deliberate double, never a flicker.
+        [SerializeField] private int minPulses = 1;
+        [SerializeField] private int maxPulses = 2;
 
         [Header("Thunder")]
         // The gap between seeing the flash and hearing the clap — i.e. how far away it struck.
@@ -68,6 +72,26 @@ namespace FWF.RoadBack
 
         /// <summary>Hard ceiling on how far a flash may push the fog toward white.</summary>
         public const float MaxFogLift = 0.45f;
+
+        /// <summary>
+        /// Shortest gap allowed between two pulses of one strike. GDD 9.1 / D-015 cap flicker
+        /// at 1.2 Hz, so one pulse per 0.85 s is the fastest a strike may ever go.
+        /// </summary>
+        public const float MinPulseGapSeconds = 0.85f;
+
+        /// <summary>
+        /// True when the player has asked for reduced motion. Then a strike is a single slow
+        /// swell with no second pulse at all — same contract every other effect here honours.
+        /// </summary>
+        public static bool ReduceMotion =>
+            RoadBackState.Instance != null && RoadBackState.Instance.ReduceCameraMotion;
+
+        // Earliest time the random cycle may fire again. A scripted beat pushes this forward so
+        // an ambient strike cannot land on top of it.
+        private float nextStrikeEarliest;
+
+        /// <summary>True while a scripted beat is holding the random cycle off.</summary>
+        public bool AmbientSuppressed => Time.time < nextStrikeEarliest;
 
         // The fog colour the rest of the game wants. Sampled only while no strike is running,
         // so a flash can never be mistaken for the weather's own colour.
@@ -134,8 +158,12 @@ namespace FWF.RoadBack
             new GameObject(nameof(RoadBackStorm)).AddComponent<RoadBackStorm>();
         }
 
+        /// <summary>The storm running in the loaded scene, if there is one.</summary>
+        public static RoadBackStorm Instance { get; private set; }
+
         private void Awake()
         {
+            Instance = this;
             sun = FindSun();
             LoadThunder();
 
@@ -244,9 +272,29 @@ namespace FWF.RoadBack
 
             while (true)
             {
+                // Hold while a scripted beat owns the sky, so two flashes never collide.
+                while (AmbientSuppressed || StrikeInProgress) yield return null;
+
                 yield return Strike();
                 yield return new WaitForSeconds(Random.Range(minSecondsBetweenStrikes, maxSecondsBetweenStrikes));
             }
+        }
+
+        /// <summary>
+        /// Fires a strike on cue for a scripted beat and keeps the random cycle quiet either
+        /// side of it, so the beat gets the only flash in the sky.
+        /// </summary>
+        public IEnumerator StrikeNow(float quietSecondsAfter = 6f)
+        {
+            SuppressAmbientFor(quietSecondsAfter);
+            yield return Strike();
+            SuppressAmbientFor(quietSecondsAfter);
+        }
+
+        /// <summary>Keeps the random cycle quiet for this long from now. Never shortens it.</summary>
+        public void SuppressAmbientFor(float seconds)
+        {
+            nextStrikeEarliest = Mathf.Max(nextStrikeEarliest, Time.time + Mathf.Max(0f, seconds));
         }
 
         /// <summary>Runs one strike: the flicker, then the clap a random distance behind it.</summary>
@@ -263,14 +311,18 @@ namespace FWF.RoadBack
             float delay = Random.Range(minThunderDelay, maxThunderDelay);
             StartCoroutine(ThunderAfter(delay));
 
-            int pulses = Random.Range(minPulses, maxPulses + 1);
+            // Reduced motion gets one slow swell and nothing else; otherwise at most a double.
+            bool gentle = ReduceMotion;
+            int pulses = gentle ? 1 : Random.Range(minPulses, maxPulses + 1);
+
             for (int i = 0; i < pulses; i++)
             {
-                // Each pulse: a hard rise, a short hold, a quick fall. Lengths vary per pulse so
-                // no two strikes flicker the same way.
-                float peak = flashStrength * Random.Range(0.55f, 1f);
-                float up = Random.Range(0.02f, 0.05f);
-                float down = Random.Range(0.06f, 0.16f);
+                // Each pulse: a rise, then a fall. Lengths vary per pulse so no two strikes
+                // look the same. Under reduced motion the envelope is stretched right out, so
+                // the sky brightens and settles instead of snapping.
+                float peak = flashStrength * (gentle ? 0.6f : Random.Range(0.55f, 1f));
+                float up = gentle ? 0.18f : Random.Range(0.02f, 0.05f);
+                float down = gentle ? 0.55f : Random.Range(0.06f, 0.16f);
 
                 for (float t = 0f; t < up; t += Time.deltaTime)
                 {
@@ -284,7 +336,9 @@ namespace FWF.RoadBack
                 }
 
                 ApplyLighting(0f);
-                if (i < pulses - 1) yield return new WaitForSeconds(Random.Range(0.04f, 0.19f));
+                // The 1.2 Hz floor. A second pulse is a distinct second flash, not a flicker.
+                if (i < pulses - 1)
+                    yield return new WaitForSeconds(Random.Range(MinPulseGapSeconds, MinPulseGapSeconds + 0.35f));
             }
 
             ApplyLighting(0f);
@@ -320,6 +374,7 @@ namespace FWF.RoadBack
 
         private void OnDestroy()
         {
+            if (Instance == this) Instance = null;
             if (!authoredCaptured) return;
             if (sun != null) sun.intensity = authoredSunIntensity;
             RenderSettings.ambientSkyColor = authoredSky;
