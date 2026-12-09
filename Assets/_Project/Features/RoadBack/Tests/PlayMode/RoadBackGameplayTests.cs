@@ -116,6 +116,10 @@ namespace FWF.RoadBack.Tests.PlayMode
             yield return LoadGrayboxScene();
             var state = RoadBackState.Instance;
             var radio = Object.FindAnyObjectByType<RadioDeskInteractable>();
+            // Loop two: the mimic band still hurts. In loop one every band calls you to the shore.
+            RoadBackState.LoopCount = 1;
+            RoadBackState.RescueLoopCompleted = true;
+            RoadBackLastSignalTests.BringTheJeepRadioToTheDesk(state);
             int health = state.Health;
             radio.SetFrequency(RadioStations.MimicRescueFrequency);
             radio.Tick(0f, 0f);
@@ -522,24 +526,41 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.IsFalse(state.ChaseActive);
             Assert.IsFalse(latch.IsEastUnlocked, "East exit must stay locked before SOS confirmation.");
 
-            // 10. A locked rescue carrier unlocks the east exit and checkpoint barrier.
+            // 10. The desk radio is gutted: it needs the Jeep radio, which needs a battery, a drive up and a swap.
             var radio = Object.FindAnyObjectByType<RadioDeskInteractable>();
             radio.SetFrequency(RadioStations.RescueFrequency);
             radio.Tick(0f, 0f);
             radio.Tick(RadioDeskInteractable.LockSeconds + 0.1f, 0f);
             radio.Transmit();
             yield return new WaitForSeconds(3.2f);
-            Assert.IsTrue(state.SosAcknowledged, "The rescue carrier should acknowledge the SOS.");
-            Assert.IsTrue(latch.IsEastUnlocked, "SOS confirmation must unlock east exit and checkpoint barrier.");
+            Assert.IsFalse(state.SosAcknowledged, "Nothing is sent without the Jeep radio.");
 
-            // 11. Rescue truck finishes run once
-            Assert.IsTrue(state.ActivateBeacon(), "Beacon after SOS.");
+            Assert.IsTrue(state.TryTakeJeepBattery(), "The station battery is there once the door is latched.");
+            Assert.IsTrue(state.TryFitJeepBattery());
+            Assert.IsTrue(state.RequestJeepDrive());
+            Assert.IsTrue(state.JeepDriving, "The scripted drive up.");
+            Time.timeScale = 8f;
+            float upDeadline = Time.realtimeSinceStartup + 25f;
+            while (state.JeepDriving && Time.realtimeSinceStartup < upDeadline) yield return null;
+            Time.timeScale = 1f;
+            Assert.AreEqual(JeepPartsStage.Parked, state.JeepParts, "The Jeep parks short of the station.");
+            Assert.IsFalse(state.EndingPlayed);
+            Assert.IsTrue(state.TryRemoveJeepRadio(kit));
+            Assert.IsTrue(state.TryInstallJeepRadio());
+
+            radio.Transmit();
+            yield return new WaitForSeconds(3.2f);
+            Assert.IsTrue(state.SosAcknowledged, "A voice answers: come to the shore.");
+            Assert.IsFalse(latch.IsEastUnlocked, "Loop one never sends you up the tower.");
+
+            // 11. Drive down: the brakes fail and the crash ends the loop, once.
             var truck = Object.FindAnyObjectByType<RescueTruckInteractable>();
+            Assert.IsTrue(truck.CanInteract || state.CanDriveJeep(JeepLeg.Down));
             truck.Interact(player);
-            Assert.IsTrue(state.JeepDriving, "The truck starts the scripted drive.");
+            Assert.IsTrue(state.JeepDriving, "The scripted drive down.");
             Assert.IsFalse(state.EndingPlayed, "The ending waits for the crash.");
             Time.timeScale = 8f;
-            float giveUp = Time.realtimeSinceStartup + 20f;
+            float giveUp = Time.realtimeSinceStartup + 30f;
             while (!state.EndingPlayed && Time.realtimeSinceStartup < giveUp) yield return null;
             Time.timeScale = 1f;
             Assert.IsTrue(state.EndingPlayed, "The crash ends the loop.");

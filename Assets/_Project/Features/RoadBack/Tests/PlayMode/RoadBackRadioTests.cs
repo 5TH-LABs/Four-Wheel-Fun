@@ -44,6 +44,8 @@ namespace FWF.RoadBack.Tests.PlayMode
             RoadBackState.RescueLoopCompleted = true;
             Assert.IsTrue(RoadBackState.Instance.TryTakeJeepBattery());
             Assert.IsTrue(RoadBackState.Instance.TryFitJeepBattery());
+            RoadBackState.Instance.SetJeepDriving(true);
+            RoadBackState.Instance.NotifyJeepParked();
             Assert.IsTrue(RoadBackState.Instance.TryRemoveJeepRadio(kit));
             kit.ToggleWalkie();
             yield return null;
@@ -96,12 +98,10 @@ namespace FWF.RoadBack.Tests.PlayMode
             yield return Load();
             var state = RoadBackState.Instance;
             var desk = Object.FindAnyObjectByType<RadioDeskInteractable>();
-            state.CollectFuse();
-            state.CollectCable();
-            state.InstallFuse();
-            state.InstallCable();
-            state.StartGenerator();
-            state.LatchRadioRoom();
+            // Loop two: the Jeep's power is all the desk needs, and the mimic band still bites.
+            RoadBackState.LoopCount = 1;
+            RoadBackState.RescueLoopCompleted = true;
+            RoadBackLastSignalTests.BringTheJeepRadioToTheDesk(state);
             int health = state.Health;
 
             desk.SetFrequency(152.5f);

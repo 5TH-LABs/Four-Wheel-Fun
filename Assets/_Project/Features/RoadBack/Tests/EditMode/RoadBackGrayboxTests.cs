@@ -54,7 +54,7 @@ namespace FWF.RoadBack.Tests.EditMode
             Assert.IsNotNull(Object.FindAnyObjectByType<GeneratorPanelController>(), "Missing GeneratorPanelController.");
             Assert.IsNotNull(Object.FindAnyObjectByType<RadioRoomDoorLatch>(), "Missing RadioRoomDoorLatch.");
             Assert.IsNotNull(Object.FindAnyObjectByType<RadioDeskInteractable>(), "Missing RadioDeskInteractable.");
-            Assert.IsNotNull(Object.FindAnyObjectByType<RescueTruckInteractable>(), "Missing RescueTruckInteractable.");
+            Assert.IsNotNull(Object.FindAnyObjectByType<RescueTruckInteractable>(FindObjectsInactive.Include), "Missing RescueTruckInteractable.");
             Assert.IsNotNull(Object.FindAnyObjectByType<HangingTinTag>(), "Missing HangingTinTag.");
             Assert.AreEqual(1, Object.FindObjectsByType<StalkerController>().Length, "There is exactly one Butcher.");
 

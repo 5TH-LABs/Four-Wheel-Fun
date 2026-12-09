@@ -69,20 +69,27 @@ namespace FWF.RoadBack.EditorTools
             Debug.Log($"[StoryDebug] At the tower. Loop 2: {RoadBackState.RescueLoopCompleted}. Beacon {beacon.transform.position}, relays {(relays != null ? relays.transform.position.ToString() : "none")}.");
         }
 
-        [MenuItem(Root + "2a Light the beacon (loop 1)")]
-        private static void LightBeacon()
+        [MenuItem(Root + "2a Do the Jeep errand up to the desk radio")]
+        private static void JeepErrand()
         {
-            var beacon = Object.FindAnyObjectByType<BeaconInteractable>();
-            if (beacon != null && beacon.CanInteract) beacon.Interact(null);
-            Debug.Log($"[StoryDebug] Beacon lit: {RoadBackState.Instance?.BeaconActivated}");
+            var state = RoadBackState.Instance;
+            if (!Application.isPlaying || state == null) return;
+            if (!RoadBackState.IsLastSignalLoop && !state.RadioRoomLatched) { Debug.Log("[StoryDebug] Run step 1 first (latch the door)."); return; }
+            state.TryTakeJeepBattery();
+            state.TryFitJeepBattery();
+            state.SetJeepDriving(true);
+            state.NotifyJeepParked();
+            state.TryRemoveJeepRadio(Object.FindAnyObjectByType<RoadBackFieldKit>());
+            state.TryInstallJeepRadio();
+            Debug.Log($"[StoryDebug] Jeep parts: {state.JeepParts}");
         }
 
-        [MenuItem(Root + "2b Board the truck (loop 1 ending)")]
-        private static void BoardTruck()
+        [MenuItem(Root + "2b Drive the Jeep down (loop 1 ending)")]
+        private static void DriveDown()
         {
-            var truck = Object.FindAnyObjectByType<RescueTruckInteractable>();
-            if (truck != null && truck.CanInteract) truck.Interact(null);
-            Debug.Log($"[StoryDebug] Ending: {RoadBackState.Instance?.Ending}");
+            var state = RoadBackState.Instance;
+            if (!Application.isPlaying || state == null) return;
+            Debug.Log($"[StoryDebug] Drive requested: {state.RequestJeepDrive()}");
         }
 
         [MenuItem(Root + "3 Wake up into the last-signal loop")]
@@ -100,8 +107,8 @@ namespace FWF.RoadBack.EditorTools
             var puzzle = Object.FindAnyObjectByType<TowerRelayPuzzle>();
             if (puzzle == null) { Debug.Log("[StoryDebug] No relays: not in the last-signal loop."); return; }
             if (!puzzle.Solved) { puzzle.Flip(0); puzzle.Flip(1); }
-            var transmitter = Object.FindAnyObjectByType<TowerRelayTransmitter>();
-            if (transmitter != null && transmitter.CanInteract) transmitter.Interact(null);
+            var beacon = Object.FindAnyObjectByType<BeaconInteractable>();
+            if (beacon != null && beacon.CanInteract) beacon.Interact(null);
             Debug.Log($"[StoryDebug] Relays solved: {puzzle.Solved}. Ending: {RoadBackState.Instance?.Ending}");
         }
 

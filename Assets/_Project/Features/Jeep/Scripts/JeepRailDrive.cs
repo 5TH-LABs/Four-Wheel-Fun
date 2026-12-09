@@ -5,29 +5,41 @@ using UnityEngine;
 namespace FWF.Jeep
 {
     /// <summary>
-    /// The scripted loop-1 drive: when the truck asks for it, moves the Jeep along the waypoints, fails the brakes,
-    /// crashes at the last waypoint and ends the loop. No physics. Runs on scaled time, so pause stops it.
+    /// The one Jeep, on rails: up the forest track to the station (parks), and in loop one back down into the crash.
+    /// No physics. Both legs follow the same waypoints, the way down in reverse.
     /// </summary>
     [RequireComponent(typeof(JeepChaseCamera), typeof(JeepCrashFx))]
     public class JeepRailDrive : MonoBehaviour
     {
         [Header("Assign in the scene")]
         [SerializeField] private Transform vehicle;
-        [Tooltip("In driving order, at the height of the vehicle's own pivot. The last one is the crash point.")]
+        [Tooltip("Optional: a marker on the front of the vehicle (e.g. its Hood). Otherwise the vehicle's own forward.")]
+        [SerializeField] private Transform noseMarker;
+        [Tooltip("From the wreck up to the parking spot, at the height of the vehicle's own pivot.")]
         [SerializeField] private Transform[] waypoints;
-        [SerializeField] private int brakeFailWaypoint = 2;
+        [Tooltip("Counted from the start of the way DOWN. From here on the brakes are gone.")]
+        [SerializeField] private int brakeFailWaypoint = 3;
+        [Tooltip("Where the player stands when the Jeep parks, and which way they face.")]
+        [SerializeField] private Transform playerExit;
+        [Tooltip("Switched on when the Jeep parks, so the player cannot walk through it.")]
+        [SerializeField] private GameObject parkedBody;
 
-        [Tooltip("Optional: objects hidden while the drive plays and after it, e.g. the wreck already at the end.")]
+        [Tooltip("Hidden the first time the Jeep drives and kept hidden: barriers and cones on the way.")]
         [SerializeField] private GameObject[] hideDuringDrive;
+        [Tooltip("Hidden when the Jeep leaves the wreck's spot: the wreck's own hull, parts and hazard light.")]
+        [SerializeField] private GameObject[] hideWhileAway;
 
         [Header("Tuning")]
-        [Tooltip("Facing direction d needs LookRotation(d) * Euler(0, this, 0). RescueTruck's nose is -X: 90.")]
-        [SerializeField] private float noseYawOffset = 90f;
-        [Tooltip("How long the route takes, whatever its length. The Jeep speeds up as it goes.")]
-        [SerializeField] private float driveSeconds = 10f;
+        [Tooltip("Seconds for the way up. It eases in and out and stops.")]
+        [SerializeField] private float upSeconds = 16f;
+        [Tooltip("Seconds for the way down. It speeds up all the way to the crash.")]
+        [SerializeField] private float downSeconds = 10f;
         [SerializeField] private float startFadeSeconds = 0.6f;
-        [Tooltip("Speedometer reading (km/h) over the fraction of the drive. Display and engine pitch only.")]
-        [SerializeField] private AnimationCurve speedKmh = new AnimationCurve(
+        [Tooltip("Speedometer reading (km/h) over the fraction of the way up.")]
+        [SerializeField] private AnimationCurve upSpeedKmh = new AnimationCurve(
+            new Keyframe(0f, 0f), new Keyframe(0.25f, 32f), new Keyframe(0.7f, 38f), new Keyframe(1f, 0f));
+        [Tooltip("Speedometer reading (km/h) over the fraction of the way down.")]
+        [SerializeField] private AnimationCurve downSpeedKmh = new AnimationCurve(
             new Keyframe(0f, 14f), new Keyframe(0.3f, 40f), new Keyframe(0.6f, 68f), new Keyframe(1f, 118f));
         [SerializeField] private float swayDegrees = 2.5f;
         [SerializeField] private float turnSharpness = 8f;
@@ -36,24 +48,36 @@ namespace FWF.Jeep
         private JeepChaseCamera chase;
         private JeepCrashFx fx;
         private Transform pivot;
+        private Vector3 homePivotPosition;
+        private Quaternion homePivotRotation;
         private Vector3[] points;
-        private float[] distances; // metres from the start to each waypoint
+        private float[] distances; // metres from the start to each point
         private Quaternion heading;
-        private float travelled;
+        private JeepLeg leg;
         private float elapsed;
         private int segment;
+        private bool hidden;
+        private bool parking;
 
         public bool IsDriving { get; private set; }
 
-        public void Configure(Transform car, Transform[] route, int brakeWaypoint, float seconds = 10f,
-            float startFade = 0.6f, GameObject[] hide = null)
+        public void Configure(Transform car, Transform[] route, int brakeWaypoint, float downDuration = 10f,
+            float startFade = 0.6f, GameObject[] hide = null, float upDuration = 16f)
         {
-            driveSeconds = seconds;
+            upSeconds = upDuration;
+            downSeconds = downDuration;
             startFadeSeconds = startFade;
             hideDuringDrive = hide;
             vehicle = car;
             waypoints = route;
             brakeFailWaypoint = brakeWaypoint;
+        }
+
+        public void ConfigureStops(Transform exit, GameObject body, GameObject[] awayHide)
+        {
+            playerExit = exit;
+            parkedBody = body;
+            hideWhileAway = awayHide;
         }
 
         private void Awake()
@@ -65,7 +89,6 @@ namespace FWF.Jeep
         private void Start()
         {
             state = RoadBackState.Instance;
-            // Without a route we stay unsubscribed, so the truck keeps its old press-E ending.
             if (state == null || vehicle == null || waypoints == null || waypoints.Length < 2)
             {
                 Debug.LogWarning("[Jeep] Needs a RoadBackState, a vehicle and at least two waypoints.", this);
@@ -79,15 +102,17 @@ namespace FWF.Jeep
             if (state != null) state.JeepDriveRequested -= Begin;
         }
 
-        private void Begin()
+        private void Begin(JeepLeg requested)
         {
-            // Set at once, so the truck cannot ask twice while the screen fades.
+            // Set at once, so nothing can ask twice while the screen fades.
             state.SetJeepDriving(true);
+            leg = requested;
             StartCoroutine(StartRoutine());
         }
 
         private IEnumerator StartRoutine()
         {
+            while (parking) yield return null; // the fade of the last stop must finish first
             yield return fx.Fade(0f, 1f, startFadeSeconds);
             SetUpDrive();
             yield return fx.Fade(1f, 0f, startFadeSeconds);
@@ -96,32 +121,51 @@ namespace FWF.Jeep
 
         private void SetUpDrive()
         {
-            if (hideDuringDrive != null)
-                foreach (var hidden in hideDuringDrive)
-                    if (hidden != null) hidden.SetActive(false);
-
-            points = new Vector3[waypoints.Length];
-            distances = new float[waypoints.Length];
-            for (int i = 0; i < points.Length; i++)
+            if (!hidden)
             {
-                points[i] = waypoints[i].position;
+                hidden = true;
+                SetActive(hideDuringDrive, false);
+                CreatePivot();
+            }
+            if (leg == JeepLeg.Up) SetActive(hideWhileAway, false);
+            if (parkedBody != null) parkedBody.SetActive(false);
+
+            int count = waypoints.Length;
+            points = new Vector3[count];
+            distances = new float[count];
+            for (int i = 0; i < count; i++)
+            {
+                points[i] = waypoints[leg == JeepLeg.Up ? i : count - 1 - i].position;
                 if (i > 0) distances[i] = distances[i - 1] + Vector3.Distance(points[i - 1], points[i]);
             }
 
-            // A pivot that faces along +Z lets the model keep whatever import rotation it has.
-            Vector3 nose = vehicle.rotation * Quaternion.Euler(0f, -noseYawOffset, 0f) * Vector3.forward;
-            nose = Vector3.ProjectOnPlane(nose, Vector3.up);
-            pivot = new GameObject("JeepPivot").transform;
-            pivot.SetPositionAndRotation(vehicle.position, Quaternion.LookRotation(nose));
-            vehicle.SetParent(pivot, true);
-            foreach (var c in vehicle.GetComponentsInChildren<Collider>()) c.enabled = false;
-
             heading = Quaternion.LookRotation(points[1] - points[0]);
             pivot.SetPositionAndRotation(points[0], heading);
-            travelled = elapsed = 0f;
+            elapsed = 0f;
             segment = 0;
             chase.Begin(pivot);
             fx.BeginDrive(pivot);
+            state.SetJeepSpeed(0f);
+        }
+
+        // A pivot facing along +Z lets the model keep whatever import rotation it has.
+        private void CreatePivot()
+        {
+            Vector3 nose = noseMarker != null ? noseMarker.position - vehicle.position : vehicle.forward;
+            nose = Vector3.ProjectOnPlane(nose, Vector3.up);
+            pivot = new GameObject("JeepPivot").transform;
+            pivot.SetPositionAndRotation(vehicle.position, Quaternion.LookRotation(nose));
+            homePivotPosition = pivot.position;
+            homePivotRotation = pivot.rotation;
+            vehicle.SetParent(pivot, true);
+            foreach (var c in vehicle.GetComponentsInChildren<Collider>()) c.enabled = false;
+        }
+
+        private static void SetActive(GameObject[] objects, bool active)
+        {
+            if (objects == null) return;
+            foreach (var each in objects)
+                if (each != null) each.SetActive(active);
         }
 
         private void Update()
@@ -130,10 +174,12 @@ namespace FWF.Jeep
             if (!IsDriving || dt <= 0f) return;
             elapsed += dt;
 
+            bool up = leg == JeepLeg.Up;
             float length = distances[distances.Length - 1];
-            float u = Mathf.Clamp01(elapsed / driveSeconds);
-            float kmh = speedKmh.Evaluate(u);
-            travelled = length * u * (0.4f + 0.6f * u); // starts gently, ends at 1.6x the average speed
+            float u = Mathf.Clamp01(elapsed / (up ? upSeconds : downSeconds));
+            float kmh = (up ? upSpeedKmh : downSpeedKmh).Evaluate(u);
+            // Up: eases in and out and stops. Down: starts gently and ends at 1.6x the average speed.
+            float travelled = length * (up ? u * u * (3f - 2f * u) : u * (0.4f + 0.6f * u));
             while (segment < points.Length - 2 && travelled >= distances[segment + 1]) segment++;
 
             float t = Mathf.InverseLerp(distances[segment], distances[segment + 1], travelled);
@@ -150,12 +196,32 @@ namespace FWF.Jeep
 
             state.SetJeepSpeed(kmh);
             fx.SetEngine(kmh);
-            if (travelled >= distances[Mathf.Clamp(brakeFailWaypoint, 0, distances.Length - 1)]) state.MarkBrakesFailed();
+            if (!up && travelled >= distances[Mathf.Clamp(brakeFailWaypoint, 0, distances.Length - 1)]) state.MarkBrakesFailed();
 
             if (u < 1f) return;
             IsDriving = false;
             state.SetJeepSpeed(0f);
-            fx.Crash(chase, state);
+            if (up) StartCoroutine(ParkRoutine());
+            else
+            {
+                // The way down ends exactly where the wreck was found.
+                fx.Crash(chase, state, homePivotPosition, homePivotRotation);
+            }
+        }
+
+        private IEnumerator ParkRoutine()
+        {
+            parking = true;
+            fx.StopEngine();
+            yield return new WaitForSeconds(0.4f);
+            yield return fx.Fade(0f, 1f, startFadeSeconds);
+            chase.End();
+            if (parkedBody != null) parkedBody.SetActive(true);
+            var player = FindAnyObjectByType<RoadBackPlayerController>();
+            if (player != null && playerExit != null) player.TeleportTo(playerExit.position, playerExit.eulerAngles.y, true);
+            state.NotifyJeepParked();
+            yield return fx.Fade(1f, 0f, startFadeSeconds);
+            parking = false;
         }
 
         private static Vector3 CatmullRom(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, float t)

@@ -9,14 +9,18 @@ namespace FWF.RoadBack
     public class RescueTruckInteractable : RoadBackInteractable
     {
         [SerializeField] private AudioSource idleAudioSource;
+        [SerializeField] private JeepLeg leg = JeepLeg.Down;
 
         private bool idleStarted;
 
-        public void Configure(AudioSource idleAudio)
+        public void Configure(AudioSource idleAudio, JeepLeg driveLeg = JeepLeg.Down)
         {
             idleAudioSource = idleAudio;
-            SetPrompt("Step outside");
+            leg = driveLeg;
+            SetPrompt(leg == JeepLeg.Up ? "Drive up to the station" : "Drive down to the shore");
         }
+
+        public override string Prompt => leg == JeepLeg.Up ? "Drive up to the station" : "Drive down to the shore";
 
         private void Update()
         {
@@ -34,22 +38,13 @@ namespace FWF.RoadBack
             }
         }
 
-        public override bool CanInteract
-        {
-            get
-            {
-                if (!base.CanInteract) return false;
-                var state = RoadBackState.Instance;
-                return state != null && state.BeaconActivated && !state.EndingPlayed && !state.JeepDriving;
-            }
-        }
+        public override bool CanInteract => base.CanInteract && RoadBackState.Instance != null &&
+            RoadBackState.Instance.CanDriveJeep(leg);
 
         public override void Interact(RoadBackPlayerController player)
         {
             var state = RoadBackState.Instance;
-            if (state == null || state.JeepDriving) return;
-            // The Jeep drive ends the loop itself. Without one in the scene, end at once.
-            if (!state.RequestJeepDrive() && !state.TriggerEnding()) return;
+            if (state == null || !state.CanDriveJeep(leg) || !state.RequestJeepDrive()) return;
 
             if (idleAudioSource != null) idleAudioSource.Stop();
             if (RoadBackAudio.Instance != null)
@@ -57,7 +52,6 @@ namespace FWF.RoadBack
                 RoadBackAudio.Instance.PlayUi(RoadBackAudio.Instance.CabTuneClip, 0.55f);
                 RoadBackAudio.Instance.PlayUi(RoadBackAudio.Instance.TruckAccelerateClip, 0.72f);
             }
-            state.AddCaption("Cab radio  ·  \"...steering for the light on the cliffs...\" [The Jeep pulls away. Headlights swing over the sea below the curve.]", 6.2f);
         }
     }
 }

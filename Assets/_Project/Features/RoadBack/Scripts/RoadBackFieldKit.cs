@@ -266,7 +266,7 @@ namespace FWF.RoadBack
 
         public void InspectGate()
         {
-            if (!State || !State.RoadReturned || State.NeedsJeepRadio || Entered) return;
+            if (!State || !State.RoadReturned || Entered) return;
             GateChecked = true;
             State.AddCaption("[The chain draws tight. The padlock holds.]");
             State.SetObjective("Find another way inside");

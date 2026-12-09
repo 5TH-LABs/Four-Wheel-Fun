@@ -13,6 +13,7 @@ namespace FWF.Jeep
         [SerializeField] private float fieldOfViewKick = 12f;
 
         private Camera chaseCamera;
+        private Camera playerCamera;
         private Transform target;
         private Vector3 smoothed;
         private float baseFieldOfView = 70f;
@@ -26,6 +27,7 @@ namespace FWF.Jeep
             target = jeep;
             var player = FindAnyObjectByType<RoadBackPlayerController>();
             Camera source = player != null ? player.PlayerCamera : Camera.main;
+            playerCamera = source;
 
             chaseCamera = new GameObject("JeepChaseCamera").AddComponent<Camera>();
             if (source != null)
@@ -41,6 +43,17 @@ namespace FWF.Jeep
             baseFieldOfView = chaseCamera.fieldOfView;
             smoothed = Goal();
             Place();
+        }
+
+        /// <summary>Gives the first-person view back and removes the chase camera.</summary>
+        public void End()
+        {
+            if (chaseCamera != null) Destroy(chaseCamera.gameObject);
+            chaseCamera = null;
+            target = null;
+            if (playerCamera == null) return;
+            playerCamera.enabled = true;
+            if (playerCamera.TryGetComponent(out AudioListener listener)) listener.enabled = true;
         }
 
         public void Shake(float duration, float size)

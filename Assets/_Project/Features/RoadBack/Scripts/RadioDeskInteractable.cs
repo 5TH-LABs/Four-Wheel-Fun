@@ -17,8 +17,10 @@ namespace FWF.RoadBack
         const float LockClarity = 0.7f;
         const float MimicLockSeconds = 0.5f;
         const float LineSeconds = 3.5f;
-        internal const string LastSignalDirections = "Station Three, we hear you. Route the tower relays to the mainland. Leave the beacon dark.";
-        private const string MissingJeepRadio = "Bring the Jeep radio from the wreck. The spare battery is under the tarp by the wreck.";
+        internal const string LastSignalDirections = "Station Three, we hear you. Light the beacon so we can get your coordinates. Route the relays first.";
+        internal const string ShoreCall = "Station Three, we hear you. Come to the shore. Come down to the shore.";
+        private const string GuttedDesk = "[The radio module is gone from the desk. The Jeep on the shore road has one, but it needs a battery.]";
+        private const string MissingJeepRadio = "[Bring the radio from the Jeep.]";
 
         [SerializeField] private RadioRoomDoorLatch doorLatch;
         [SerializeField] private AudioSource radioAudioSource;
@@ -56,10 +58,14 @@ namespace FWF.RoadBack
             {
                 var state = RoadBackState.Instance;
                 if (state == null) return "Operate Emergency Radio";
-                if (state.NeedsJeepRadio) return "Emergency Radio (bring the Jeep radio first)";
-                if (!state.GeneratorRunning) return "Emergency Radio (no power: start the generator)";
-                if (!state.RadioRoomLatched) return "Emergency Radio (latch the west door first)";
-                if (state.SosAcknowledged) return "Emergency Radio (SOS confirmed: climb the relay tower)";
+                if (state.CanInstallJeepRadio) return "Fit the Jeep radio into the desk";
+                if (state.NeedsJeepRadio) return "Emergency Radio (the radio module is missing)";
+                if (!RoadBackState.IsLastSignalLoop)
+                {
+                    if (!state.GeneratorRunning) return "Emergency Radio (no power: start the generator)";
+                    if (!state.RadioRoomLatched) return "Emergency Radio (latch the west door first)";
+                }
+                if (state.SosAcknowledged) return "Emergency Radio (answered)";
                 return "Tune Emergency Radio";
             }
         }
@@ -72,25 +78,35 @@ namespace FWF.RoadBack
 
             if (state.NeedsJeepRadio)
             {
-                state.AddCaption(MissingJeepRadio);
+                if (state.TryInstallJeepRadio())
+                {
+                    state.AddCaption("[The Jeep radio clicks into the desk. The dial lights.]");
+                    if (RoadBackAudio.Instance != null) RoadBackAudio.Instance.PlayUi(RoadBackAudio.Instance.RadioClickClip, 0.8f, 0.8f);
+                }
+                else state.AddCaption(state.JeepParts == JeepPartsStage.NoBattery && !RoadBackState.IsLastSignalLoop ? GuttedDesk : MissingJeepRadio);
                 return;
             }
 
-            if (!state.GeneratorRunning)
+            if (!RoadBackState.IsLastSignalLoop)
             {
-                if (hud != null) hud.ShowToast("No power. Install the parts and start the yard generator first.");
-                return;
-            }
+                if (!state.GeneratorRunning)
+                {
+                    if (hud != null) hud.ShowToast("No power. Install the parts and start the yard generator first.");
+                    return;
+                }
 
-            if (!state.RadioRoomLatched)
-            {
-                if (hud != null) hud.ShowToast("Latch the west radio-room door before tuning the radio.");
-                return;
+                if (!state.RadioRoomLatched)
+                {
+                    if (hud != null) hud.ShowToast("Latch the west radio-room door before tuning the radio.");
+                    return;
+                }
             }
 
             if (state.SosAcknowledged)
             {
-                if (hud != null) hud.ShowToast("Rescue is listening. Take the east exit and climb the relay tower.");
+                if (hud != null) hud.ShowToast(RoadBackState.IsLastSignalLoop
+                    ? "Rescue is listening. Climb the tower and light the beacon."
+                    : "They are waiting at the shore.");
                 return;
             }
 
@@ -160,7 +176,7 @@ namespace FWF.RoadBack
             if (transmitting || state == null || state.SosAcknowledged) return;
             if (state.NeedsJeepRadio)
             {
-                StatusMessage = MissingJeepRadio;
+                StatusMessage = "The radio module is missing.";
                 return;
             }
             if (RoadBackAudio.Instance != null) RoadBackAudio.Instance.PlayUi(RoadBackAudio.Instance.RadioClickClip, 0.7f, 0.75f);
@@ -173,8 +189,9 @@ namespace FWF.RoadBack
             {
                 StatusMessage = "Carrier unstable. Hold the needle on it until the lock fills.";
             }
-            else if (Station.Kind == StationKind.Rescue)
+            else if (Station.Kind == StationKind.Rescue || (Station.Kind == StationKind.Mimic && !RoadBackState.IsLastSignalLoop))
             {
+                // Loop one: both voices answer the same way. Loop two only the real band does.
                 StartCoroutine(TransmitSosSuccessRoutine());
             }
             else if (Station.Kind == StationKind.Mimic)
@@ -208,16 +225,16 @@ namespace FWF.RoadBack
                 StopSound();
                 yield break;
             }
-            string reply = RoadBackState.IsLastSignalLoop ? LastSignalDirections :
-                "Station Three, we hear you. Climb the relay tower and light the beacon.";
+            string reply = RoadBackState.IsLastSignalLoop ? LastSignalDirections : ShoreCall;
             state.AddCaption($"Rescue operator  ·  \"{reply}\"", 6.5f);
 
-            if (doorLatch != null) doorLatch.UnlockEastExitAndCheckpoint();
+            // Loop two: the real rescue opens the way to the tower. Loop one's mimic only calls you to the shore.
+            if (RoadBackState.IsLastSignalLoop && doorLatch != null) doorLatch.UnlockEastExitAndCheckpoint();
 
             var stalker = StalkerController.FindMain();
             if (stalker != null) stalker.SuppressForRescue();
 
-            StatusMessage = $"REPLY: \"{reply}\" East door unlocked!";
+            StatusMessage = $"REPLY: \"{reply}\"";
             transmitting = false;
             StopSound();
             if (radioDeskLamp != null) radioDeskLamp.color = new Color(0.24f, 0.92f, 0.46f);
@@ -229,8 +246,8 @@ namespace FWF.RoadBack
             {
                 hud.CloseRadioPanel();
                 hud.ShowToast(RoadBackState.IsLastSignalLoop
-                    ? "East door unlocked. Climb the tower and route all three relays."
-                    : "East door unlocked and the tower gate has power. Climb the tower and light the beacon.", 5.0f);
+                    ? "The tower gate has power. Climb the tower and route all three relays."
+                    : "Go back to the Jeep. Drive down to the shore.", 5.0f);
             }
         }
 

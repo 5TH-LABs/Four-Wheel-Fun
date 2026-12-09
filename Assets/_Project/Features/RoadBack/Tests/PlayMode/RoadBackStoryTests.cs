@@ -36,7 +36,7 @@ namespace FWF.RoadBack.Tests.PlayMode
             var state = RoadBackState.Instance;
             var player = Object.FindAnyObjectByType<RoadBackPlayerController>();
 
-            Assert.IsFalse(state.ActivateBeacon(), "Beacon needs the station first.");
+            Assert.IsFalse(state.CanLightBeacon, "Beacon needs the relays first.");
             var gate = Object.FindAnyObjectByType<TowerAccessGate>();
             Assert.IsFalse(gate.IsOpen, "Tower is dead until the radio is tuned.");
             Assert.AreEqual(0, Object.FindObjectsByType<ClimbInteractable>().Length, "The teleport ladder is gone: you walk up.");

@@ -49,14 +49,14 @@ namespace FWF.RoadBack.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator FirstLoop_StationLogPointsToTheBoatRampTarp()
+        public IEnumerator FirstLoop_StationLogPointsToTheRadioRoomBattery()
         {
             yield return Load(false);
             var log = Object.FindObjectsByType<RoadBackNoteInteractable>()
                 .Single(note => note.Prompt == "Inspect Station Log & Torn Note");
             log.Interact(null);
             var clue = RoadBackState.Instance.DiscoveredClues.Single(record => record.Id == "station_handwriting_reveal");
-            StringAssert.Contains("Spare battery under the tarp by the wreck.", clue.Body);
+            StringAssert.Contains("A spare car battery is kept in the radio room.", clue.Body);
         }
 
         [UnityTest]
@@ -76,45 +76,51 @@ namespace FWF.RoadBack.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator LastSignal_BeaconStaysDarkAndRelaysSendTheSignal()
+        public IEnumerator LastSignal_RelaysFirst_ThenTheBeaconSendsTheSignal()
         {
             yield return Load(true);
             var state = RoadBackState.Instance;
-            RecoverJeepRadioAndInstallGeneratorParts(state);
-            Assert.IsTrue(state.StartGenerator());
-            Assert.IsTrue(state.LatchRadioRoom());
-            Assert.IsTrue(state.AcknowledgeSos());
+            BringTheJeepRadioToTheDesk(state);
+            Assert.IsTrue(state.AcknowledgeSos(), "Jeep power is all the desk needs in loop two.");
+            Assert.IsFalse(state.GeneratorRunning);
 
-            Assert.IsFalse(Object.FindAnyObjectByType<BeaconInteractable>().CanInteract, "Beacon stays dark.");
-            Assert.IsFalse(state.ActivateBeacon());
+            var beacon = Object.FindAnyObjectByType<BeaconInteractable>();
+            Assert.IsFalse(beacon.CanInteract, "The relays come first.");
+            Assert.IsFalse(state.TransmitToMainland());
 
             var puzzle = Object.FindAnyObjectByType<TowerRelayPuzzle>();
-            var transmitter = Object.FindAnyObjectByType<TowerRelayTransmitter>();
-            Assert.IsFalse(transmitter.CanInteract, "Transmitter waits for all three relays.");
-
             puzzle.Flip(2);
             Assert.IsFalse(puzzle.Solved);
             puzzle.Flip(2); // back to the start
             puzzle.Flip(0);
             puzzle.Flip(1);
             Assert.IsTrue(puzzle.Solved);
-            Assert.IsTrue(transmitter.CanInteract);
+            Assert.IsTrue(beacon.CanInteract);
 
-            transmitter.Interact(null);
+            beacon.Interact(null);
             Assert.AreEqual(RoadBackEnding.SignalReceived, state.Ending);
             Assert.IsTrue(state.EndingPlayed);
             yield return null;
         }
 
-        internal static void RecoverJeepRadioAndInstallGeneratorParts(RoadBackState state)
+        /// <summary>The whole errand: battery, drive up, radio out, radio into the desk. No driver in the scene needed.</summary>
+        internal static void BringTheJeepRadioToTheDesk(RoadBackState state)
         {
+            if (!RoadBackState.IsLastSignalLoop)
+            {
+                Assert.IsTrue(state.CollectFuse());
+                Assert.IsTrue(state.CollectCable());
+                Assert.IsTrue(state.InstallFuse());
+                Assert.IsTrue(state.InstallCable());
+                Assert.IsTrue(state.StartGenerator());
+                Assert.IsTrue(state.LatchRadioRoom());
+            }
             Assert.IsTrue(state.TryTakeJeepBattery());
             Assert.IsTrue(state.TryFitJeepBattery());
+            state.SetJeepDriving(true);
+            state.NotifyJeepParked();
             Assert.IsTrue(state.TryRemoveJeepRadio(Object.FindAnyObjectByType<RoadBackFieldKit>()));
-            Assert.IsTrue(state.CollectFuse());
-            Assert.IsTrue(state.CollectCable());
-            Assert.IsTrue(state.InstallFuse());
-            Assert.IsTrue(state.InstallCable());
+            Assert.IsTrue(state.TryInstallJeepRadio());
         }
     }
 }

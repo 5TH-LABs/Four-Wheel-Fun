@@ -1,3 +1,4 @@
+using FWF.Jeep;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -12,6 +13,8 @@ namespace FWF.RoadBack.EditorTools
     {
         private const string Prefabs = "Assets/_Project/Features/Jeep/Prefabs/";
         private static readonly Vector3 TarpSpot = new Vector3(21f, 6f, 22.2f);
+        // Loop one: a car battery on the floor of the radio room, just inside the west door.
+        private static readonly Vector3 StationSpot = new Vector3(147.3f, 12f, 80.6f);
 
         [MenuItem("Tools/FWF/RoadBack/Install Jeep parts")]
         public static void ApplyAndSave()
@@ -29,6 +32,13 @@ namespace FWF.RoadBack.EditorTools
             if (!Physics.Raycast(TarpSpot, Vector3.down, out var ground, 10f, ~0, QueryTriggerInteraction.Ignore))
                 throw new System.InvalidOperationException("No ground under the tarp spot.");
             tarp.transform.SetPositionAndRotation(ground.point, Quaternion.Euler(0f, 180f, 0f));
+            SetLoops(tarp, JeepPartInteraction.LoopFilter.LastSignalOnly);
+
+            var station = Place("JeepSpareBattery", "Jeep Station Battery", null);
+            if (!Physics.Raycast(StationSpot, Vector3.down, out var floor, 10f, ~0, QueryTriggerInteraction.Ignore))
+                throw new System.InvalidOperationException("No floor under the station battery spot.");
+            station.transform.SetPositionAndRotation(floor.point, Quaternion.Euler(0f, 90f, 0f));
+            SetLoops(station, JeepPartInteraction.LoopFilter.FirstLoopOnly);
 
             // Hull space: +z is the nose, -x the driver's side. Both triggers poke out of the solid hull.
             var parts = Place("JeepWreckParts", "Jeep Wreck Parts", hull);
@@ -54,6 +64,16 @@ namespace FWF.RoadBack.EditorTools
             instance.name = name;
             if (parent != null) instance.transform.SetParent(parent, false);
             return instance;
+        }
+
+        private static void SetLoops(GameObject instance, JeepPartInteraction.LoopFilter filter)
+        {
+            foreach (var part in instance.GetComponentsInChildren<JeepPartInteraction>(true))
+            {
+                var so = new SerializedObject(part);
+                so.FindProperty("loops").enumValueIndex = (int)filter;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
         }
 
         private static void Move(GameObject root, string child, Vector3 local)
