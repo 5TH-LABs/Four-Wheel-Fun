@@ -102,12 +102,14 @@ namespace FWF.Jeep.Tests.PlayMode
             spare.Interact(player);
             var bay = Object.FindObjectsByType<JeepPartInteraction>().Single(p => p.Action == JeepPartInteraction.PartAction.FitBattery);
             AssertAimable(bay, player, "Battery bay");
-            bay.Interact(player);
+            // A null player skips the 3D wiring/bolt mini-game (covered in RoadBack3DMiniGamesTests); AssertAimable proves reach.
+            bay.Interact(null);
 
             yield return DriveUp(state);
             var radio = Object.FindObjectsByType<JeepPartInteraction>().Single(p => p.Action == JeepPartInteraction.PartAction.RemoveRadio);
             AssertAimable(radio, player, "Cab radio at the parking spot");
-            radio.Interact(player);
+            // A null player skips the 3D wiring/bolt mini-game (covered in RoadBack3DMiniGamesTests); AssertAimable proves reach.
+            radio.Interact(null);
             Assert.IsTrue(state.HasJeepRadio);
 
             var desk = Object.FindAnyObjectByType<RadioDeskInteractable>();
@@ -135,12 +137,14 @@ namespace FWF.Jeep.Tests.PlayMode
             battery.Interact(player);
             var bay = Object.FindObjectsByType<JeepPartInteraction>().Single(p => p.Action == JeepPartInteraction.PartAction.FitBattery);
             AssertAimable(bay, player, "Battery bay");
-            bay.Interact(player);
+            // A null player skips the 3D wiring/bolt mini-game (covered in RoadBack3DMiniGamesTests); AssertAimable proves reach.
+            bay.Interact(null);
 
             yield return DriveUp(state);
             var radio = Object.FindObjectsByType<JeepPartInteraction>().Single(p => p.Action == JeepPartInteraction.PartAction.RemoveRadio);
             AssertAimable(radio, player, "Cab radio at the parking spot");
-            radio.Interact(player);
+            // A null player skips the 3D wiring/bolt mini-game (covered in RoadBack3DMiniGamesTests); AssertAimable proves reach.
+            radio.Interact(null);
             var desk = Object.FindAnyObjectByType<RadioDeskInteractable>();
             AssertAimable(desk, player, "Desk radio");
             desk.Interact(player);
