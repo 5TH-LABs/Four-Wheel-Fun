@@ -11,7 +11,7 @@ namespace FWF.RoadBack
         private const float FadeSeconds = 1.8f;
         private const float ChaseReleaseSeconds = 2f;
         private static readonly string[] Tracks = { "Menu", "Game", "Butcher", "Ending" };
-        private static readonly float[] Levels = { 0.36f, 0.25f, 0.38f, 0.38f };
+        private static readonly float[] Levels = { 0.75f, 0.6f, 0.7f, 0.7f };
         private static RoadBackScore instance;
 
         private readonly AudioSource[] sources = new AudioSource[Tracks.Length];
