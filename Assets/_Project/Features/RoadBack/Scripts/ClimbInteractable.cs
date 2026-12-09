@@ -15,7 +15,7 @@ namespace FWF.RoadBack
         public override string Prompt => label;
 
         public override bool CanInteract => base.CanInteract &&
-            (!needsTowerPower || (RoadBackState.Instance != null && RoadBackState.Instance.SosAcknowledged));
+            (!needsTowerPower || (RoadBackState.Instance != null && RoadBackState.Instance.TowerOpen));
 
         public void Configure(string text, Vector3 to, float yaw, bool towerPower)
         {

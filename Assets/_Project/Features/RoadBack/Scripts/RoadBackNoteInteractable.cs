@@ -68,7 +68,7 @@ namespace FWF.RoadBack
             string shownTitle = stationLog ? "Station Three log" : title;
             string shownBody = stationLog ? rightColumnBody : body;
             if (stationLog && !RoadBackState.IsLastSignalLoop)
-                shownBody += "\n\nSpare battery under the tarp by the wreck.";
+                shownBody += "\n\nA spare car battery is kept in the radio room.";
             string otherColumn = stationLog || string.IsNullOrEmpty(rightColumnBody) ? null : rightColumnBody;
             if (state != null)
             {

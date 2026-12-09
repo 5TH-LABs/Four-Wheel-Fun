@@ -21,7 +21,11 @@ namespace FWF.RoadBack
         SignalReceived
     }
 
-    public enum JeepPartsStage { AtTarp, BatteryCarried, BatteryFitted, RadioCarried }
+    /// <summary>Where the Jeep errand has got to. Both loops walk it in this order.</summary>
+    public enum JeepPartsStage { NoBattery, BatteryCarried, BatteryFitted, Parked, RadioCarried, RadioInstalled }
+
+    /// <summary>The Jeep drives up to the station, and (loop one only) back down into the crash.</summary>
+    public enum JeepLeg { Up, Down }
 
     public struct NoisePulse
     {
@@ -128,8 +132,9 @@ namespace FWF.RoadBack
         public static bool RescueLoopCompleted { get; set; }
         public static bool IsLastSignalLoop => LoopCount > 0 && RescueLoopCompleted;
         public JeepPartsStage JeepParts { get; private set; }
-        public bool HasJeepRadio => JeepParts == JeepPartsStage.RadioCarried;
-        public bool NeedsJeepRadio => IsLastSignalLoop && !HasJeepRadio;
+        public bool HasJeepRadio => JeepParts >= JeepPartsStage.RadioCarried;
+        /// <summary>The desk radio is gutted until the Jeep radio is fitted into it. Both loops.</summary>
+        public bool NeedsJeepRadio => JeepParts != JeepPartsStage.RadioInstalled;
         public event Action Died;
         public event System.Action Damaged; // a hit the player survives
 
@@ -487,14 +492,18 @@ namespace FWF.RoadBack
             return true;
         }
 
+        /// <summary>
+        /// The signal went out and was answered. Loop one: a mimic voice calls you to the shore. Loop two: the real
+        /// rescue tells you to light the beacon.
+        /// </summary>
         public bool AcknowledgeSos()
         {
-            if (!RadioRoomLatched || SosAcknowledged || NeedsJeepRadio) return false;
+            if (SosAcknowledged || NeedsJeepRadio || !(IsLastSignalLoop || RadioRoomLatched)) return false;
             SosAcknowledged = true;
             ChaseActive = false;
-            SetObjective(RescueLoopCompleted
-                ? "Climb the tower. Route the relays to the mainland and leave the beacon dark."
-                : "Climb the signal tower and light the beacon.");
+            SetObjective(IsLastSignalLoop
+                ? "Light the beacon so they can get your coordinates. Climb the signal tower and route the relays."
+                : "\"Come to the shore.\" Get back in the Jeep.");
             StateChanged?.Invoke(nameof(SosAcknowledged));
             return true;
         }
@@ -504,16 +513,6 @@ namespace FWF.RoadBack
             if (WarningCopied) return;
             WarningCopied = true;
             StateChanged?.Invoke(nameof(WarningCopied));
-        }
-
-        public bool ActivateBeacon()
-        {
-            // In the last-signal loop the beacon stays dark: it is the light that pulls the boat onto the reef.
-            if (!SosAcknowledged || BeaconActivated || RescueLoopCompleted) return false;
-            BeaconActivated = true;
-            SetObjective("A boat is steering for the beacon. Take the station Jeep down the cliff road.");
-            StateChanged?.Invoke(nameof(BeaconActivated));
-            return true;
         }
 
         /// <summary>Takes one hit. False means that was the last one and the loop restarts.</summary>
@@ -533,28 +532,37 @@ namespace FWF.RoadBack
 
         public bool TriggerEnding()
         {
-            if (!BeaconActivated || EndingPlayed) return false;
+            if (!SosAcknowledged || IsLastSignalLoop || EndingPlayed) return false;
             EndingPlayed = true;
             Ending = RoadBackEnding.LoopReset;
-            SetObjective("The cliff road.");
+            SetObjective("The shore.");
             StateChanged?.Invoke(nameof(EndingPlayed));
             EndingTriggered?.Invoke();
             return true;
         }
 
-        // ---- Jeep drive (loop 1 ending). FWF.Jeep drives; this only holds what the HUD and story need. ----
+        // ---- The Jeep. FWF.Jeep drives; this holds what the HUD and the story need. ----
 
-        /// <summary>Raised when the player takes the station Jeep. The drive ends with NotifyJeepCrashed().</summary>
-        public event Action JeepDriveRequested;
+        /// <summary>Raised when the player starts a drive. The drive ends with NotifyJeepParked() or NotifyJeepCrashed().</summary>
+        public event Action<JeepLeg> JeepDriveRequested;
         public bool JeepDriving { get; private set; }
         public bool JeepBrakesFailed { get; private set; }
         public float JeepSpeedKmh { get; private set; }
 
-        /// <summary>False when the drive cannot start, including when nothing in the scene can drive the Jeep.</summary>
+        public bool CanDriveJeep(JeepLeg leg)
+        {
+            if (EndingPlayed || JeepDriving) return false;
+            return leg == JeepLeg.Up
+                ? JeepParts == JeepPartsStage.BatteryFitted
+                : !IsLastSignalLoop && SosAcknowledged && JeepParts == JeepPartsStage.RadioInstalled;
+        }
+
+        /// <summary>Starts whichever leg is open. False when none is, including when nothing in the scene can drive.</summary>
         public bool RequestJeepDrive()
         {
-            if (!BeaconActivated || EndingPlayed || JeepDriving || JeepDriveRequested == null) return false;
-            JeepDriveRequested.Invoke();
+            var leg = CanDriveJeep(JeepLeg.Up) ? JeepLeg.Up : JeepLeg.Down;
+            if (!CanDriveJeep(leg) || JeepDriveRequested == null) return false;
+            JeepDriveRequested.Invoke(leg);
             return true;
         }
 
@@ -577,22 +585,39 @@ namespace FWF.RoadBack
             StateChanged?.Invoke(nameof(JeepBrakesFailed));
         }
 
+        /// <summary>The way up ends parked short of the station.</summary>
+        public void NotifyJeepParked()
+        {
+            SetJeepDriving(false);
+            if (JeepParts != JeepPartsStage.BatteryFitted) return;
+            JeepParts = JeepPartsStage.Parked;
+            SetObjective("Pull the radio out of the Jeep and fit it into the desk radio.");
+            StateChanged?.Invoke(nameof(JeepParts));
+        }
+
+        /// <summary>The way down ends in the crash and the ending.</summary>
         public bool NotifyJeepCrashed()
         {
             SetJeepDriving(false);
             return TriggerEnding();
         }
 
-        // ---- Jeep parts (last-signal loop only: you have to remember where the battery is). ----
+        // ---- Jeep parts: battery in, drive up, radio out, radio into the desk. ----
 
         /// <summary>
-        /// Last-signal loop only: the tower relays send the mayday to the mainland instead of lighting the beacon.
-        /// This is the real escape.
+        /// Loop two only: lighting the beacon at the top of the tower, once the relays are routed, is the real
+        /// escape and ends the run.
         /// </summary>
+        /// <summary>The tower gate has power only after the real rescue has answered, in loop two.</summary>
+        public bool TowerOpen => IsLastSignalLoop && SosAcknowledged;
+
+        public bool CanLightBeacon => IsLastSignalLoop && SosAcknowledged && !EndingPlayed &&
+            lastSignalLoop != null && lastSignalLoop.Puzzle != null && lastSignalLoop.Puzzle.Solved;
+
         public bool TransmitToMainland()
         {
-            if (!IsLastSignalLoop || !HasJeepRadio || !SosAcknowledged || EndingPlayed ||
-                lastSignalLoop.Puzzle == null || !lastSignalLoop.Puzzle.Solved) return false;
+            if (!CanLightBeacon) return false;
+            BeaconActivated = true;
             EndingPlayed = true;
             Ending = RoadBackEnding.SignalReceived;
             SetObjective("Signal received. Hold at the station until first light.");
@@ -603,19 +628,23 @@ namespace FWF.RoadBack
 
         public void BeginLastSignalLoop()
         {
-            if (!IsLastSignalLoop || JeepParts != JeepPartsStage.AtTarp) return;
+            if (!IsLastSignalLoop || JeepParts != JeepPartsStage.NoBattery) return;
             SetObjective("Look under the tarp by the wreck for a spare battery.");
         }
 
-        public bool CanTakeJeepBattery => IsLastSignalLoop && JeepParts == JeepPartsStage.AtTarp;
-        public bool CanFitJeepBattery => IsLastSignalLoop && JeepParts == JeepPartsStage.BatteryCarried;
-        public bool CanRemoveJeepRadio => IsLastSignalLoop && JeepParts == JeepPartsStage.BatteryFitted;
+        /// <summary>Loop one: the battery on the station shelf, once the door is latched. Loop two: the spare under the tarp.</summary>
+        public bool CanTakeJeepBattery => JeepParts == JeepPartsStage.NoBattery && (IsLastSignalLoop || RadioRoomLatched);
+        public bool CanFitJeepBattery => JeepParts == JeepPartsStage.BatteryCarried;
+        public bool CanRemoveJeepRadio => JeepParts == JeepPartsStage.Parked;
+        public bool CanInstallJeepRadio => JeepParts == JeepPartsStage.RadioCarried;
 
         public bool TryTakeJeepBattery()
         {
             if (!CanTakeJeepBattery) return false;
             JeepParts = JeepPartsStage.BatteryCarried;
-            SetObjective("Fit the spare battery at the Jeep wreck.");
+            SetObjective(IsLastSignalLoop
+                ? "Fit the spare battery at the Jeep wreck."
+                : "Take the battery down to the wreck. Follow the forest track from the yard.");
             StateChanged?.Invoke(nameof(JeepParts));
             return true;
         }
@@ -624,19 +653,27 @@ namespace FWF.RoadBack
         {
             if (!CanFitJeepBattery) return false;
             JeepParts = JeepPartsStage.BatteryFitted;
-            SetObjective("The cab has power. Remove the Jeep radio.");
+            SetObjective("The cab has power. Get in and drive up to the station.");
             StateChanged?.Invoke(nameof(JeepParts));
             return true;
         }
 
+        /// <summary>The kit is optional: in loop two the Jeep radio also stands in for the handset.</summary>
         public bool TryRemoveJeepRadio(RoadBackFieldKit kit)
         {
-            if (!CanRemoveJeepRadio || kit == null) return false;
+            if (!CanRemoveJeepRadio) return false;
             JeepParts = JeepPartsStage.RadioCarried;
-            kit.ReceiveJeepRadio();
-            SetObjective(RoadReturned
-                ? "Take the Jeep radio to the station via the forestry yard."
-                : "Take the Jeep radio to the station. Follow the road past the wreck.");
+            if (kit != null) kit.ReceiveJeepRadio();
+            SetObjective("Take the Jeep radio into the radio room and fit it into the desk.");
+            StateChanged?.Invoke(nameof(JeepParts));
+            return true;
+        }
+
+        public bool TryInstallJeepRadio()
+        {
+            if (!CanInstallJeepRadio) return false;
+            JeepParts = JeepPartsStage.RadioInstalled;
+            SetObjective("The desk radio is alive. Tune it and send.");
             StateChanged?.Invoke(nameof(JeepParts));
             return true;
         }

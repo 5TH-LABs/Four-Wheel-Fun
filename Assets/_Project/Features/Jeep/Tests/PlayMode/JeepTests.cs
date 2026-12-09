@@ -49,118 +49,6 @@ namespace FWF.Jeep.Tests
         }
 
         [UnityTest]
-        public IEnumerator LoopOneRejectsEveryPartsActionEvenAfterDeath()
-        {
-            yield return Load(0, false);
-            AssertAllPartsRejected();
-            yield return Load(1, false); // The ordinary death reload also increments the wake counter.
-            AssertAllPartsRejected();
-            yield return Load(0, true); // A completion flag alone cannot unlock the parts.
-            AssertAllPartsRejected();
-        }
-
-        private static void AssertAllPartsRejected()
-        {
-            var state = RoadBackState.Instance;
-            var kit = Object.FindAnyObjectByType<RoadBackFieldKit>();
-            var parts = Object.FindObjectsByType<JeepPartInteraction>();
-            Assert.That(parts.Length, Is.EqualTo(3));
-            foreach (var part in parts)
-            {
-                Assert.IsFalse(part.CanInteract, part.Prompt);
-                part.Interact(null);
-            }
-            Assert.IsFalse(state.TryTakeJeepBattery());
-            Assert.IsFalse(state.TryFitJeepBattery());
-            Assert.IsFalse(state.TryRemoveJeepRadio(kit));
-            Assert.IsFalse(kit.HasHandset);
-            Assert.That(state.JeepParts, Is.EqualTo(JeepPartsStage.AtTarp));
-        }
-
-        [UnityTest]
-        public IEnumerator LoopTwoCarriesJeepRadioToDispatchAndRequiresAllRelays()
-        {
-            yield return Load(1, true);
-            var state = RoadBackState.Instance;
-            var kit = Object.FindAnyObjectByType<RoadBackFieldKit>();
-            var wreck = Object.FindAnyObjectByType<WreckAmbience>();
-            var take = Part(JeepPartInteraction.PartAction.TakeBattery);
-            var fit = Part(JeepPartInteraction.PartAction.FitBattery);
-            var remove = Part(JeepPartInteraction.PartAction.RemoveRadio);
-            var desk = Object.FindAnyObjectByType<RadioDeskInteractable>();
-            Assert.IsFalse(kit.HasHandset);
-            Assert.IsFalse(kit.TakeHandset());
-            Assert.IsFalse(wreck.CabRadioOn);
-            Assert.IsEmpty(state.DiscoveredClues, "A missed station note cannot block the route.");
-            Assert.IsFalse(state.FuseCollected || state.CableCollected);
-            StringAssert.Contains("tarp by the wreck", state.CurrentObjective);
-            state.MarkWreckReached();
-            state.MarkWashoutReached();
-            state.MarkRoadReturned();
-            StringAssert.Contains("tarp by the wreck", state.CurrentObjective);
-            desk.Transmit();
-            StringAssert.Contains("Bring the Jeep radio", desk.StatusMessage);
-
-            fit.Interact(null);
-            remove.Interact(null);
-            Assert.That(state.JeepParts, Is.EqualTo(JeepPartsStage.AtTarp));
-            Assert.IsTrue(take.CanInteract);
-            take.Interact(null);
-            state.NotifyCheckpointRestored();
-            Assert.IsFalse(take.CanInteract);
-            Assert.IsTrue(fit.CanInteract);
-            Assert.IsFalse(remove.CanInteract);
-
-            fit.Interact(null);
-            Assert.IsTrue(remove.CabLit && remove.RadioPowered && wreck.CabRadioOn);
-            state.NotifyCheckpointRestored();
-            Assert.IsTrue(remove.CanInteract);
-            remove.Interact(null);
-            Assert.IsFalse(remove.CanInteract);
-            Assert.IsTrue(remove.CabLit);
-            Assert.IsFalse(remove.RadioPowered || wreck.CabRadioOn);
-            state.NotifyCheckpointRestored();
-            Assert.IsTrue(kit.HasHandset && state.HasJeepRadio);
-            Assert.IsFalse(kit.Entered || kit.ClearedCulvert, "The radio replaces the handset step.");
-
-            Object.FindAnyObjectByType<PickupItemInteractable>().Interact(null);
-            Assert.IsTrue(state.CollectCable()); // This isolated station fixture starts beyond the culvert.
-            var generator = Object.FindAnyObjectByType<GeneratorPanelController>();
-            generator.TryInstallFuse();
-            generator.TryInstallCable();
-            generator.ToggleCircuit(GeneratorInteractKind.YardBreaker);
-            generator.ToggleCircuit(GeneratorInteractKind.RouteSelector);
-            generator.TryPullLever();
-            Assert.IsTrue(state.GeneratorRunning);
-            var latch = Object.FindAnyObjectByType<RadioRoomDoorLatch>();
-            latch.Interact(null);
-            Assert.IsTrue(state.RadioRoomLatched);
-
-            desk.Interact(null);
-            desk.SetFrequency(RadioStations.RescueFrequency);
-            desk.Tick(RadioDeskInteractable.LockSeconds, 0f);
-            Assert.IsTrue(desk.Locked);
-            desk.Transmit();
-            yield return new WaitForSeconds(3.2f);
-            Assert.IsTrue(state.SosAcknowledged && latch.IsEastUnlocked);
-            Assert.IsFalse(state.ActivateBeacon());
-
-            var puzzle = Object.FindAnyObjectByType<TowerRelayPuzzle>();
-            var transmitter = Object.FindAnyObjectByType<TowerRelayTransmitter>();
-            var switches = Object.FindObjectsByType<TowerRelaySwitch>();
-            switches.Single(relay => relay.Prompt == "Throw relay 1").Interact(null);
-            Assert.That(Enumerable.Range(0, 3).Count(puzzle.IsLampOn), Is.LessThan(3));
-            transmitter.Interact(null);
-            Assert.IsFalse(state.TransmitToMainland());
-            Assert.That(state.Ending, Is.EqualTo(RoadBackEnding.None));
-
-            switches.Single(relay => relay.Prompt == "Throw relay 2").Interact(null);
-            Assert.IsTrue(Enumerable.Range(0, 3).All(puzzle.IsLampOn));
-            transmitter.Interact(null);
-            Assert.That(state.Ending, Is.EqualTo(RoadBackEnding.SignalReceived));
-        }
-
-        [UnityTest]
         public IEnumerator BrakeInputDoesNotChangeSpeedAndCheckpointClearsDriveState()
         {
             yield return Load(0, false);
@@ -213,8 +101,12 @@ namespace FWF.Jeep.Tests
             state.InstallCable();
             state.StartGenerator();
             state.LatchRadioRoom();
-            state.AcknowledgeSos();
-            Assert.IsTrue(state.ActivateBeacon());
+            state.TryTakeJeepBattery();
+            state.TryFitJeepBattery();
+            state.NotifyJeepParked();
+            state.TryRemoveJeepRadio(null);
+            state.TryInstallJeepRadio();
+            Assert.IsTrue(state.AcknowledgeSos());
             var controller = Object.FindAnyObjectByType<JeepDrivingHud>();
             controller.BeginDrive(() => 123f);
             controller.ShowBrakeCue();
@@ -224,9 +116,6 @@ namespace FWF.Jeep.Tests
             Assert.IsFalse(controller.IsDriving || controller.BrakeFailed);
             Assert.That(state.Ending, Is.EqualTo(RoadBackEnding.LoopReset));
         }
-
-        private static JeepPartInteraction Part(JeepPartInteraction.PartAction action) =>
-            Object.FindObjectsByType<JeepPartInteraction>().Single(part => part.Action == action);
     }
 }
 #endif

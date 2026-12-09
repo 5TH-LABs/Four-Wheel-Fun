@@ -8,7 +8,11 @@ namespace FWF.Jeep
     {
         public enum PartAction { TakeBattery, FitBattery, RemoveRadio }
 
+        /// <summary>The station battery exists in loop one, the tarp battery in loop two.</summary>
+        public enum LoopFilter { Both, FirstLoopOnly, LastSignalOnly }
+
         [SerializeField] private PartAction action;
+        [SerializeField] private LoopFilter loops = LoopFilter.Both;
         [SerializeField] private GameObject partVisual;
         [SerializeField] private Light cabLight;
         [SerializeField] private GameObject powerIndicator;
@@ -18,6 +22,9 @@ namespace FWF.Jeep
         public PartAction Action => action;
         public bool CabLit => cabLight != null && cabLight.enabled;
         public bool RadioPowered => powerIndicator != null && powerIndicator.activeSelf;
+
+        private bool InThisLoop => loops == LoopFilter.Both ||
+            (loops == LoopFilter.LastSignalOnly) == RoadBackState.IsLastSignalLoop;
 
         private void Start()
         {
@@ -35,21 +42,21 @@ namespace FWF.Jeep
 
         public override string Prompt => action switch
         {
-            PartAction.TakeBattery => "Take spare battery",
-            PartAction.FitBattery => "Fit spare battery",
-            _ => "Remove Jeep radio"
+            PartAction.TakeBattery => RoadBackState.IsLastSignalLoop ? "Take spare battery" : "Take the car battery",
+            PartAction.FitBattery => "Fit the battery",
+            _ => "Remove the Jeep radio"
         };
 
         public override bool CanInteract
         {
             get
             {
-                if (!base.CanInteract || state == null || !RoadBackState.IsLastSignalLoop) return false;
+                if (!base.CanInteract || state == null || !InThisLoop) return false;
                 return action switch
                 {
                     PartAction.TakeBattery => state.CanTakeJeepBattery,
                     PartAction.FitBattery => state.CanFitJeepBattery,
-                    _ => fieldKit != null && state.CanRemoveJeepRadio
+                    _ => state.CanRemoveJeepRadio
                 };
             }
         }
@@ -60,17 +67,20 @@ namespace FWF.Jeep
             switch (action)
             {
                 case PartAction.TakeBattery:
-                    if (state.TryTakeJeepBattery()) state.AddCaption("[Spare battery picked up.]");
+                    if (state.TryTakeJeepBattery())
+                        state.AddCaption(RoadBackState.IsLastSignalLoop
+                            ? "[Spare battery picked up.]"
+                            : "[Car battery, heavy and cold. The wreck on the shore road is the only car on the island.]");
                     break;
                 case PartAction.FitBattery:
                     if (state.TryFitJeepBattery())
                     {
                         RoadBackAudio.Instance?.PlayEquipmentPlacement(transform.position);
-                        state.AddCaption("[The cab lights come on. The radio crackles to life.]");
+                        state.AddCaption("[The cab lights come on. The dash glows.]");
                     }
                     break;
                 case PartAction.RemoveRadio:
-                    if (state.TryRemoveJeepRadio(fieldKit)) state.AddCaption("[Jeep radio recovered. It can receive the handset calls.]");
+                    if (state.TryRemoveJeepRadio(fieldKit)) state.AddCaption("[Jeep radio pulled out of the dash.]");
                     break;
             }
         }
@@ -82,18 +92,19 @@ namespace FWF.Jeep
 
         private void RefreshVisuals()
         {
-            bool lastSignal = RoadBackState.IsLastSignalLoop && state != null;
-            bool fitted = lastSignal && state.JeepParts >= JeepPartsStage.BatteryFitted;
-            bool removed = lastSignal && state.HasJeepRadio;
+            if (state == null) return;
+            bool here = InThisLoop;
+            bool fitted = here && state.JeepParts >= JeepPartsStage.BatteryFitted;
+            bool removed = state.HasJeepRadio;
             if (cabLight != null) cabLight.enabled = fitted;
             if (powerIndicator != null) powerIndicator.SetActive(fitted && !removed);
             if (partVisual != null)
             {
                 bool visible = action switch
                 {
-                    PartAction.TakeBattery => lastSignal && state.CanTakeJeepBattery,
+                    PartAction.TakeBattery => here && state.JeepParts == JeepPartsStage.NoBattery,
                     PartAction.FitBattery => fitted,
-                    _ => lastSignal && !removed
+                    _ => !removed
                 };
                 partVisual.SetActive(visible);
             }

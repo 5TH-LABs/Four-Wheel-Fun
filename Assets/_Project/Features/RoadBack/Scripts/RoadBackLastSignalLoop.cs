@@ -54,10 +54,6 @@ namespace FWF.RoadBack
                 lamps[i] = lamp.GetComponent<Renderer>();
             }
             Puzzle.Setup(lamps);
-
-            var box = Part(root.transform, PrimitiveType.Cube, "Mainland transmitter", new Vector3(relaySpacing * 2.1f, 0.05f, 0f), new Vector3(0.4f, 0.45f, 0.3f), layer);
-            box.GetComponent<Renderer>().material.color = new Color(0.22f, 0.25f, 0.22f);
-            box.AddComponent<TowerRelayTransmitter>().Configure(Puzzle);
         }
 
         private static GameObject Part(Transform parent, PrimitiveType type, string name, Vector3 localPos, Vector3 scale, int layer)

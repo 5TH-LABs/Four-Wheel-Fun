@@ -71,9 +71,7 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.AreEqual(0, map.SignalBars);
             Assert.AreEqual("NO SIGNAL", words.text);
 
-            RoadBackLastSignalTests.RecoverJeepRadioAndInstallGeneratorParts(state);
-            Assert.IsTrue(state.StartGenerator());
-            Assert.IsTrue(state.LatchRadioRoom());
+            RoadBackLastSignalTests.BringTheJeepRadioToTheDesk(state);
             Assert.IsTrue(state.AcknowledgeSos());
             yield return null;
             Assert.That(map.SignalBars, Is.InRange(1, 2), "Low signal once the SOS is answered.");

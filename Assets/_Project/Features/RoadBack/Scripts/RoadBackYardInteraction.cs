@@ -69,7 +69,7 @@ namespace FWF.RoadBack
 
         public override string Prompt => action switch
         {
-            YardAction.Ignition => "Try the starter",
+            YardAction.Ignition => RoadBackState.Instance != null && RoadBackState.Instance.CanDriveJeep(JeepLeg.Up) ? "Drive up to the station" : "Try the starter",
             YardAction.Gate => "Check the forestry gate",
             YardAction.Ladder => "Climb ladder",
             YardAction.Handset => "Take the flashing handset",
@@ -90,17 +90,13 @@ namespace FWF.RoadBack
                 case YardAction.Ignition:
                     if (RoadBackAudio.Instance)
                         RoadBackAudio.Instance.PlayAtPoint(RoadBackAudio.Instance.HazardClickClip, transform.position, 0.65f, 8f, 0.55f);
+                    if (state.CanDriveJeep(JeepLeg.Up) && state.RequestJeepDrive()) break;
                     state.AddCaption("[A weak starter click. The engine stays silent — dead battery.]");
-                    if (!state.RoadReturned && !state.WashoutReached)
+                    if (!state.RoadReturned && !state.WashoutReached && state.JeepParts == JeepPartsStage.NoBattery)
                         state.SetObjective("Find a starter battery. Follow the road to the forestry yard.");
                     break;
 
                 case YardAction.Gate:
-                    if (state.NeedsJeepRadio)
-                    {
-                        state.AddCaption("[I need the radio from the wreck. The spare battery is under the tarp by the wreck.]");
-                        return;
-                    }
                     if (RoadBackAudio.Instance)
                         RoadBackAudio.Instance.PlayAtPoint(RoadBackAudio.Instance.TinTagRattleClip, transform.position, 0.4f, 10f, 0.7f);
                     if (hardware && rattle == null) rattle = StartCoroutine(Rattle());

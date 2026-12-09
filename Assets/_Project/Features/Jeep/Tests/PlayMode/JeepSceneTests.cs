@@ -72,26 +72,82 @@ namespace FWF.Jeep.Tests.PlayMode
             return false;
         }
 
+        private static void AssertAimable(RoadBackInteractable target, RoadBackPlayerController player, string what)
+        {
+            Assert.IsTrue(target.CanInteract, what + " is the next step.");
+            Physics.SyncTransforms();
+            Assert.IsTrue(CanBeAimedAt(target, player), what + " can be aimed at from where the player can stand.");
+        }
+
+        private static IEnumerator DriveUp(RoadBackState state)
+        {
+            Assert.IsTrue(state.RequestJeepDrive());
+            Time.timeScale = 8f;
+            float deadline = Time.realtimeSinceStartup + 30f;
+            while (state.JeepDriving && Time.realtimeSinceStartup < deadline) yield return null;
+            for (int i = 0; i < 90; i++) yield return null; // the fade back in
+            Time.timeScale = 1f;
+            Assert.AreEqual(JeepPartsStage.Parked, state.JeepParts, "The Jeep parked.");
+        }
+
         [UnityTest]
-        public IEnumerator LoopTwo_EveryJeepPartCanBeReachedInOrder()
+        public IEnumerator LoopTwo_EveryStepOfTheErrandCanBeReachedInOrder()
         {
             yield return Load(1, true);
             var state = RoadBackState.Instance;
             var player = Object.FindAnyObjectByType<RoadBackPlayerController>();
-            var parts = Object.FindObjectsByType<JeepPartInteraction>();
-            Assert.AreEqual(3, parts.Length, "Spare battery, battery bay and cab radio are in the scene.");
 
-            foreach (var name in new[] { "Jeep Spare Battery", "Battery bay", "Cab radio" })
-            {
-                var part = parts.Single(p => p.name == name);
-                Assert.IsTrue(part.CanInteract, name + " is the next step.");
-                Physics.SyncTransforms();
-                Assert.IsTrue(CanBeAimedAt(part, player), name + " can be aimed at from where the player can stand.");
-                part.Interact(player);
-                yield return null;
-            }
+            var spare = Object.FindObjectsByType<JeepPartInteraction>().Single(p => p.name == "Jeep Spare Battery");
+            AssertAimable(spare, player, "Spare battery");
+            spare.Interact(player);
+            var bay = Object.FindObjectsByType<JeepPartInteraction>().Single(p => p.Action == JeepPartInteraction.PartAction.FitBattery);
+            AssertAimable(bay, player, "Battery bay");
+            bay.Interact(player);
 
+            yield return DriveUp(state);
+            var radio = Object.FindObjectsByType<JeepPartInteraction>().Single(p => p.Action == JeepPartInteraction.PartAction.RemoveRadio);
+            AssertAimable(radio, player, "Cab radio at the parking spot");
+            radio.Interact(player);
             Assert.IsTrue(state.HasJeepRadio);
+
+            var desk = Object.FindAnyObjectByType<RadioDeskInteractable>();
+            AssertAimable(desk, player, "Desk radio");
+            desk.Interact(player);
+            Assert.IsFalse(state.NeedsJeepRadio, "The radio is fitted and powered from the Jeep.");
+        }
+
+        [UnityTest]
+        public IEnumerator LoopOne_StationBattery_DriveUp_And_DriveDownDoorCanBeReached()
+        {
+            yield return Load(0, false);
+            var state = RoadBackState.Instance;
+            var player = Object.FindAnyObjectByType<RoadBackPlayerController>();
+
+            var battery = Object.FindObjectsByType<JeepPartInteraction>().Single(p => p.name == "Jeep Station Battery");
+            Assert.IsFalse(battery.CanInteract, "Not before the radio room is latched.");
+            state.CollectFuse();
+            state.CollectCable();
+            state.InstallFuse();
+            state.InstallCable();
+            state.StartGenerator();
+            state.LatchRadioRoom();
+            AssertAimable(battery, player, "Station battery");
+            battery.Interact(player);
+            var bay = Object.FindObjectsByType<JeepPartInteraction>().Single(p => p.Action == JeepPartInteraction.PartAction.FitBattery);
+            AssertAimable(bay, player, "Battery bay");
+            bay.Interact(player);
+
+            yield return DriveUp(state);
+            var radio = Object.FindObjectsByType<JeepPartInteraction>().Single(p => p.Action == JeepPartInteraction.PartAction.RemoveRadio);
+            AssertAimable(radio, player, "Cab radio at the parking spot");
+            radio.Interact(player);
+            var desk = Object.FindAnyObjectByType<RadioDeskInteractable>();
+            AssertAimable(desk, player, "Desk radio");
+            desk.Interact(player);
+            Assert.IsTrue(state.AcknowledgeSos());
+
+            var door = Object.FindAnyObjectByType<RescueTruckInteractable>();
+            AssertAimable(door, player, "The Jeep's door at the parking spot");
         }
 
         [UnityTest]

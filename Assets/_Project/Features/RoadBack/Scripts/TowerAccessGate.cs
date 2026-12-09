@@ -35,7 +35,7 @@ namespace FWF.RoadBack
         private void Update()
         {
             var state = RoadBackState.Instance;
-            bool open = state != null && state.SosAcknowledged;
+            bool open = state != null && state.TowerOpen;
             if (barrier != null) barrier.enabled = !open;
 
             float target = open ? OpenAngle : 0f;

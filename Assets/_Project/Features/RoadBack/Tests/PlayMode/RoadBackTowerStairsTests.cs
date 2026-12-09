@@ -14,7 +14,9 @@ namespace FWF.RoadBack.Tests.PlayMode
         private static IEnumerator Load()
         {
             RoadBackHUD.SkipFrontEnd = true;
-            RoadBackState.LoopCount = 0;
+            // The tower only opens in the last-signal loop.
+            RoadBackState.LoopCount = 1;
+            RoadBackState.RescueLoopCompleted = true;
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(
                 "Assets/_Project/Scenes/RoadBack_Graybox.unity", new LoadSceneParameters(LoadSceneMode.Single));
             for (int i = 0; i < 6; i++) yield return null;
@@ -24,18 +26,15 @@ namespace FWF.RoadBack.Tests.PlayMode
         public void Restore()
         {
             RoadBackHUD.SkipFrontEnd = false;
+            RoadBackState.LoopCount = 0;
+            RoadBackState.RescueLoopCompleted = false;
             Time.timeScale = 1f;
         }
 
         private static void PowerTheTower()
         {
             var state = RoadBackState.Instance;
-            state.CollectFuse();
-            state.CollectCable();
-            state.InstallFuse();
-            state.InstallCable();
-            state.StartGenerator();
-            state.LatchRadioRoom();
+            RoadBackLastSignalTests.BringTheJeepRadioToTheDesk(state);
             Assert.IsTrue(state.AcknowledgeSos());
         }
 

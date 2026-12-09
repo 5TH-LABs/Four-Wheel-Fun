@@ -63,9 +63,9 @@ The AI rubric also rewards a second creature, and the puzzle rubric rewards zone
 ## 1. Pitch
 **Last Signal: The Road Back.** A small boat dies in a storm, steers for a light on the cliffs and hits the
 reef. You wake on the island's shore, climb to the coast road and find a crashed station Jeep, hazard light
-still clicking. Its handset speaks in your own voice. Sneak, collect, restore power, light the beacon. Then
-the radio picks up a boat steering for your light: you drove that Jeep, and your beacon wrecked your own boat.
-Wake again. This time leave the beacon dark and send the signal past the island. First-person psychological
+still clicking. Its handset speaks in your own voice. Sneak, collect, restore power, repair the wreck, drive it up
+and send the signal. A voice calls you to the shore; the brakes fail and you crash where you found the wreck.
+Wake again. This time answer the right voice, light the beacon and be found. First-person psychological
 mystery and stealth. No combat.
 
 ## 2. Pillars
@@ -78,17 +78,19 @@ mystery and stealth. No combat.
 1. Four illustrated intro cards (engine dies, storm, the light on the cliffs, the reef), then a cut to black; skippable. Wake on the shore, climb
 to the road and the Jeep wreck. 2. The road bends back to the wreck. 3. Locked gate with a warning
 sign; climb the ladder. 4. Camp: walkie-talkie, deduce the right crate, fuse; the axe can cut open the main gate. 5. Cross the ravine,
-take the cable. 6. Station: fuse + cable, start the generator, run, latch the door. 7. Tune the desk radio to the
-rescue band to power the tower. 8. Walk up the tower stairs, light the beacon; a second voice says come down. 9. A mayday from a small boat steering for the
-beacon: take the station Jeep down the cliff road. It is a scripted third-person drive: the speedometer replaces the
-gameplay widgets and captions stay visible. Mid-drive the brakes fail (Space bottoms the pedal out, BRAKES appears,
-speed keeps rising) and the Jeep crashes above the shore regardless of input, headlights facing the sea, and the boat
-turns in (D-036). "Distress signal sent", then the twist card; wake on the shore.
-10. Loop 2 (last signal): the station log in loop 1 says "Spare battery under the tarp by the wreck."
-Take that battery, fit it at the wreck, then remove the powered cab radio. It serves as the handset for the route
-through the yard and on to the station (D-037). The Jeep parts are usable only in loop 2. The beacon stays dark;
-route all three tower relays and transmit to the mainland. The
-coast guard answers, helicopter at dawn, "SIGNAL RECEIVED".
+take the cable. 6. Station: fuse + cable, start the generator, run, latch the door. 7. The desk radio is gutted and
+needs a car radio. A battery sits at the station; taking it opens the way out and keeps the Butcher away for the
+errand. 8. Walk back to the wreck (the only Jeep), fit the battery, get in. A scripted third-person drive climbs a
+forest track and parks short of the station. 9. Pull the Jeep radio, fit it into the desk, tune and send. A mimic
+voice answers: "Come to the shore." Nothing else happens yet, and nothing points at the tower. 10. Drive down: the
+speedometer replaces the gameplay widgets and captions stay visible. Mid-drive the brakes fail (Space bottoms the
+pedal out, BRAKES appears, speed keeps rising); the Jeep hits the barrier and stops exactly where the wreck was
+found. Black out, then the twist card; wake on the shore (D-036, D-038).
+11. Loop 2 (last signal): a spare battery lies under the tarp by the wreck (the loop-1 station log says so). Fit it
+and drive straight up. Pull the radio and fit it into the desk; the Jeep's power runs the desk, so no fuse, cable or
+generator errand. The correct band answers: "Light the beacon so we can get your coordinates." Climb the tower, route
+all three relays, light the beacon. The coast guard answers, helicopter at dawn, "SIGNAL RECEIVED". The mimic band
+still hurts in loop 2.
 
 ## 5. Mechanics
 | Mechanic | Rule |
@@ -182,6 +184,7 @@ Windows build on a clean PC · full run to the ending and into loop 2 · 5-minut
 | D-035 | 12-09 | Studio logo is the team's video again; press-to-start uses the storm tower art with a UI Toolkit prompt (supersedes the stills in D-034; the glitch is off with reduced camera motion) | the team wants the animated reveal | approved |
 | D-036 | 12-09 | Loop 1 ends in a scripted, on-rails Jeep drive seen in third person (exception to D-002), with a speedometer and failing brakes. No free driving | the wreck becomes visibly your own doing; free driving does not fit the deadline | approved |
 | D-037 | 12-09 | Loop 2 Jeep shortcut: loop-1 knowledge reveals a spare battery; fit it, take the cab radio to the station. The 3-relay puzzle stays | loop 2 should reward what you remember | approved |
+| D-038 | 12-09 | The wreck is the only Jeep. Both loops power it, drive it up and move its radio into the station desk; loop 1 ends with the mimic reply and the crash back at the wreck; the beacon is lit only in loop 2. Replaces the parts order in D-037 | the team's story: you caused the wreck you found | approved |
 
 ### The Road Back playable branch — forestry yard and handset
 

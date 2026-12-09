@@ -12,6 +12,9 @@ namespace FWF.RoadBack
     {
         enum Item { Torch, Handset, Axe, Fuse, Cable }
 
+        // Loop one keeps the camp handset; only in loop two does the Jeep radio stand in for it.
+        bool JeepRadioIsHandset => State.HasJeepRadio && RoadBackState.IsLastSignalLoop;
+
         const int EmptySlots = 5;
 
         VisualElement panel, actions;
@@ -78,7 +81,7 @@ namespace FWF.RoadBack
             badge.EnableInClassList("calling", blink);
             string text = calling
                 ? (blink ? "●  INCOMING CALL   [Tab]" : "○  INCOMING CALL   [Tab]")
-                : activeTool == HeldTool.Handset ? "[Tab]  Field kit  ·  " + (State.HasJeepRadio ? "Jeep radio" : "Handset")
+                : activeTool == HeldTool.Handset ? "[Tab]  Field kit  ·  " + (JeepRadioIsHandset ? "Jeep radio" : "Handset")
                 : activeTool == HeldTool.Axe ? "[Tab]  Field kit  ·  Axe"
                 : activeTool == HeldTool.Torch ? (torchOn ? "[Tab]  Field kit  ·  Torch ON" : "[Tab]  Field kit  ·  Torch OFF")
                 : "[Tab]  Field kit  ·  Hands free";
@@ -151,7 +154,7 @@ namespace FWF.RoadBack
                 bool held = (item == Item.Torch && activeTool == HeldTool.Torch) ||
                             (item == Item.Handset && activeTool == HeldTool.Handset) ||
                             (item == Item.Axe && activeTool == HeldTool.Axe);
-                string itemName = item == Item.Handset && State.HasJeepRadio ? "Jeep radio" : item.ToString();
+                string itemName = item == Item.Handset && JeepRadioIsHandset ? "Jeep radio" : item.ToString();
                 var label = new Label(itemName + (held ? " (held)" : item == Item.Handset && Pending ? " ●" : ""));
                 label.AddToClassList("slot-name");
                 slot.Add(label);
@@ -177,7 +180,7 @@ namespace FWF.RoadBack
                     else Action("Equip", () => { EquipTorch(); Close(); }, true);
                     break;
                 case Item.Handset:
-                    Detail(State.HasJeepRadio ? "Jeep radio" : "Forestry handset",
+                    Detail(JeepRadioIsHandset ? "Jeep radio" : "Forestry handset",
                         Pending ? "The receive light is flashing. Someone is calling." : "Quiet for now.");
                     if (Pending && !speaking) Action("Answer the call", () => Answer(), true);
                     if (activeTool == HeldTool.Handset) Action("Stow", () => { StowHandset(); Close(); });

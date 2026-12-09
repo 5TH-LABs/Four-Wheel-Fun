@@ -30,7 +30,7 @@ namespace FWF.Jeep
         public void BeginDrive(Transform target)
         {
             jeep = target;
-            // The station Jeep brings its own headlights; only a bare model gets ours.
+            // Only a bare model gets our headlights, and only once.
             if (jeep.GetComponentInChildren<Light>() == null)
             {
                 AddHeadlight(-0.7f);
@@ -38,7 +38,7 @@ namespace FWF.Jeep
             }
             var audio = RoadBackAudio.Instance;
             if (audio == null) return;
-            engine = jeep.gameObject.AddComponent<AudioSource>();
+            if (engine == null) engine = jeep.gameObject.AddComponent<AudioSource>();
             engine.clip = audio.TruckIdleLoop;
             engine.loop = true;
             engine.volume = EngineVolume * RoadBackAudio.SfxVolume;
@@ -50,7 +50,13 @@ namespace FWF.Jeep
             if (engine != null) engine.pitch = 0.9f + kmh / 100f;
         }
 
-        public void Crash(JeepChaseCamera chase, RoadBackState state) => StartCoroutine(CrashRoutine(chase, state));
+        public void StopEngine()
+        {
+            if (engine != null) engine.Stop();
+        }
+
+        public void Crash(JeepChaseCamera chase, RoadBackState state, Vector3 homePosition, Quaternion homeRotation) =>
+            StartCoroutine(CrashRoutine(chase, state, homePosition, homeRotation));
 
         private void Update()
         {
@@ -62,7 +68,7 @@ namespace FWF.Jeep
             else engine.UnPause();
         }
 
-        private IEnumerator CrashRoutine(JeepChaseCamera chase, RoadBackState state)
+        private IEnumerator CrashRoutine(JeepChaseCamera chase, RoadBackState state, Vector3 homePosition, Quaternion homeRotation)
         {
             if (engine != null) engine.Stop();
             var audio = RoadBackAudio.Instance;
@@ -74,10 +80,8 @@ namespace FWF.Jeep
             }
             chase.Shake(0.6f, 0.35f);
 
-            Vector3 facing = seaLookTarget != null
-                ? Vector3.ProjectOnPlane(seaLookTarget.position - jeep.position, Vector3.up)
-                : Vector3.ProjectOnPlane(jeep.forward, Vector3.up);
-            jeep.rotation = Quaternion.LookRotation(facing) * Quaternion.Euler(4f, 0f, -7f);
+            // It stops exactly where the wreck was found, nose to the sea, lights still on.
+            jeep.SetPositionAndRotation(homePosition, homeRotation);
 
             yield return new WaitForSeconds(holdOnWreck);
 
@@ -98,7 +102,10 @@ namespace FWF.Jeep
                 yield return null;
             }
             black.color = new Color(0f, 0f, 0f, to);
-            if (to <= 0f) Destroy(fadeRoot);
+            if (to > 0f) yield break;
+            Destroy(fadeRoot);
+            fadeRoot = null;
+            black = null;
         }
 
         private void AddHeadlight(float side)

@@ -946,13 +946,12 @@ namespace FWF.RoadBack
                 fadeAlpha = Mathf.Clamp01((t - 1f) / 2.5f);
                 yield return null;
             }
-            endingTitle.text = "DISTRESS SIGNAL SENT";
+            endingTitle.text = "COME TO THE SHORE";
             endingBody.text =
-                "You race the station Jeep down the cliff road to flash the boat away. On the blind curve your headlights " +
-                "line up with the beacon. To the boat it looks like the harbour mouth, and it turns in. The Jeep leaves " +
-                "the road the moment the boat hits the reef.\n\n" +
-                "The mayday was in your voice. The light you lit called your own boat onto the rocks, " +
-                "and the Jeep you drove is the wreck on the road above the shore.";
+                "The voice on the radio was not rescue. It called you down to the shore, and you drove the Jeep you had " +
+                "just repaired. On the last curve the brakes gave out, and the road ended where you first found the wreck.\n\n" +
+                "Its headlights point out to sea. To a boat in the storm they look like the harbour mouth. " +
+                "The wreck you woke beside is the one you made.";
             endingBody.text += $"\n\nClues discovered: {(state != null ? state.DiscoveredClues.Count : 0)}";
             root.Q<Button>("ending-again").text = "Wake up";
             showEndingOverlay = true;
@@ -979,7 +978,7 @@ namespace FWF.RoadBack
             yield return Fade(0f, 1f, 2.5f);
             endingTitle.text = "SIGNAL RECEIVED";
             endingBody.text =
-                "The beacon stays dark. Your mayday reaches the mainland, and the small boat turns back before the reef.\n\n" +
+                "The beacon is lit, and this time it carries your coordinates. Your mayday reaches the mainland, and the small boat turns back before the reef.\n\n" +
                 "At first light the rain stops and a helicopter lifts you off the island. " +
                 "The boat never hits the reef, so the loop has nowhere left to begin.";
             endingBody.text += $"\n\nClues discovered: {state.DiscoveredClues.Count}";
