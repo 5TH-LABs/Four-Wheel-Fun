@@ -4,6 +4,7 @@
   "references": [
     "Unity.RenderPipelines.Universal.Runtime",
     "FWF.RoadBack",
+    "Unity.InputSystem",
     "FWF.WateryEyes",
     "Unity.RenderPipelines.Core.Runtime",
     "UnityEngine.TestRunner",

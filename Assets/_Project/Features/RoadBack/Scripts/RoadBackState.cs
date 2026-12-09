@@ -132,7 +132,9 @@ namespace FWF.RoadBack
         public string CurrentObjective { get; private set; } = "Climb up from the shore to the road. Follow the hazard light.";
         public bool IsPaused { get; private set; }
         public bool IsInModalPanel { get; private set; }
-        public bool IsTransitioning { get; private set; }
+        /// <summary>True while a scripted moment owns the player, including the Jeep drive.</summary>
+        public bool IsTransitioning => transitioning || JeepDriving;
+        private bool transitioning;
         public bool IsShowingSafetyNotice { get; private set; }
         public bool IsOnTitleScreen { get; private set; }
         public bool IsInStartFlow => IsShowingSafetyNotice || IsOnTitleScreen;
@@ -691,7 +693,7 @@ namespace FWF.RoadBack
 
         public void SetTransitioning(bool active)
         {
-            IsTransitioning = active;
+            transitioning = active;
         }
 
         public void UpdateCursorState()
