@@ -30,16 +30,21 @@ namespace FWF.RoadBack
 
         private RoadBackStorm storm;
         private RoadBackStartFog startFog;
+        private RoadBackTorch torch;
 
         // Live values, driven by the sliders.
         private float sunGrade;
         private float ambientGrade;
         private float fogBrightness = 1f;
+        private float torchPitch;
+        private float torchYaw;
 
         // What the code shipped with, so Reset always gets back to a known place.
         private float defaultSun;
         private float defaultAmbient;
         private Color authoredFogColor = Color.black;
+        private float defaultPitch;
+        private float defaultYaw;
 
         // Any id unique among the IMGUI windows on screen; this is the only one we draw.
         private const int WindowId = 920_117;
@@ -91,6 +96,13 @@ namespace FWF.RoadBack
             }
             if (startFog != null) authoredFogColor = startFog.ConcealedColor;
             fogBrightness = 1f;
+
+            torch = FindAnyObjectByType<RoadBackTorch>();
+            if (torch != null)
+            {
+                defaultPitch = torchPitch = torch.BeamPitch;
+                defaultYaw = torchYaw = torch.BeamYaw;
+            }
         }
 
         private void Update()
@@ -114,6 +126,7 @@ namespace FWF.RoadBack
         {
             if (storm != null) storm.SetGrade(sunGrade, ambientGrade);
             if (startFog != null) startFog.SetConcealedColor(authoredFogColor * fogBrightness);
+            if (torch != null) torch.SetAim(torchPitch, torchYaw);
         }
 
         /// <summary>
@@ -128,12 +141,22 @@ namespace FWF.RoadBack
             Apply();
         }
 
+        /// <summary>Sets the beam angles and applies them, as moving those sliders would.</summary>
+        public void SetTorchAim(float pitch, float yaw)
+        {
+            torchPitch = pitch;
+            torchYaw = yaw;
+            Apply();
+        }
+
         /// <summary>Puts the shipped values back.</summary>
         public void ResetToShipped()
         {
             sunGrade = defaultSun;
             ambientGrade = defaultAmbient;
             fogBrightness = 1f;
+            torchPitch = defaultPitch;
+            torchYaw = defaultYaw;
             Apply();
         }
 
@@ -159,6 +182,16 @@ namespace FWF.RoadBack
             ambientGrade = Row("Ambient fill", ambientGrade, 0f, 1f);
             fogBrightness = Row("Fog colour", fogBrightness, 0f, 2f);
 
+            if (torch != null)
+            {
+                GUILayout.Space(6f);
+                GUILayout.Label("Torch beam");
+                // Pitch is what turns the pool from a circle in the middle of the screen into
+                // an oval on the ground ahead.
+                torchPitch = Row("Down", torchPitch, 0f, 35f);
+                torchYaw = Row("Sideways", torchYaw, -20f, 20f);
+            }
+
             Apply();
 
             GUILayout.Space(6f);
@@ -170,6 +203,8 @@ namespace FWF.RoadBack
             Color fog = authoredFogColor * fogBrightness;
             GUILayout.TextField($"darkness = {sunGrade:0.00}f;  ambientDarkness = {ambientGrade:0.00}f;");
             GUILayout.TextField($"concealedColor = new Color({fog.r:0.000}f, {fog.g:0.000}f, {fog.b:0.000}f);");
+            if (torch != null)
+                GUILayout.TextField($"beamPitch = {torchPitch:0.0}f;  beamYaw = {torchYaw:0.0}f;");
 
             GUILayout.Space(6f);
             if (GUILayout.Button("Reset to shipped values")) ResetToShipped();
