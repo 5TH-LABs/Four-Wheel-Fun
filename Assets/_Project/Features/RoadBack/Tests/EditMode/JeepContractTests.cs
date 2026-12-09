@@ -82,6 +82,16 @@ namespace FWF.RoadBack.Tests.EditMode
         }
 
         [Test]
+        public void Driving_CannotHurtThePlayer()
+        {
+            state.SetJeepDriving(true);
+
+            state.NotifyCaptured("test");
+            Assert.IsTrue(state.TakeDamage());
+            Assert.AreEqual(RoadBackState.MaxHealth, state.Health);
+        }
+
+        [Test]
         public void LoopTwoParts_AreClosedInLoopOne()
         {
             Assert.IsFalse(state.MarkSpareBatteryFound());

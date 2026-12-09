@@ -4,7 +4,7 @@ namespace FWF.RoadBack
 {
     /// <summary>
     /// Roadside rescue truck at (171,2,40), interactable at (174,2,38).
-    /// Idles with headlights guiding the final descent; pressing E finishes the run.
+    /// Idles with headlights guiding the final descent; pressing E starts the drive down.
     /// </summary>
     public class RescueTruckInteractable : RoadBackInteractable
     {
@@ -36,14 +36,16 @@ namespace FWF.RoadBack
             {
                 if (!base.CanInteract) return false;
                 var state = RoadBackState.Instance;
-                return state != null && state.BeaconActivated && !state.EndingPlayed;
+                return state != null && state.BeaconActivated && !state.EndingPlayed && !state.JeepDriving;
             }
         }
 
         public override void Interact(RoadBackPlayerController player)
         {
             var state = RoadBackState.Instance;
-            if (state == null || !state.TriggerEnding()) return;
+            if (state == null || state.JeepDriving) return;
+            // The Jeep drive ends the loop itself. Without one in the scene, end at once.
+            if (!state.RequestJeepDrive() && !state.TriggerEnding()) return;
 
             if (idleAudioSource != null) idleAudioSource.Stop();
             if (RoadBackAudio.Instance != null)

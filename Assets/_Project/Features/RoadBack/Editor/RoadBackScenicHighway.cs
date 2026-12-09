@@ -16,7 +16,7 @@ namespace FWF.RoadBack.EditorTools
             if(x<4)return 25+10*Mathf.SmoothStep(0,1,Mathf.Clamp01((-x-8)/72));
             return 25-10*Mathf.SmoothStep(0,1,Mathf.Clamp01((x-31)/56));
         }
-        static float Grade(float x)
+        internal static float Grade(float x)
         {
             if(x<=4)return 2.037f+.011f*Mathf.Max(0,-x-6);
             // The gated service spur crosses this lane at x=43. Raise the crown to meet its gravel.
