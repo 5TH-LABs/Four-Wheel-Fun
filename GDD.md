@@ -9,7 +9,7 @@
 | | |
 |---|---|
 | Jam | **GAMORA** Game Buildathon (SESA × IEEE SB, University of Kelaniya) · topic **Last Signal** |
-| Window (Sri Lanka time) | Build starts **Nov 29, 12:00** · submission closes **Dec 10, 00:00** (end of Dec 9) |
+| Window (Sri Lanka time) | Build starts **Nov 29, 12:00** · submission closes **Dec 10, 23:59** (extended) |
 | Team | Tharindu · Thumidu · Raheema · Bavindu (§15) |
 | Engine / targets | Unity 6000.6.10f1 URP · **Windows64** (submission build) + **WebGL** |
 | Goal | **Win.** Reach the finalists, then take the Dec 17 live final |
@@ -80,10 +80,13 @@ to the road and the Jeep wreck. 2. The road bends back to the wreck. 3. Locked g
 sign; climb the ladder. 4. Camp: walkie-talkie, deduce the right crate, fuse; the axe can cut open the main gate. 5. Cross the ravine,
 take the cable. 6. Station: fuse + cable, start the generator, run, latch the door. 7. Tune the desk radio to the
 rescue band to power the tower. 8. Walk up the tower stairs, light the beacon; a second voice says come down. 9. A mayday from a small boat steering for the
-beacon: take the station Jeep down the cliff road; the headlights line up with the beacon and the boat turns in.
+beacon: take the station Jeep down the cliff road. It is a scripted third-person drive: the brakes fail, the Jeep
+crashes above the shore with its headlights facing the sea, and the boat turns in (D-036).
 "Distress signal sent", then the twist card; wake on the shore. 10. Loop 2 (last signal): start at the station
 with the parts and handset; the beacon stays dark; route three tower relays and transmit to the mainland. The
-coast guard answers, helicopter at dawn, "SIGNAL RECEIVED".
+coast guard answers, helicopter at dawn, "SIGNAL RECEIVED". Jeep shortcut (D-037): loop 2 wakes on the shore;
+a spare battery you only know about from loop 1 powers the wrecked Jeep's radio, which you carry to the station.
+Until those parts are in the scene, loop 2 starts at the station as before.
 
 ## 5. Mechanics
 | Mechanic | Rule |
@@ -119,6 +122,8 @@ Text ≥ 18 px at 1080p; never colour alone; captions on by default; **Reduce ef
 Rain gets in the eyes: soft, irregular splashes and an edge film that bend and blur the view, more when looking
 up, none under a roof; a blink (automatic, or V) sweeps them away. A hit darkens the screen edges red in one
 slow fade; a new checkpoint shows "Checkpoint saved".
+
+Driving (D-036): third-person camera, speedometer bottom-left, brake warning; the gameplay HUD is hidden.
 
 ## 13. Technical
 Unity 6000.6.10f1, URP, Input System. Windows64 offline build is the submission; WebGL is secondary.
@@ -172,6 +177,8 @@ Windows build on a clean PC · full run to the ending and into loop 2 · 5-minut
 | D-033 | 12-09 | A felling axe inside the yard breaks the chain on the main gate from the inside in three loud blows; the gate stays open as a second way in and out. The ladder is still the only first way in | the user asked for the axe to open the chained entrance and give a second exit | approved |
 | D-034 | 12-09 | Front end: warning → studio logo still → press-to-start art → title → intro cards (the two startup videos are replaced by stills); every wake opens with an eyelid blink and a stand-up from lying in the wreckage | the team's logo and art; standing up sells "you survived a crash" | approved |
 | D-035 | 12-09 | Studio logo is the team's video again; press-to-start uses the storm tower art with a UI Toolkit prompt (supersedes the stills in D-034; the glitch is off with reduced camera motion) | the team wants the animated reveal | approved |
+| D-036 | 12-09 | Loop 1 ends in a scripted, on-rails Jeep drive seen in third person (exception to D-002), with a speedometer and failing brakes. No free driving | the wreck becomes visibly your own doing; free driving does not fit the deadline | approved |
+| D-037 | 12-09 | Loop 2 Jeep shortcut: loop-1 knowledge reveals a spare battery; fit it, take the cab radio to the station. The 3-relay puzzle stays | loop 2 should reward what you remember | approved |
 
 ### The Road Back playable branch — forestry yard and handset
 

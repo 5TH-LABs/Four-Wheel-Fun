@@ -532,6 +532,79 @@ namespace FWF.RoadBack
             return true;
         }
 
+        // ---- Jeep drive (loop 1 ending). FWF.Jeep drives; this only holds what the HUD and story need. ----
+
+        /// <summary>Raised when the player takes the station Jeep. The drive ends with NotifyJeepCrashed().</summary>
+        public event Action JeepDriveRequested;
+        public bool JeepDriving { get; private set; }
+        public bool JeepBrakesFailed { get; private set; }
+        public float JeepSpeedKmh { get; private set; }
+
+        /// <summary>False when the drive cannot start, including when nothing in the scene can drive the Jeep.</summary>
+        public bool RequestJeepDrive()
+        {
+            if (!BeaconActivated || EndingPlayed || JeepDriving || JeepDriveRequested == null) return false;
+            JeepDriveRequested.Invoke();
+            return true;
+        }
+
+        public void SetJeepDriving(bool driving)
+        {
+            if (JeepDriving == driving) return;
+            JeepDriving = driving;
+            if (!driving) JeepSpeedKmh = 0f;
+            StateChanged?.Invoke(nameof(JeepDriving));
+        }
+
+        /// <summary>Called every frame by the drive, so it raises no event: the speedometer reads the value.</summary>
+        public void SetJeepSpeed(float kmh) => JeepSpeedKmh = Mathf.Max(0f, kmh);
+
+        public void MarkBrakesFailed()
+        {
+            if (JeepBrakesFailed) return;
+            JeepBrakesFailed = true;
+            StateChanged?.Invoke(nameof(JeepBrakesFailed));
+        }
+
+        public bool NotifyJeepCrashed()
+        {
+            SetJeepDriving(false);
+            return TriggerEnding();
+        }
+
+        // ---- Jeep parts (last-signal loop only: you have to remember where the battery is). ----
+
+        public bool SpareBatteryFound { get; private set; }
+        public bool JeepBatteryFitted { get; private set; }
+        public bool JeepRadioTaken { get; private set; }
+
+        public bool MarkSpareBatteryFound()
+        {
+            if (!RescueLoopCompleted || EndingPlayed || SpareBatteryFound) return false;
+            SpareBatteryFound = true;
+            SetObjective("Fit the battery in the wrecked Jeep.");
+            StateChanged?.Invoke(nameof(SpareBatteryFound));
+            return true;
+        }
+
+        public bool MarkJeepBatteryFitted()
+        {
+            if (!SpareBatteryFound || EndingPlayed || JeepBatteryFitted) return false;
+            JeepBatteryFitted = true;
+            SetObjective("The cab radio is alive. Take it with you.");
+            StateChanged?.Invoke(nameof(JeepBatteryFitted));
+            return true;
+        }
+
+        public bool MarkJeepRadioTaken()
+        {
+            if (!JeepBatteryFitted || EndingPlayed || JeepRadioTaken) return false;
+            JeepRadioTaken = true;
+            SetObjective("Carry the radio to the station.");
+            StateChanged?.Invoke(nameof(JeepRadioTaken));
+            return true;
+        }
+
         /// <summary>
         /// Last-signal loop only: the tower relays send the mayday to the mainland instead of lighting the beacon.
         /// This is the real escape.
