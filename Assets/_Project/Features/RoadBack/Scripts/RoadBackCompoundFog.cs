@@ -51,7 +51,7 @@ namespace FWF.RoadBack
         [SerializeField, Range(0f, 1f)] private float curtainOpacity = 1f;
         // Where the feathered rim begins, as a fraction of the curtain's half-width. Everything
         // inside this is solid fog; beyond it the curtain fades to nothing so it has no edge.
-        [SerializeField, Range(0.2f, 0.95f)] private float edgeStart = 0.45f;
+        [SerializeField, Range(0.05f, 0.95f)] private float edgeStart = 0.26f;
         // Seconds the curtains take to fade away on Reveal().
         [SerializeField] private float revealSeconds = 2.5f;
         // How close a curtain may ever come to the camera. The plane is tens of metres across,
@@ -61,8 +61,8 @@ namespace FWF.RoadBack
         [Header("Surrounding fog")]
         // The curtains do the hiding; this only keeps the weather around them consistent, so a
         // bank does not float in clear air. Much gentler than hiding by fog density alone.
-        [SerializeField, Range(0.01f, 0.9f)] private float targetVisibility = 0.08f;
-        [SerializeField] private float maxDensity = 0.12f;
+        [SerializeField, Range(0.01f, 0.9f)] private float targetVisibility = 0.05f;
+        [SerializeField] private float maxDensity = 0.17f;
         [SerializeField] private float minDistance = 2.5f;
 
         private readonly List<Shroud> shrouds = new List<Shroud>();
@@ -322,8 +322,10 @@ namespace FWF.RoadBack
         /// </summary>
         private Texture2D FeatherTexture()
         {
-            const int size = 128;
-            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            // 256 with mips: the plane is tens of metres across, so an 8-bit gradient spread
+            // over it banded into faint rings that read as edges of their own.
+            const int size = 256;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, true)
             {
                 name = "T_RoadBackFogCurtain",
                 wrapMode = TextureWrapMode.Clamp,
@@ -339,12 +341,16 @@ namespace FWF.RoadBack
                     float nx = (x + 0.5f) / size * 2f - 1f;
                     float ny = (y + 0.5f) / size * 2f - 1f;
                     float r = Mathf.Sqrt(nx * nx + ny * ny);
-                    float a = 1f - Mathf.SmoothStep(edgeStart, 1f, r);
+                    // Smoothstepped twice. One pass still leaves a corner where the solid core
+                    // gives way to the fade; easing both the shoulder and the toe means there
+                    // is no radius at which the curtain visibly starts or stops.
+                    float t = 1f - Mathf.SmoothStep(edgeStart, 1f, r);
+                    float a = t * t * (3f - 2f * t);
                     pixels[y * size + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(a) * 255f));
                 }
             }
             tex.SetPixels32(pixels);
-            tex.Apply(false, false);
+            tex.Apply(true, false);
             return tex;
         }
 
