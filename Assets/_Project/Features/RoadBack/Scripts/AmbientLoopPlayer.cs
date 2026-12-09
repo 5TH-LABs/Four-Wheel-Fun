@@ -24,17 +24,18 @@ namespace FWF.RoadBack
         {
             if (RoadBackState.Instance != null && RoadBackState.Instance.IsInStartFlow) return;
 
+            float duck = RoadBackAudio.Instance != null ? RoadBackAudio.Instance.WreckEffectsGain : 1f;
             if (!started && RoadBackAudio.Instance != null && source != null)
             {
                 started = true;
                 source.clip = RoadBackAudio.Instance.WaterRumbleLoop;
                 source.loop = true;
-                source.volume = volume * RoadBackGraphicsSettings.CurrentSfxVolume;
+                source.volume = volume * duck * RoadBackGraphicsSettings.CurrentSfxVolume;
                 source.Play();
             }
             else if (started && source != null)
             {
-                source.volume = volume * RoadBackGraphicsSettings.CurrentSfxVolume;
+                source.volume = volume * duck * RoadBackGraphicsSettings.CurrentSfxVolume;
             }
 
             if (!proximityCaptionShown && RoadBackState.Instance != null)

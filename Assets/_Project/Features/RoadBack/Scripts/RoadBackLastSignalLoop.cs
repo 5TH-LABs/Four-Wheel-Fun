@@ -6,16 +6,15 @@ namespace FWF.RoadBack
     /// <summary>
     /// Loop 2, "the last signal". Only acts after the full first loop (RoadBackState.RescueLoopCompleted).
     /// The player wakes at the shore and recovers the Jeep radio before continuing to the station.
-    /// At the tower the beacon stays dark; a relay puzzle routes the mayday to the mainland instead (the escape).
+    /// At the tower the beacon stays dark; a weathered 3D 5-relay knife-switch rack with copper bus
+    /// jumpers and storm-surge beacons routes the mayday to the mainland instead (the escape).
     /// Added to the RoadBackState object at runtime, so the scene file is untouched.
     /// </summary>
     public class RoadBackLastSignalLoop : MonoBehaviour
     {
-        // The relay row stands along the right rail of the tower deck, facing the ladder landing.
-        // Offset from the beacon switch, in its local space (metres); the deck is 3 x 2.6 m.
         [SerializeField] private Vector3 relayRowOffset = new Vector3(1.25f, 0.35f, -0.9f);
         [SerializeField] private float relayRowYaw = -90f;
-        [SerializeField] private float relaySpacing = 0.45f;
+        [SerializeField] private float relaySpacing = 0.36f;
 
         public TowerRelayPuzzle Puzzle { get; private set; }
 
@@ -27,7 +26,6 @@ namespace FWF.RoadBack
             if (state == null) yield break;
 
             state.BeginLastSignalLoop();
-
             BuildRelayPuzzle();
         }
 
@@ -43,17 +41,57 @@ namespace FWF.RoadBack
             root.transform.SetPositionAndRotation(anchor.TransformPoint(relayRowOffset), anchor.rotation * Quaternion.Euler(0f, relayRowYaw, 0f));
             Puzzle = root.AddComponent<TowerRelayPuzzle>();
 
-            var lamps = new Renderer[3];
-            for (int i = 0; i < 3; i++)
+            GameObject relayBoxPrefab = RoadBackPropVisuals.LoadPropPrefab("RelaySwitchBox");
+            int count = TowerRelayPuzzle.RelayCount;
+            var lamps = new Renderer[count];
+            var surgeBeacons = new Renderer[count];
+            float halfSpan = (count - 1) * 0.5f;
+
+            for (int i = 0; i < count; i++)
             {
-                float x = (i - 1) * relaySpacing;
-                var lever = Part(root.transform, PrimitiveType.Cube, $"Relay switch {i + 1}", new Vector3(x, 0f, 0f), new Vector3(0.12f, 0.3f, 0.12f), layer);
-                lever.AddComponent<TowerRelaySwitch>().Configure(Puzzle, i);
-                var lamp = Part(root.transform, PrimitiveType.Sphere, $"Relay lamp {i + 1}", new Vector3(x, 0.38f, 0f), Vector3.one * 0.16f, layer);
-                Destroy(lamp.GetComponent<Collider>());
-                lamps[i] = lamp.GetComponent<Renderer>();
+                float x = (i - halfSpan) * relaySpacing;
+                if (relayBoxPrefab != null)
+                {
+                    var unit = Instantiate(relayBoxPrefab, root.transform);
+                    unit.name = $"Relay switch {i + 1}";
+                    unit.layer = layer;
+                    unit.transform.localPosition = new Vector3(x, 0.14f, 0f);
+                    unit.transform.localRotation = Quaternion.identity;
+
+                    foreach (Transform child in unit.GetComponentsInChildren<Transform>(true))
+                        child.gameObject.layer = layer;
+
+                    RoadBackPropVisuals.ApplyPbrMaterials(unit);
+
+                    var collider = unit.AddComponent<BoxCollider>();
+                    collider.size = new Vector3(0.26f, 0.38f, 0.24f);
+
+                    Transform lever = RoadBackPropVisuals.FindChildDeep(unit.transform, "Lever_KnifeBlade");
+                    var lampTf = RoadBackPropVisuals.FindChildDeep(unit.transform, "Lamp_Bulb");
+                    var surgeTf = RoadBackPropVisuals.FindChildDeep(unit.transform, "Surge_Beacon");
+                    lamps[i] = lampTf != null ? lampTf.GetComponent<Renderer>() : null;
+                    surgeBeacons[i] = surgeTf != null ? surgeTf.GetComponent<Renderer>() : null;
+
+                    unit.AddComponent<TowerRelaySwitch>().Configure(Puzzle, i, lever);
+                }
+                else
+                {
+                    var lever = Part(root.transform, PrimitiveType.Cube, $"Relay switch {i + 1}", new Vector3(x, 0f, 0f), new Vector3(0.12f, 0.3f, 0.12f), layer);
+                    lever.AddComponent<TowerRelaySwitch>().Configure(Puzzle, i);
+                    var lamp = Part(root.transform, PrimitiveType.Sphere, $"Relay lamp {i + 1}", new Vector3(x, 0.38f, 0f), Vector3.one * 0.16f, layer);
+                    Destroy(lamp.GetComponent<Collider>());
+                    lamps[i] = lamp.GetComponent<Renderer>();
+                }
             }
-            Puzzle.Setup(lamps);
+
+            // Physical weathered 3D copper conduit bus-bar linking the coupled relay rack visually
+            var busBar = Part(root.transform, PrimitiveType.Cylinder, "RelayCopperBusConduit",
+                new Vector3(0f, 0.12f, 0f), new Vector3(0.022f, (count - 1) * relaySpacing * 0.54f, 0.022f), layer);
+            busBar.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            Destroy(busBar.GetComponent<Collider>());
+            busBar.GetComponent<Renderer>().sharedMaterial = RoadBackPropVisuals.CopperMat;
+
+            Puzzle.Setup(lamps, surgeBeacons);
         }
 
         private static GameObject Part(Transform parent, PrimitiveType type, string name, Vector3 localPos, Vector3 scale, int layer)

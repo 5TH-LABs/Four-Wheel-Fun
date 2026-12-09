@@ -93,7 +93,9 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.IsFalse(puzzle.Solved);
             puzzle.Flip(2); // back to the start
             puzzle.Flip(0);
-            puzzle.Flip(1);
+            puzzle.Flip(3);
+            Assert.IsFalse(puzzle.Solved, "Two relays cannot solve the 5x5 matrix.");
+            puzzle.Flip(4);
             Assert.IsTrue(puzzle.Solved);
             Assert.IsTrue(beacon.CanInteract);
 

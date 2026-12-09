@@ -73,15 +73,47 @@ namespace FWF.Jeep
                             : "[Car battery, heavy and cold. The wreck on the shore road is the only car on the island.]");
                     break;
                 case PartAction.FitBattery:
-                    if (state.TryFitJeepBattery())
+                    if (player != null)
                     {
-                        RoadBackAudio.Instance?.PlayEquipmentPlacement(transform.position);
-                        state.AddCaption("[The cab lights come on. The dash glows.]");
+                        var hud = FindAnyObjectByType<RoadBackHUD>();
+                        if (hud != null)
+                        {
+                            hud.OpenJeepBatteryWiring(transform.position, CompleteFitBattery);
+                            return;
+                        }
                     }
+                    CompleteFitBattery();
                     break;
                 case PartAction.RemoveRadio:
-                    if (state.TryRemoveJeepRadio(fieldKit)) state.AddCaption("[Jeep radio pulled out of the dash.]");
+                    if (player != null)
+                    {
+                        var hud = FindAnyObjectByType<RoadBackHUD>();
+                        if (hud != null)
+                        {
+                            hud.OpenJeepRadioBolts(transform.position, CompleteRemoveRadio);
+                            return;
+                        }
+                    }
+                    CompleteRemoveRadio();
                     break;
+            }
+        }
+
+        private void CompleteFitBattery()
+        {
+            if (state != null && state.TryFitJeepBattery())
+            {
+                RoadBackAudio.Instance?.PlayEquipmentPlacement(transform.position);
+                state.AddCaption("[The cab lights come on. The dash glows.]");
+            }
+        }
+
+        private void CompleteRemoveRadio()
+        {
+            if (state != null && state.TryRemoveJeepRadio(fieldKit))
+            {
+                RoadBackAudio.Instance?.PlayEquipmentPlacement(transform.position);
+                state.AddCaption("[Jeep radio pulled out of the dash.]");
             }
         }
 

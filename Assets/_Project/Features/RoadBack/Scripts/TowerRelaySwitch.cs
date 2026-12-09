@@ -1,16 +1,26 @@
+using UnityEngine;
+
 namespace FWF.RoadBack
 {
-    /// <summary>One relay switch of the tower puzzle.</summary>
+    /// <summary>One coupled knife-switch relay of the Loop 2 tower matrix puzzle.</summary>
     public class TowerRelaySwitch : RoadBackInteractable
     {
         private TowerRelayPuzzle puzzle;
         private int index;
+        private Transform leverVisual;
+        private bool thrownUp;
+        private float currentLeverDeg = 46f;
 
-        public void Configure(TowerRelayPuzzle owner, int switchIndex)
+        public void Configure(TowerRelayPuzzle owner, int switchIndex, Transform lever = null)
         {
             puzzle = owner;
             index = switchIndex;
-            SetPrompt($"Throw relay {switchIndex + 1}");
+            leverVisual = lever;
+            int[] linked = TowerRelayPuzzle.SwitchFlips[switchIndex];
+            string circuit = $"{linked[0] + 1}-{linked[1] + 1}-{linked[2] + 1}";
+            SetPrompt($"Throw knife-switch {switchIndex + 1} (coupled lamps {circuit})");
+            currentLeverDeg = thrownUp ? -46f : 46f;
+            ApplyLeverRotation();
         }
 
         public override bool CanInteract => base.CanInteract && puzzle != null && !puzzle.Solved;
@@ -18,8 +28,33 @@ namespace FWF.RoadBack
         public override void Interact(RoadBackPlayerController player)
         {
             if (!CanInteract) return;
+            thrownUp = !thrownUp;
             puzzle.Flip(index);
-            transform.localRotation = transform.localRotation * UnityEngine.Quaternion.Euler(0f, 0f, 180f);
+            Vector3 sparkPos = leverVisual != null ? leverVisual.position : transform.position;
+            RoadBackPropVisuals.SpawnSparks(sparkPos, new Color(1.0f, 0.72f, 0.28f), 16, 2.2f, 0.012f);
+        }
+
+        private void Update()
+        {
+            if (leverVisual == null) return;
+            float target = thrownUp ? -46f : 46f;
+            if (Mathf.Abs(currentLeverDeg - target) > 0.1f)
+            {
+                currentLeverDeg = Mathf.MoveTowards(currentLeverDeg, target, Time.deltaTime * 420f);
+                ApplyLeverRotation();
+            }
+        }
+
+        private void ApplyLeverRotation()
+        {
+            if (leverVisual != null)
+            {
+                leverVisual.localRotation = Quaternion.Euler(currentLeverDeg, 0f, 0f);
+            }
+            else
+            {
+                transform.localRotation = Quaternion.Euler(0f, 0f, thrownUp ? 180f : 0f);
+            }
         }
     }
 }

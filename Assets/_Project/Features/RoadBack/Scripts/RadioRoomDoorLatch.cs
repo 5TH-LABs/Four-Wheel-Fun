@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace FWF.RoadBack
 {
@@ -24,10 +25,47 @@ namespace FWF.RoadBack
         private bool unbolted;
         private float eastOpenLerp;
         private float graceTimer;
+        private NavMeshObstacle westNavObstacle;
+        private NavMeshObstacle eastNavObstacle;
 
         public bool IsWestLatched => westLatched;
         public bool IsEastUnlocked => eastUnlocked;
         public bool IsInEntryGraceWindow => graceTimer > 0f;
+
+        private void Start()
+        {
+            EnsureDoorNavObstacles();
+            SyncDoorNavObstacles();
+        }
+
+        private void EnsureDoorNavObstacles()
+        {
+            westNavObstacle = EnsureCarvingObstacle(westDoorBlocker);
+            eastNavObstacle = EnsureCarvingObstacle(eastDoorBlocker);
+        }
+
+        private void SyncDoorNavObstacles()
+        {
+            if (westNavObstacle != null) westNavObstacle.enabled = westLatched;
+            if (eastNavObstacle != null) eastNavObstacle.enabled = !eastUnlocked;
+        }
+
+        private static NavMeshObstacle EnsureCarvingObstacle(Collider col)
+        {
+            if (col == null) return null;
+            var obs = col.GetComponent<NavMeshObstacle>();
+            if (obs == null) obs = col.gameObject.AddComponent<NavMeshObstacle>();
+            obs.shape = NavMeshObstacleShape.Box;
+            if (col is BoxCollider box)
+            {
+                obs.center = box.center;
+                // Slightly pad thickness so NavMeshAgents cannot clip across the threshold
+                obs.size = new Vector3(Mathf.Max(box.size.x, 0.7f), Mathf.Max(box.size.y, 2.4f), Mathf.Max(box.size.z, 1.8f));
+            }
+            obs.carving = true;
+            obs.carveOnlyStationary = false;
+            return obs;
+        }
 
         public void Configure(
             Transform westDoor,
@@ -50,6 +88,8 @@ namespace FWF.RoadBack
             if (eastDoorBlocker != null) eastDoorBlocker.enabled = true;
             if (checkpointBarrierBlocker != null) checkpointBarrierBlocker.enabled = true;
             if (eastExitLamp != null) eastExitLamp.enabled = false;
+            EnsureDoorNavObstacles();
+            SyncDoorNavObstacles();
             SetPrompt("Latch Radio Room Door");
         }
 
@@ -95,6 +135,8 @@ namespace FWF.RoadBack
             westTarget = 1f;
             if (westDoorBlocker != null) westDoorBlocker.enabled = true;
             SetPrompt("Unbolt both doors");
+            EnsureDoorNavObstacles();
+            SyncDoorNavObstacles();
 
             if (RoadBackAudio.Instance != null)
             {
@@ -135,11 +177,13 @@ namespace FWF.RoadBack
             if (eastDoorBlocker != null) eastDoorBlocker.enabled = false;
             if (checkpointBarrierBlocker != null) checkpointBarrierBlocker.enabled = false;
             if (eastExitLamp != null) eastExitLamp.enabled = true;
+            EnsureDoorNavObstacles();
+            SyncDoorNavObstacles();
 
             if (RoadBackAudio.Instance != null)
             {
                 Vector3 door = eastDoorLeaf != null ? eastDoorLeaf.position : transform.position;
-                RoadBackAudio.Instance.PlayAtPoint(RoadBackAudio.Instance.MetalDoorClip, door, 0.50f, 16f);
+                RoadBackAudio.Instance.PlayAtPoint(RoadBackAudio.Instance.MetalDoorClip, door, 0.68f, 20f);
             }
             RoadBackState.Instance?.AddCaption("[The east exit bolt snaps open and the Checkpoint 3 barrier lifts.]", 4.2f);
         }

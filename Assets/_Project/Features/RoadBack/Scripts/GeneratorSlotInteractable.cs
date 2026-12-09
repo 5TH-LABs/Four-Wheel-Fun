@@ -8,7 +8,8 @@ namespace FWF.RoadBack
         CableSocket,
         StartLever,
         YardBreaker,
-        RouteSelector
+        RouteSelector,
+        BreakerBoard
     }
 
     /// <summary>
@@ -44,6 +45,11 @@ namespace FWF.RoadBack
                     case GeneratorInteractKind.RouteSelector:
                         if (panel == null) return "Feed selector";
                         return panel.DispatchSelected ? "Dispatch feed selected — switch to yard" : "Yard feed selected — switch to Dispatch";
+                    case GeneratorInteractKind.BreakerBoard:
+                        if (panel == null) return "Load breaker panel";
+                        return panel.Breakers.IsBalanced
+                            ? $"Load balanced ({panel.Breakers.CurrentAmps}A / {GeneratorBreakerLogic.TargetAmps}A)"
+                            : $"Balance Load Panel ({panel.Breakers.CurrentAmps}A / {GeneratorBreakerLogic.TargetAmps}A)";
                     default:
                         if (state != null && state.GeneratorRunning) return "Generator running";
                         if (state != null && state.FuseInstalled && state.CableInstalled) return "Pull Lever — Start Generator";
@@ -61,7 +67,7 @@ namespace FWF.RoadBack
                 if (state == null) return true;
                 if (kind == GeneratorInteractKind.FuseSlot && state.FuseInstalled) return false;
                 if (kind == GeneratorInteractKind.CableSocket && state.CableInstalled) return false;
-                if ((kind == GeneratorInteractKind.YardBreaker || kind == GeneratorInteractKind.RouteSelector)
+                if ((kind == GeneratorInteractKind.YardBreaker || kind == GeneratorInteractKind.RouteSelector || kind == GeneratorInteractKind.BreakerBoard)
                     && (state.GeneratorRunning || state.RadioRoomLatched)) return false;
                 if (kind == GeneratorInteractKind.StartLever && state.GeneratorRunning) return false;
                 return true;
@@ -82,6 +88,9 @@ namespace FWF.RoadBack
                 case GeneratorInteractKind.YardBreaker:
                 case GeneratorInteractKind.RouteSelector:
                     panel.ToggleCircuit(kind);
+                    break;
+                case GeneratorInteractKind.BreakerBoard:
+                    panel.OpenBreakerBoard();
                     break;
                 case GeneratorInteractKind.StartLever:
                     panel.TryPullLever();

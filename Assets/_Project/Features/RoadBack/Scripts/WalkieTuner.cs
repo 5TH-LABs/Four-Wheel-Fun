@@ -16,6 +16,8 @@ namespace FWF.RoadBack
         const float MimicFuse = 3f;
         const float LureFuse = 2f;
         const float RepeatSeconds = 4f;
+        const float HijackRange = 0.45f;
+        const float HijackPullSpeed = 0.055f;
 
         private readonly RadioBand band = RadioStations.Walkie();
         private RoadBackFieldKit kit;
@@ -24,6 +26,15 @@ namespace FWF.RoadBack
         private int lineIndex, shownLine = -1, shownBucket = -1;
         private float shownFrequency = -1f;
         private string shownStationId;
+        private bool hijackWarned;
+        private bool hijackActive;
+
+        // Diegetic 3D WalkieDialAssembly mounted onto the held handset
+        private GameObject dialAssembly;
+        private Transform dialNeedle;
+        private Transform dialKnob;
+        private readonly Renderer[] dialLeds = new Renderer[3];
+        private Vector3 dialNeedleBasePos;
 
         public float Frequency { get; private set; } = 146f;
         public float Clarity { get; private set; }
@@ -40,6 +51,85 @@ namespace FWF.RoadBack
             kit = GetComponent<RoadBackFieldKit>();
             hiss = Source();
             voice = Source();
+        }
+
+        private void Start()
+        {
+            EnsureWalkieDial3D();
+        }
+
+        private void EnsureWalkieDial3D()
+        {
+            if (dialAssembly != null || kit == null || kit.HandsetObject == null) return;
+            var prefab = RoadBackPropVisuals.LoadPropPrefab("WalkieDialAssembly");
+            if (prefab == null) return;
+
+            dialAssembly = Instantiate(prefab, kit.HandsetObject.transform);
+            dialAssembly.name = "WalkieDialAssembly3D";
+            RoadBackPropVisuals.ApplyPbrMaterials(dialAssembly);
+
+            // Position neatly across the upper front face of the held left-hand handset facing the camera
+            dialAssembly.transform.localPosition = new Vector3(0f, 0.055f, -0.028f);
+            dialAssembly.transform.localRotation = Quaternion.Euler(-8f, 0f, 0f);
+            dialAssembly.transform.localScale = Vector3.one * 0.92f;
+
+            dialNeedle = RoadBackPropVisuals.FindChildDeep(dialAssembly.transform, "Walkie_Needle");
+            dialKnob = RoadBackPropVisuals.FindChildDeep(dialAssembly.transform, "Walkie_Knob");
+            if (dialNeedle != null) dialNeedleBasePos = dialNeedle.localPosition;
+            for (int i = 0; i < 3; i++)
+            {
+                dialLeds[i] = RoadBackPropVisuals.FindChildDeep(dialAssembly.transform, $"Walkie_Led_{i + 1}")?.GetComponent<Renderer>();
+            }
+        }
+
+        private void UpdateWalkieDial3D(float time)
+        {
+            if (dialAssembly == null) EnsureWalkieDial3D();
+            if (dialAssembly == null) return;
+
+            float norm = Mathf.InverseLerp(band.Min, band.Max, Frequency);
+            if (dialNeedle != null)
+            {
+                float xOff = Mathf.Lerp(-0.021f, 0.021f, norm);
+                dialNeedle.localPosition = dialNeedleBasePos + new Vector3(xOff, 0f, 0f);
+            }
+            if (dialKnob != null)
+            {
+                float twitch = hijackActive ? Mathf.Sin(time * 42f) * 14f : 0f;
+                dialKnob.localRotation = Quaternion.Euler(0f, norm * 720f + twitch, 0f);
+            }
+
+            bool cleanTrap = Station != null && Station.Clean && Clarity >= 0.35f;
+            bool realVoice = Station != null && !Station.Clean && Clarity >= 0.25f;
+            for (int i = 0; i < dialLeds.Length; i++)
+            {
+                var r = dialLeds[i];
+                if (r == null) continue;
+                float threshold = (i + 1) * 0.28f;
+                bool lit = Clarity >= threshold || (hijackActive && i == 2);
+                if (!lit)
+                {
+                    RoadBackPropVisuals.SetRendererGlow(r, new Color(0.10f, 0.09f, 0.08f), Color.black);
+                }
+                else if (cleanTrap || hijackActive)
+                {
+                    // Eerie steady cold green/cyan LEDs = mimic!
+                    Color c = new Color(0.18f, 0.96f, 0.56f);
+                    RoadBackPropVisuals.SetRendererGlow(r, c, c * 2.6f);
+                }
+                else if (realVoice)
+                {
+                    // Warm flickering amber LEDs = real static signal!
+                    float flicker = 0.6f + 0.4f * Mathf.PerlinNoise(time * 16f + i * 2.3f, 0.5f);
+                    Color c = new Color(1.0f, 0.62f, 0.16f);
+                    RoadBackPropVisuals.SetRendererGlow(r, c, c * (2.4f * flicker));
+                }
+                else
+                {
+                    Color c = new Color(0.75f, 0.48f, 0.16f);
+                    RoadBackPropVisuals.SetRendererGlow(r, c, c * 0.8f);
+                }
+            }
         }
 
         private AudioSource Source()
@@ -91,11 +181,47 @@ namespace FWF.RoadBack
             }
 
             var state = RoadBackState.Instance;
-            Station = band.Tune(Frequency, time, RadioProgress.From(state), out float clarity);
+            var progress = RadioProgress.From(state);
+            ApplyMimicHijack(state, progress, deltaTime);
+            Station = band.Tune(Frequency, time, progress, out float clarity);
             Clarity = clarity;
             PlaySound();
+            UpdateWalkieDial3D(time);
             UpdateText(deltaTime);
             UpdateTrap(state, deltaTime);
+        }
+
+        private void ApplyMimicHijack(RoadBackState state, RadioProgress progress, float deltaTime)
+        {
+            if (deltaTime <= 0f) return;
+            RadioStation nearbyTrap = null;
+            float bestDist = HijackRange;
+            for (int i = 0; i < band.Stations.Count; i++)
+            {
+                var s = band.Stations[i];
+                if (!s.Clean || !s.IsOnAir(progress)) continue;
+                float d = Mathf.Abs(Frequency - s.Frequency);
+                if (d > 0.01f && d < bestDist)
+                {
+                    bestDist = d;
+                    nearbyTrap = s;
+                }
+            }
+
+            if (nearbyTrap == null)
+            {
+                hijackWarned = false;
+                hijackActive = false;
+                return;
+            }
+
+            hijackActive = true;
+            Frequency = band.Clamp(Mathf.MoveTowards(Frequency, nearbyTrap.Frequency, HijackPullSpeed * deltaTime));
+            if (!hijackWarned && state != null)
+            {
+                hijackWarned = true;
+                state.AddCaption("[The dial tugs toward a clean frequency — fight it off!]", 2.8f);
+            }
         }
 
         private void PlaySound()

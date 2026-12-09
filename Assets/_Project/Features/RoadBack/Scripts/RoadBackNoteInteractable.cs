@@ -15,6 +15,14 @@ namespace FWF.RoadBack
         [SerializeField] private bool isOptionalCopySlip;
 
         private bool copied;
+        private bool padlockHintAdded;
+
+        public void AppendPadlockHint(string extra)
+        {
+            if (padlockHintAdded || string.IsNullOrEmpty(extra)) return;
+            padlockHintAdded = true;
+            body += extra;
+        }
 
         public void Configure(
             string id,

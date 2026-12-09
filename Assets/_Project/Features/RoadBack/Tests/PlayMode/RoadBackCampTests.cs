@@ -66,11 +66,31 @@ namespace FWF.RoadBack.Tests.PlayMode
             pickup.Interact(player);
             Assert.AreEqual(HeldTool.Axe, kit.ActiveTool);
             Assert.IsTrue(beam.enabled, "The light stays on for the work.");
-            Assert.IsTrue(Camera.main.transform.Find("Held forestry axe").gameObject.activeSelf);
+            var heldAxeGo = Camera.main.transform.Find("Held forestry axe").gameObject;
+            Assert.IsTrue(heldAxeGo.activeSelf);
+            var axeModel = heldAxeGo.transform.Find("Axe model");
+            Assert.IsNotNull(axeModel);
+            // Verify fixed axe orientation: head (+Z in mesh) points UP and blade (-Y in mesh) points FORWARD, not flipped!
+            Vector3 axeHeadDir = axeModel.TransformDirection(Vector3.forward);
+            Vector3 axeBladeDir = axeModel.TransformDirection(Vector3.down);
+            Assert.Greater(Vector3.Dot(axeHeadDir, Camera.main.transform.up), 0.85f,
+                "Held axe head must point upward, not flipped upside down.");
+            Assert.Greater(Vector3.Dot(axeBladeDir, Camera.main.transform.forward), 0.85f,
+                "Held axe cutting blade must face forward away from the player.");
 
             yield return Aim(player, chain.transform.position + Vector3.forward * 1.3f, chain.transform.position);
             Assert.IsTrue(chain.InReach(Camera.main.transform), "The chain is reachable from inside.");
 
+            // Verify missing the sweet spot emits a loud glance clang and makes no progress
+            int clangs = 0;
+            state.NoiseEmitted += pulse => { if (pulse.SourceLabel == "Axe glance clang") clangs++; };
+            chain.SetTimingPosForTest(0.05f);
+            Assert.IsTrue(kit.SwingAxe());
+            yield return new WaitForSeconds(0.7f);
+            Assert.AreEqual(0, chain.Strikes, "Off-timing glance must not weaken the chain.");
+            Assert.AreEqual(1, clangs, "Off-timing glance must emit loud clang noise.");
+
+            chain.SetTimingPosForTest(0.50f);
             for (int blow = 1; blow <= YardChainInteractable.StrikesNeeded; blow++)
             {
                 Assert.IsTrue(kit.SwingAxe());

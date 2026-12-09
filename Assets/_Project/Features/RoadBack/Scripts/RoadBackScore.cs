@@ -91,8 +91,14 @@ namespace FWF.RoadBack
                 }
                 float level = Levels[i] * RoadBackGraphicsSettings.CurrentMusicVolume;
                 float shelterGain = hud != null && hud.ScoreSheltered && cue != Cue.Menu ? 0.7f : 1f;
-                float fadeSpeed = Mathf.Max(0.05f, Levels[i]) * delta / FadeSeconds;
-                source.volume = Mathf.MoveTowards(source.volume, selected ? level * shelterGain : 0f, fadeSpeed);
+                float wreckGain = (i == (int)Cue.Game - 1 && RoadBackAudio.Instance != null)
+                    ? RoadBackAudio.Instance.WreckMusicGain
+                    : 1f;
+                float targetVol = selected ? level * shelterGain * wreckGain : 0f;
+                // Duck briskly when walking near the car radio so cab music stands out cleanly
+                float speedScale = targetVol < source.volume && wreckGain < 0.95f ? 3.5f : 1f;
+                float fadeSpeed = Mathf.Max(0.05f, Levels[i]) * delta / FadeSeconds * speedScale;
+                source.volume = Mathf.MoveTowards(source.volume, targetVol, fadeSpeed);
                 if (!selected && source.volume == 0f && source.isPlaying)
                 {
                     if (i == (int)Cue.Game - 1 && cue == Cue.Butcher)

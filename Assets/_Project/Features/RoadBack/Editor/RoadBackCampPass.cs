@@ -259,11 +259,11 @@ namespace FWF.RoadBack.EditorTools
 
             Orient(mesh, source.transform.lossyScale, out Vector3 up, out Vector3 blade, out float length, out Vector3 centre);
             float scale = 0.62f / length;
-            // Head up and a little away, blade forward.
-            var pose = Quaternion.Euler(22f, -8f, -10f) * Quaternion.LookRotation(Vector3.forward, Vector3.up);
+            // Head up, sharp cutting blade forward and angled slightly inward in the right hand.
+            var pose = Quaternion.Euler(14f, -8f, 6f);
             model.localRotation = pose * Quaternion.Inverse(Quaternion.LookRotation(blade, up));
             model.localScale = source.transform.lossyScale * scale;
-            model.localPosition = pose * (Vector3.up * 0.2f) - model.localRotation * (centre * scale);
+            model.localPosition = pose * (Vector3.up * 0.20f) - model.localRotation * (centre * scale);
             held.gameObject.SetActive(false);
 
             var kit = Object.FindAnyObjectByType<RoadBackFieldKit>();
@@ -278,26 +278,16 @@ namespace FWF.RoadBack.EditorTools
         }
 
 
-        // Finds which way the handle runs and which side the blade is on, from the vertices themselves.
+        // Finds which way the handle runs and which side is the thin cutting blade (vs thick blunt poll).
         static void Orient(Mesh mesh, Vector3 scale, out Vector3 up, out Vector3 blade, out float length, out Vector3 centre)
         {
-            var points = mesh.vertices.Select(v => Vector3.Scale(v, scale)).ToArray();
-            // The handle is the line between the two points furthest apart.
-            Vector3 a = points.OrderByDescending(p => (p - points[0]).sqrMagnitude).First();
-            Vector3 b = points.OrderByDescending(p => (p - a).sqrMagnitude).First();
-            Vector3 axis = (b - a).normalized;
-            Vector3 mid = (a + b) * 0.5f;
-            Vector3 Off(Vector3 p) => Vector3.ProjectOnPlane(p - mid, axis);
-
-            // The head end is the wider one.
-            float plus = points.Where(p => Vector3.Dot(p - mid, axis) > 0f).Max(p => Off(p).magnitude);
-            float minus = points.Where(p => Vector3.Dot(p - mid, axis) <= 0f).Max(p => Off(p).magnitude);
-            if (minus > plus) axis = -axis;
-            up = axis;
-            Vector3 head = points.Where(p => Vector3.Dot(p - mid, axis) > 0f).OrderByDescending(p => Off(p).sqrMagnitude).First();
-            blade = Vector3.ProjectOnPlane(head - mid, up).normalized;
-            length = (b - a).magnitude;
-            centre = mid;
+            if (!HeldAxe.TryComputeHandleAndBlade(mesh.vertices, scale, out up, out blade, out length, out centre))
+            {
+                up = Vector3.up;
+                blade = Vector3.forward;
+                length = 0.76f;
+                centre = Vector3.zero;
+            }
         }
     }
 }

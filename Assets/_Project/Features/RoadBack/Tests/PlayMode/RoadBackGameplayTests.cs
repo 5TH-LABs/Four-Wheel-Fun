@@ -119,6 +119,15 @@ namespace FWF.RoadBack.Tests.PlayMode
             hud.SendMessage("OpenJournal");
             var button = hud.Root.Q<Button>("match-warning");
             Assert.IsNotNull(button);
+            Assert.IsFalse(button.enabledSelf, "Confirm match must stay locked until torn edges are aligned.");
+            var shiftUp = hud.Root.Q<Button>("align-up");
+            var rotRight = hud.Root.Q<Button>("align-rot-right");
+            for (int i = 0; i < 3; i++)
+            {
+                using (var s = NavigationSubmitEvent.GetPooled()) { s.target = shiftUp; shiftUp.SendEvent(s); }
+                using (var s = NavigationSubmitEvent.GetPooled()) { s.target = rotRight; rotRight.SendEvent(s); }
+            }
+            Assert.IsTrue(button.enabledSelf, "Aligned torn edges should enable confirmation.");
             using (var submit = NavigationSubmitEvent.GetPooled())
             {
                 submit.target = button;
@@ -160,9 +169,13 @@ namespace FWF.RoadBack.Tests.PlayMode
                 Assert.Greater(Vector3.Dot(label.transform.forward, Vector3.forward), 0.9f,
                     $"{label.name} must face +Z, not into the panel housing.");
 
-            // Either order sets the circuit: breaker first here, selector first in the full run.
+            // Either order sets the circuit: breaker first here, selector first in the full run, plus 12A load balance.
             gen.ToggleCircuit(GeneratorInteractKind.YardBreaker);
             gen.ToggleCircuit(GeneratorInteractKind.RouteSelector);
+            Assert.AreEqual(BreakerToggleResult.ShortedTrip, gen.ToggleLoadBreaker(3), "Shorted 5A breaker must trip.");
+            Assert.AreEqual(BreakerToggleResult.Ok, gen.ToggleLoadBreaker(4));
+            Assert.AreEqual(BreakerToggleResult.Ok, gen.ToggleLoadBreaker(1));
+            Assert.AreEqual(BreakerToggleResult.Ready, gen.ToggleLoadBreaker(0));
             Assert.AreEqual("Dispatch ready", gen.CircuitStatus);
             gen.TryPullLever();
             Assert.IsTrue(state.GeneratorRunning, "Correct routing must start the generator.");
@@ -260,7 +273,8 @@ namespace FWF.RoadBack.Tests.PlayMode
             yield return null;
             float nearbyGain = audio.WreckEffectsGain;
             float nearbyRain = drizzle.volume;
-            Assert.Less(nearbyGain, 0.6f);
+            Assert.Less(nearbyGain, 0.25f, "Game SFX should duck very low right next to the car.");
+            Assert.Less(audio.WreckMusicGain, 0.15f, "Game background music should duck very low near the car.");
             Assert.Greater(nearbyRain, 0f);
 
             player.TeleportTo(cab.transform.position + Vector3.forward * 10f, 0f);
@@ -270,6 +284,7 @@ namespace FWF.RoadBack.Tests.PlayMode
             player.TeleportTo(cab.transform.position + Vector3.forward * 28f, 0f);
             yield return null;
             Assert.AreEqual(1f, audio.WreckEffectsGain);
+            Assert.AreEqual(1f, audio.WreckMusicGain);
             Assert.AreEqual(nearbyRain, drizzle.volume, 0.01f);
         }
 
@@ -473,21 +488,23 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.IsFalse(kit.Answer());
             Assert.AreEqual(1, kit.Answered);
 
-            // 4. Read the crate marks, survive both bad lids and recover the fuse.
+            // 4. Read the crate marks, test knock, survive both bad lids and recover the fuse via the padlock/pry puzzle.
             var crates = Object.FindObjectsByType<CampCrateInteractable>(FindObjectsInactive.Exclude);
             Assert.AreEqual(3, crates.Length, "Expected 3 camp crates.");
             var correctCrate = crates.First(c => c.IsCorrectCrate);
             StringAssert.Contains("blue strap, ring broken at the top", correctCrate.Prompt);
+            Assert.IsNotNull(correctCrate.LockLogic, "Each crate must initialize its rotary padlock logic.");
+            correctCrate.Knock(player);
             foreach (var wrong in crates.Where(c => !c.IsCorrectCrate))
             {
                 int health = state.Health;
-                wrong.Interact(player);
-                wrong.Interact(player);
+                wrong.CompletePuzzle();
+                wrong.CompletePuzzle();
                 yield return new WaitForSeconds(0.4f);
                 Assert.AreEqual(health - 1, state.Health);
                 Assert.IsFalse(wrong.CanInteract);
             }
-            correctCrate.Interact(player);
+            correctCrate.CompletePuzzle();
             yield return null;
 
             var pickups = Object.FindObjectsByType<PickupItemInteractable>(FindObjectsInactive.Include);
@@ -517,15 +534,18 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.IsTrue(state.CableCollected);
             Assert.AreEqual(RoadBackCheckpoint.CableShed, state.ActiveCheckpoint);
 
-            // 6. Tin tag tied off permanently
+            // 6. Tin tag tied off permanently via steady hold
             var tinTag = Object.FindAnyObjectByType<HangingTinTag>();
-            tinTag.Interact(player);
+            tinTag.BeginTie();
+            tinTag.TickTie(true, HangingTinTag.TieHoldSeconds + 0.1f);
             Assert.IsTrue(tinTag.IsTiedOff);
             Assert.IsTrue(state.TinTagTied);
 
-            // 7. Wind gate wedge locks gate open AND hides all child renderers on the loose pickup wedge
+            // 7. Wind gate wedge locks gate open during its open window AND hides all child renderers on the loose pickup wedge
             var wedge = Object.FindAnyObjectByType<WindGateWedgeInteractable>();
             var gate = Object.FindAnyObjectByType<WindGateController>();
+            float gateDeadline = Time.time + 7f;
+            while (gate.Phase != WindGatePhase.OpenHold && Time.time < gateDeadline) yield return null;
             wedge.Interact(player);
             Assert.IsTrue(gate.IsWedged);
             Assert.IsTrue(state.GateWedged);
@@ -544,6 +564,11 @@ namespace FWF.RoadBack.Tests.PlayMode
             gen.TryPullLever();
             Assert.IsFalse(state.GeneratorRunning);
             gen.ToggleCircuit(GeneratorInteractKind.YardBreaker);
+            gen.TryPullLever();
+            Assert.IsFalse(state.GeneratorRunning, "Must balance dispatch load to 12A before starting generator.");
+            gen.ToggleLoadBreaker(0);
+            gen.ToggleLoadBreaker(1);
+            gen.ToggleLoadBreaker(4);
             gen.TryPullLever();
             Assert.IsTrue(state.GeneratorRunning);
             Assert.IsTrue(state.ChaseActive);
@@ -1018,13 +1043,14 @@ namespace FWF.RoadBack.Tests.PlayMode
             yield return null;
             Assert.AreEqual(1f, anim.speed, 0.01f, "Animator must resume when unpaused.");
 
-            // Verify DistantStalkerGlimpse was also swapped to The Butcher with AC_StalkerButcher
-            var glimpse = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include)
-                .FirstOrDefault(t => t.name == "DistantStalkerGlimpse");
-            Assert.IsNotNull(glimpse, "DistantStalkerGlimpse must exist.");
-            var glimpseAnim = glimpse.GetComponentInChildren<Animator>(true);
-            Assert.IsNotNull(glimpseAnim, "DistantStalkerGlimpse must have The Butcher Animator.");
-            Assert.IsNotNull(glimpseAnim.runtimeAnimatorController, "DistantStalkerGlimpse Animator must have controller assigned.");
+            // Verify strictly one active Butcher (no duplicate disappearing DistantStalkerGlimpse) and growl clips loaded
+            var activeStalkers = Object.FindObjectsByType<StalkerController>(FindObjectsInactive.Exclude);
+            Assert.AreEqual(1, activeStalkers.Length, "There must be strictly one Butcher in the scene.");
+            var glimpse = GameObject.Find("DistantStalkerGlimpse");
+            Assert.IsNull(glimpse, "Duplicate disappearing DistantStalkerGlimpse decoy must be removed/inactive.");
+            Assert.IsNotNull(RoadBackAudio.Instance.ButcherGrowlClip, "Butcher growl clip must be generated.");
+            Assert.IsNotNull(RoadBackAudio.Instance.ButcherAlertGrowlClip, "Butcher alert growl clip must be generated.");
+            Assert.IsNotNull(RoadBackAudio.Instance.MetalDoorClip, "Metal door opening clip (Mix/MetalDoor.ogg) must be loaded.");
 
             LogAssert.NoUnexpectedReceived();
 #else

@@ -10,7 +10,7 @@ namespace FWF.RoadBack
         {
             new RadioStation
             {
-                Id = "camp-truth", Frequency = 147.3f, Kind = StationKind.Clue,
+                Id = "camp-truth", Frequency = 147.3f, Kind = StationKind.Clue, Drift = 0.045f,
                 OnAir = p => !p.FuseCollected,
                 Lines = new[] { "...camp, if you can hear this... the spare fuse...", "...it is under a blue strap. Blue.", "...read the tag too. Do not force the wrong lid, they are rotten." }
             },
@@ -27,7 +27,7 @@ namespace FWF.RoadBack
             },
             new RadioStation
             {
-                Id = "figures", Frequency = 154.25f, Kind = StationKind.Clue,
+                Id = "figures", Frequency = 154.25f, Kind = StationKind.Clue, Drift = 0.055f,
                 OnAir = p => p.CableCollected && !p.SosAcknowledged,
                 Lines = new[] { "...dispatch, last two figures of the rescue band...", "...two... five. I say again: two, five...", "...the front figures are in the station log..." }
             },
@@ -53,7 +53,7 @@ namespace FWF.RoadBack
             },
             new RadioStation
             {
-                Id = "rescue", Frequency = RescueFrequency, Kind = StationKind.Rescue, Drift = 0.035f,
+                Id = "rescue", Frequency = RescueFrequency, Kind = StationKind.Rescue, Drift = 0.045f,
                 Lines = new[] { "...any station... this is rescue control... say again your...", "...weather is breaking us up... hold your carrier steady..." }
             }
         });

@@ -13,6 +13,8 @@ namespace FWF.RoadBack
         public const float FineStep = 0.005f;
         public const float CoarseStep = 0.1f;
         public const float SweepPerSecond = 0.05f; // while a tune key is held
+        public const float GainStep = 0.05f;
+        public const float GainTolerance = 0.18f;
         public const float LockSeconds = 3f;
         const float LockClarity = 0.7f;
         const float MimicLockSeconds = 0.5f;
@@ -35,7 +37,20 @@ namespace FWF.RoadBack
         private int lineIndex, shownLine = -1, shownBucket = -1;
         private string shownStationId = "?";
 
+        // In-world weathered 3D DispatchShortwaveRadio.fbx mounted on the radio desk
+        private GameObject worldRadioModel;
+        private Transform worldDialNeedle;
+        private Transform worldVuNeedle;
+        private Transform worldFreqKnob;
+        private Transform worldGainKnob;
+        private Renderer worldAmberLamp;
+        private Renderer worldGreenLamp;
+        private Vector3 worldNeedleBasePos;
+
         public float Frequency { get; private set; } = 150f;
+        public float Gain { get; private set; } = 0.65f;
+        public float TargetGain { get; private set; } = 0.65f;
+        public float GainMatch01 { get; private set; } = 1f;
         public float Clarity { get; private set; }
         public float Lock01 { get; private set; }
         public bool Locked => Lock01 >= 1f;
@@ -44,12 +59,76 @@ namespace FWF.RoadBack
         public float Dial01 => Mathf.InverseLerp(band.Min, band.Max, Frequency);
         public string StatusMessage { get; private set; } = "";
 
+        public void SetGain(float value)
+        {
+            if (transmitting) return;
+            Gain = Mathf.Clamp01(value);
+        }
+
+        public void NudgeGain(float delta) => SetGain(Gain + delta);
+
         public void Configure(RadioRoomDoorLatch latch, AudioSource audioSrc, Light deskLamp)
         {
             doorLatch = latch;
             radioAudioSource = audioSrc;
             radioDeskLamp = deskLamp;
             SetPrompt("Operate Emergency Radio");
+        }
+
+        private void Start()
+        {
+            MountWorldDispatchRadio();
+        }
+
+        private void MountWorldDispatchRadio()
+        {
+            var prefab = RoadBackPropVisuals.LoadPropPrefab("DispatchShortwaveRadio");
+            if (prefab == null) return;
+
+            worldRadioModel = Instantiate(prefab, transform);
+            worldRadioModel.name = "DispatchShortwaveRadio3D";
+            RoadBackPropVisuals.ApplyPbrMaterials(worldRadioModel);
+            worldRadioModel.transform.localPosition = new Vector3(0f, 0.14f, 0f);
+            worldRadioModel.transform.localRotation = Quaternion.identity;
+            worldRadioModel.transform.localScale = Vector3.one * 0.95f;
+
+            worldDialNeedle = RoadBackPropVisuals.FindChildDeep(worldRadioModel.transform, "Dial_Needle");
+            worldVuNeedle = RoadBackPropVisuals.FindChildDeep(worldRadioModel.transform, "VU_Needle");
+            worldFreqKnob = RoadBackPropVisuals.FindChildDeep(worldRadioModel.transform, "Knob_Frequency");
+            worldGainKnob = RoadBackPropVisuals.FindChildDeep(worldRadioModel.transform, "Knob_Gain");
+            worldAmberLamp = RoadBackPropVisuals.FindChildDeep(worldRadioModel.transform, "Lamp_RescueAmber")?.GetComponent<Renderer>();
+            worldGreenLamp = RoadBackPropVisuals.FindChildDeep(worldRadioModel.transform, "Lamp_MimicGreen")?.GetComponent<Renderer>();
+            if (worldDialNeedle != null) worldNeedleBasePos = worldDialNeedle.localPosition;
+        }
+
+        private void SyncWorldDispatchRadio()
+        {
+            if (worldRadioModel == null) return;
+            if (worldDialNeedle != null)
+                worldDialNeedle.localPosition = worldNeedleBasePos + new Vector3(Mathf.Lerp(-0.155f, 0.155f, Dial01), 0f, 0f);
+            if (worldFreqKnob != null)
+                worldFreqKnob.localRotation = Quaternion.Euler(0f, 0f, -Dial01 * 540f);
+            if (worldGainKnob != null)
+                worldGainKnob.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(135f, -135f, Gain));
+            if (worldVuNeedle != null)
+                worldVuNeedle.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(42f, -36f, Mathf.Clamp01(Clarity * 0.65f + Lock01 * 0.35f)));
+
+            var state = RoadBackState.Instance;
+            bool powered = state != null && state.GeneratorRunning;
+            if (worldAmberLamp != null)
+            {
+                bool on = powered && (state.SosAcknowledged || (Station != null && Station.Kind == StationKind.Rescue && Clarity > 0.25f));
+                RoadBackPropVisuals.SetRendererGlow(worldAmberLamp,
+                    on ? new Color(1f, 0.62f, 0.16f) : new Color(0.14f, 0.11f, 0.08f),
+                    on ? new Color(1f, 0.58f, 0.12f) * 2.2f : Color.black);
+            }
+            if (worldGreenLamp != null)
+            {
+                bool on = powered && (state.SosAcknowledged || (Station != null && Station.Clean && Clarity > 0.25f));
+                RoadBackPropVisuals.SetRendererGlow(worldGreenLamp,
+                    on ? new Color(0.24f, 0.92f, 0.42f) : new Color(0.08f, 0.12f, 0.09f),
+                    on ? new Color(0.22f, 0.94f, 0.38f) * 2.2f : Color.black);
+            }
         }
 
         public override string Prompt
@@ -113,7 +192,8 @@ namespace FWF.RoadBack
             if (transmitting || panelOpen) return;
 
             panelOpen = true;
-            StatusMessage = "Find the rescue carrier. The log on the desk has the first figures.";
+            if (player != null) Gain = 0.22f; // real players must dial in Gain as well as Frequency
+            StatusMessage = "Match Frequency AND Gain (Z/X) to lock the drifting rescue carrier.";
             Tick(0f, Time.unscaledTime);
             if (hud != null) hud.OpenRadioPanel(this);
         }
@@ -129,15 +209,21 @@ namespace FWF.RoadBack
         /// <summary>One step of listening: what is on the dial and how far the lock has filled.</summary>
         public void Tick(float deltaTime, float time)
         {
-            Station = band.Tune(Frequency, time, RadioProgress.From(RoadBackState.Instance), out float clarity);
-            Clarity = clarity;
+            Station = band.Tune(Frequency, time, RadioProgress.From(RoadBackState.Instance), out float freqClarity);
+            TargetGain = 0.65f + 0.14f * Mathf.Sin(time * 0.7f);
+            float gainOff = Mathf.Abs(Gain - TargetGain);
+            GainMatch01 = 1f - Mathf.Clamp01(gainOff / (GainTolerance * 1.8f));
 
-            if (Station?.Id != lockStationId && clarity >= LockClarity)
+            bool needsGain = Station != null && Station.Kind == StationKind.Rescue;
+            Clarity = needsGain ? freqClarity * Mathf.Lerp(0.35f, 1f, GainMatch01) : freqClarity;
+
+            if (Station?.Id != lockStationId && Clarity >= LockClarity)
             {
                 lockStationId = Station.Id;
                 Lock01 = 0f;
             }
-            bool holding = Station != null && Station.Id == lockStationId && clarity >= LockClarity;
+            bool gainOk = !needsGain || gainOff <= GainTolerance;
+            bool holding = Station != null && Station.Id == lockStationId && Clarity >= LockClarity && gainOk;
             float seconds = Station != null && Station.Clean ? MimicLockSeconds : LockSeconds;
             // Drifting off drains the lock slowly, so a small correction does not start it all again.
             Lock01 = Mathf.MoveTowards(Lock01, holding ? 1f : 0f, deltaTime / (holding ? seconds : LockSeconds * 2f));
@@ -161,6 +247,12 @@ namespace FWF.RoadBack
                 lineIndex = (lineIndex + 1) % Station.Lines.Length;
             }
             int bucket = Mathf.CeilToInt(Clarity * 10f);
+            bool mimicBleed = Station != null && Station.Kind == StationKind.Rescue && Lock01 >= 0.35f && Lock01 <= 0.72f;
+            if (mimicBleed)
+            {
+                Caption = "[no static at all — BLEED-IN]  \"Station Three! Send NOW before you lose us!\"";
+                return;
+            }
             if (bucket == shownBucket && lineIndex == shownLine) return;
             shownBucket = bucket;
             shownLine = lineIndex;
@@ -259,6 +351,7 @@ namespace FWF.RoadBack
 
         private void Update()
         {
+            SyncWorldDispatchRadio();
             if (!panelOpen || transmitting) return;
             Tick(Time.unscaledDeltaTime, Time.unscaledTime);
             PlaySound();

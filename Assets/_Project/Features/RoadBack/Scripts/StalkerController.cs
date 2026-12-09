@@ -16,10 +16,9 @@ namespace FWF.RoadBack
     }
 
     /// <summary>
-    /// Single visible Stalker with pale shoulder stripe and directional facing light.
-    /// Implements Bridge Patrol (2.4 m/s, 2s check under bridge), Hearing with rain masking,
-    /// Sight cone (90 deg, 12m, 0.7s unobstructed raycast), Pursuit (5 m/s), Lose Sight (2s -> 4s search),
-    /// Capture (1.2m clear LOS), and Authored Station Yard Chase + Door Slam withdrawal.
+    /// Single Butcher AI with strictly bounded Ravine and Station Yard patrol territories,
+    /// low-clearance tunnel rejection, locked-room enforcement, NavMesh path validation,
+    /// stuck recovery, active cover-checking search, and periodic guttural growls.
     /// </summary>
     public class StalkerController : MonoBehaviour
     {
@@ -33,34 +32,35 @@ namespace FWF.RoadBack
         [SerializeField] private float maxSightDistance = 12f;
         [SerializeField] private float sightCommitSeconds = 0.7f;
         [SerializeField] private float loseSightSeconds = 2.0f;
-        [SerializeField] private float searchDurationSeconds = 4.0f;
+        [SerializeField] private float searchDurationSeconds = 4.5f;
         [SerializeField] private float captureDistance = 1.2f;
         [SerializeField] private float underBridgePauseSeconds = 2.0f;
+        [SerializeField] private int underBridgeWaypointIndex = 2;
 
         [Header("Waypoints")]
         [SerializeField] private Vector3[] bridgePatrolPoints =
         {
-            new Vector3(104f, 4.0f, 76f), // Fence post (C)
-            new Vector3(96f,  4.0f, 74f), // Shed corner (B)
-            new Vector3(95f,  3.0f, 63f), // Under bridge beam (A) — 2s pause
-            new Vector3(97f,  3.2f, 59f), // Far bank south turn
-            new Vector3(104f, 4.0f, 61f)  // East return loop
+            new Vector3(105.0f, 4.0f, 75.0f), // East fence post (C)
+            new Vector3(97.5f,  4.0f, 73.5f), // Cable Shed north corner (B)
+            new Vector3(95.0f,  3.0f, 63.5f), // Under bridge beam (A) — 2s pause
+            new Vector3(96.5f,  3.2f, 59.0f), // Far bank south turn
+            new Vector3(106.5f, 4.0f, 60.5f)  // East trail approach (strictly west of wind gate)
         };
 
         [SerializeField] private Vector3[] stationApproachPoints =
         {
-            new Vector3(124.8f, 7.0f, 69f),
-            new Vector3(128.0f, 8.0f, 66f),
+            new Vector3(124.8f, 7.0f, 69.0f),
+            new Vector3(128.0f, 8.0f, 66.0f),
             new Vector3(132.5f, 8.0f, 64.2f)
         };
 
         [SerializeField] private Vector3[] yardSearchPoints =
         {
-            new Vector3(133f, 8f, 62f),
-            new Vector3(139f, 8f, 61f),
-            new Vector3(143.5f, 8f, 73f),
-            new Vector3(133.5f, 8f, 71f),
-            new Vector3(139f, 8f, 79f)
+            new Vector3(132.5f, 8.0f, 62.0f),
+            new Vector3(139.0f, 8.0f, 61.5f),
+            new Vector3(143.2f, 8.0f, 72.5f),
+            new Vector3(134.0f, 8.0f, 71.0f),
+            new Vector3(139.0f, 8.0f, 78.5f)
         };
 
         [Header("Visual & Audio")]
@@ -69,12 +69,15 @@ namespace FWF.RoadBack
         [SerializeField] private Animator animator;
         [SerializeField] private float captureAttackLeadSeconds = 0.45f;
         [SerializeField] private LayerMask visionBlockerMask = ~0;
+        [SerializeField] private float minGrowlInterval = 11f;
+        [SerializeField] private float maxGrowlInterval = 19f;
 
         private static readonly int SpeedHash = Animator.StringToHash("Speed");
         private static readonly int IsChasingHash = Animator.StringToHash("IsChasing");
         private static readonly int MoveAnimSpeedHash = Animator.StringToHash("MoveAnimSpeed");
         private static readonly int AlertHash = Animator.StringToHash("Alert");
         private static readonly int AttackHash = Animator.StringToHash("Attack");
+        private static readonly int TauntHash = Animator.StringToHash("Taunt");
 
         // Authored floor speeds from Butcher rig (build_butcher.py) for zero foot-sliding
         private const float WalkClipFloorSpeed = 1.13f;
@@ -82,14 +85,23 @@ namespace FWF.RoadBack
         private const float WalkClipCycleSeconds = 1.23f;
         private const float RunClipCycleSeconds = 0.83f;
         private const float RunStateSpeedThreshold = 2.45f;
+        private const float AgentHeight = 1.9f;
+        private const float AgentRadius = 0.35f;
+        private const float StuckTimeoutSeconds = 2.2f;
 
         private NavMeshAgent agent;
+        private NavMeshPath reusablePath;
         private RoadBackPlayerController player;
         private RadioRoomDoorLatch radioDoorLatch;
+        private RainCycleController rainController;
         private Coroutine captureRoutine;
+        private Coroutine bridgeRevealRoutine;
         private bool captureSequenceRunning;
+        private bool bridgeRevealActive;
+        private bool bridgeRevealCompleted;
+        private bool revealWalkingIntoFog;
         private Transform visualRoot;
-        private readonly RaycastHit[] groundHits = new RaycastHit[8];
+        private readonly RaycastHit[] groundHits = new RaycastHit[10];
         private float currentGroundLocalY;
         private float currentMoveAnimRate = 1f;
         private bool currentUsingRunClip;
@@ -102,8 +114,12 @@ namespace FWF.RoadBack
         private float sightExposureTimer;
         private float timeSinceSeen;
         private float searchTimer;
+        private int searchProbeCount;
+        private Vector3 currentSearchPoint;
+        private bool movingToSearchPoint;
         private float turnBeatTimer;
         private float stepTimer;
+        private float growlTimer;
         private bool inYardMode;
         private bool waitingForGeneratorRestart;
         private bool doorSlamApproaching;
@@ -113,11 +129,13 @@ namespace FWF.RoadBack
         private Vector3 lastRequestedDestination;
         private float repathCooldown;
         private Vector3 lastKnownPosition;
-        private string lastDetectionReason = "Caught by the stalker.";
+        private Vector3 lastProgressPos;
+        private float stuckTimer;
+        private string lastDetectionReason = "Caught by the Butcher.";
 
         public bool PatrolOnly => patrolOnly;
 
-        /// <summary>The story stalker (bridge and station), never one of the extras.</summary>
+        /// <summary>The single story Butcher.</summary>
         public static StalkerController FindMain()
         {
             foreach (var stalker in FindObjectsByType<StalkerController>())
@@ -128,11 +146,15 @@ namespace FWF.RoadBack
         public StalkerState CurrentState => state;
         public int CurrentPatrolIndex => patrolIndex;
         public Vector3[] BridgePatrolPoints => bridgePatrolPoints;
-        public bool IsPausedUnderBridge => state == StalkerState.Patrol && patrolIndex == 2 && pauseTimer > 0f;
+        public bool IsPausedUnderBridge => state == StalkerState.Patrol && patrolIndex == underBridgeWaypointIndex && pauseTimer > 0f;
         public bool IsWaitingForGeneratorRestart => waitingForGeneratorRestart;
         public Vector3 LastKnownPosition => lastKnownPosition;
         public bool IsInYardMode => inYardMode;
         public Animator CharacterAnimator => animator;
+
+        private bool IsRadioRoomLatched =>
+            (RoadBackState.Instance != null && RoadBackState.Instance.RadioRoomLatched)
+            || (radioDoorLatch != null && radioDoorLatch.IsWestLatched);
 
         public void Configure(Light lightComp, AudioSource stepSrc)
         {
@@ -142,9 +164,34 @@ namespace FWF.RoadBack
 
         private void Awake()
         {
+            reusablePath = new NavMeshPath();
+
+            // Enforce strictly one main Butcher in the scene
+            if (!patrolOnly)
+            {
+                var others = FindObjectsByType<StalkerController>();
+                for (int i = 0; i < others.Length; i++)
+                {
+                    if (others[i] != this && !others[i].patrolOnly)
+                    {
+                        Destroy(gameObject);
+                        return;
+                    }
+                }
+            }
+
+            // Ensure no stray duplicate glimpse decoy remains active
+            var strayGlimpse = GameObject.Find("DistantStalkerGlimpse");
+            if (strayGlimpse != null && strayGlimpse != gameObject)
+            {
+                strayGlimpse.SetActive(false);
+            }
+
             agent = GetComponent<NavMeshAgent>();
             if (agent != null)
             {
+                agent.radius = AgentRadius;
+                agent.height = AgentHeight;
                 agent.speed = patrolSpeed;
                 agent.angularSpeed = 320f;
                 agent.acceleration = 14f;
@@ -172,12 +219,17 @@ namespace FWF.RoadBack
             player = FindAnyObjectByType<RoadBackPlayerController>();
             playerSearched = true;
             radioDoorLatch = FindAnyObjectByType<RadioRoomDoorLatch>();
+            rainController = FindAnyObjectByType<RainCycleController>();
 
-            // Enable NavMeshAgent in Start() strictly AFTER NavMeshSurface.OnEnable() has registered NavMeshData!
+            SanitizePatrolWaypoints();
+            ResetGrowlTimer();
+
+            // Enable NavMeshAgent in Start() strictly AFTER NavMeshSurface.OnEnable() has registered NavMeshData.
             if (agent != null)
             {
                 if (!agent.enabled) agent.enabled = true;
-                if (!agent.isOnNavMesh && NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 4f, NavMesh.AllAreas))
+                Vector3 safeStart = StalkerTerritory.ClampToAllowedArea(transform.position, inYardMode, IsRadioRoomLatched);
+                if (!agent.isOnNavMesh && NavMesh.SamplePosition(safeStart, out NavMeshHit hit, 3f, NavMesh.AllAreas))
                     agent.Warp(hit.position);
             }
 
@@ -186,8 +238,23 @@ namespace FWF.RoadBack
                 RoadBackState.Instance.NoiseEmitted += OnNoiseHeard;
             }
 
+            lastProgressPos = transform.position;
             MoveToTarget(bridgePatrolPoints[0], patrolSpeed);
             SnapVisualToGround(immediate: true);
+        }
+
+        private void SanitizePatrolWaypoints()
+        {
+            if (bridgePatrolPoints != null)
+            {
+                for (int i = 0; i < bridgePatrolPoints.Length; i++)
+                    bridgePatrolPoints[i] = StalkerTerritory.ClampToAllowedArea(bridgePatrolPoints[i], false, true);
+            }
+            if (yardSearchPoints != null)
+            {
+                for (int i = 0; i < yardSearchPoints.Length; i++)
+                    yardSearchPoints[i] = StalkerTerritory.ClampToAllowedArea(yardSearchPoints[i], true, true);
+            }
         }
 
         private void LateUpdate()
@@ -209,6 +276,7 @@ namespace FWF.RoadBack
             if (game != null && (game.IsPaused || game.IsTransitioning || game.EndingPlayed || game.IsInStartFlow))
             {
                 StopMovement();
+                if (facingLight != null && game.IsInStartFlow) facingLight.enabled = false;
                 if (animator != null)
                 {
                     if (game.IsPaused)
@@ -224,34 +292,38 @@ namespace FWF.RoadBack
                 return;
             }
 
+            if (facingLight != null && state != StalkerState.Withdrawn) facingLight.enabled = true;
             if (animator != null) animator.speed = 1f;
 
             if (captureSequenceRunning)
             {
                 StopMovement();
-                if (player != null)
-                {
-                    Vector3 look = player.transform.position - transform.position;
-                    look.y = 0f;
-                    if (look.sqrMagnitude > 0.01f)
-                    {
-                        transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(look), Time.deltaTime * 10f);
-                    }
-                }
+                FaceTarget(player != null ? player.transform.position : transform.position + transform.forward, 10f);
                 UpdateAnimatorLocomotion(0f, false);
+                return;
+            }
+
+            if (bridgeRevealActive)
+            {
+                float revealSpeed = revealWalkingIntoFog ? 0.85f : (agent != null && agent.isOnNavMesh ? agent.velocity.magnitude : 0f);
+                UpdateAnimatorLocomotion(revealSpeed, false);
+                UpdateFacingLightColor();
                 return;
             }
 
             if (state == StalkerState.DoorSlam)
             {
-                // Restore movement cleanly if game was paused mid-approach during DoorSlam
                 if (doorSlamApproaching && agent != null && agent.isOnNavMesh && agent.isStopped)
                     agent.isStopped = false;
                 float slamSpeed = doorSlamApproaching && agent != null && agent.isOnNavMesh ? agent.velocity.magnitude : 0f;
-                UpdateAnimatorLocomotion(slamSpeed, doorSlamApproaching);
+                UpdateAnimatorLocomotion(slamSpeed, doorSlamApproaching && slamSpeed > 0.25f);
                 return;
             }
-            if (state == StalkerState.Withdrawn) return;
+            if (state == StalkerState.Withdrawn)
+            {
+                if (facingLight != null) facingLight.enabled = false;
+                return;
+            }
             if (waitingForGeneratorRestart)
             {
                 StopMovement();
@@ -265,19 +337,162 @@ namespace FWF.RoadBack
             }
             if (repathCooldown > 0f) repathCooldown -= Time.deltaTime;
 
+            EnforceTerritoryAndLockedRooms();
             UpdateSightCheck();
             UpdateStateMachine();
+            UpdateStuckWatchdog();
             UpdateFootstepAudio();
+            UpdateGrowlAudio();
             UpdateFacingLightColor();
             UpdateAnimatorLocomotion();
+        }
+
+        /// <summary>
+        /// Uses the one real Butcher for the post-gate reveal: he stands visibly under the Lookout lantern
+        /// right after the East Service Gate opens, threatens with a growl, and is then completely swallowed
+        /// by a rolling bank of storm fog before quietly returning to his Ravine patrol (zero visible pop-out).
+        /// </summary>
+        public void TriggerBridgeReveal(Transform playerTransform)
+        {
+            if (patrolOnly || inYardMode || state != StalkerState.Patrol || bridgeRevealActive || bridgeRevealCompleted) return;
+            bridgeRevealCompleted = true;
+            if (bridgeRevealRoutine != null) StopCoroutine(bridgeRevealRoutine);
+            bridgeRevealRoutine = StartCoroutine(BridgeRevealRoutine(playerTransform));
+        }
+
+        private IEnumerator BridgeRevealRoutine(Transform playerTransform)
+        {
+            bridgeRevealActive = true;
+            StopMovement();
+
+            // Stage visibly under the warm Lookout lantern (X=72.8, Y=4.0, Z=67.8) facing west toward the open gate
+            Vector3 lookoutPos = new Vector3(72.8f, 4.0f, 67.8f);
+            WarpRaw(lookoutPos);
+            Vector3 watchPos = playerTransform != null ? playerTransform.position : new Vector3(55f, 3f, 65f);
+            FaceTarget(watchPos, 20f);
+
+            PlayBootScrape();
+            if (RoadBackState.Instance != null)
+            {
+                RoadBackState.Instance.AddCaption("[Through the open gate, a heavy figure stands beneath the lookout lantern...]", 3.4f);
+            }
+
+            // Hold visibly so the player clearly sees him; cut straight to fog if player rushes close (<9m)
+            float lookWait = 0f;
+            const float holdMax = 2.6f;
+            while (lookWait < holdMax)
+            {
+                if (RoadBackState.Instance != null && RoadBackState.Instance.IsPaused) { yield return null; continue; }
+                lookWait += Time.deltaTime;
+                if (playerTransform != null)
+                {
+                    FaceTarget(playerTransform.position, 5f);
+                    if (Vector3.Distance(playerTransform.position, transform.position) < 9.5f) break;
+                }
+                yield return null;
+            }
+
+            // Threat beat: Alert snap + guttural growl + Taunt
+            TriggerAnimator(AlertHash);
+            PlayGrowl(alert: true, showCaption: true);
+
+            float beatWait = 0f;
+            while (beatWait < 1.15f)
+            {
+                if (RoadBackState.Instance != null && RoadBackState.Instance.IsPaused) { yield return null; continue; }
+                beatWait += Time.deltaTime;
+                if (playerTransform != null)
+                {
+                    FaceTarget(playerTransform.position, 5f);
+                    if (Vector3.Distance(playerTransform.position, transform.position) < 8.0f) break;
+                }
+                yield return null;
+            }
+            TriggerAnimator(TauntHash);
+
+            // Roll in a dense bank of sea fog directly over & in front of the Butcher to conceal him completely
+            bool hiddenInFog = false;
+            Vector3 viewerPos = playerTransform != null ? playerTransform.position : new Vector3(58f, 3f, 67f);
+            if (RoadBackState.Instance != null)
+            {
+                RoadBackState.Instance.AddCaption("[A thick bank of sea fog rolls across the lookout...]", 3.2f);
+            }
+
+            ButcherFogBank.Spawn(
+                transform.position,
+                viewerPos,
+                onFullyHidden: () =>
+                {
+                    hiddenInFog = true;
+                    // Silently reposition inside his Ravine patrol territory behind the Cable Shed while 100% hidden
+                    WarpTo(bridgePatrolPoints[0]);
+                },
+                onCleared: () =>
+                {
+                    if (RoadBackState.Instance != null && !RoadBackState.Instance.EndingPlayed)
+                    {
+                        RoadBackState.Instance.AddCaption("[The fog thins. The lookout is empty.]", 3.0f);
+                    }
+                });
+
+            // While the fog builds, step slowly backward deeper into the mist so his silhouette dissolves naturally
+            revealWalkingIntoFog = true;
+            float fadeWalk = 0f;
+            while (!hiddenInFog && fadeWalk < 2.2f)
+            {
+                if (RoadBackState.Instance != null && RoadBackState.Instance.IsPaused) { yield return null; continue; }
+                fadeWalk += Time.deltaTime;
+                transform.position += Vector3.right * (0.75f * Time.deltaTime);
+                yield return null;
+            }
+            revealWalkingIntoFog = false;
+
+            bridgeRevealActive = false;
+            bridgeRevealRoutine = null;
+            patrolIndex = 0;
+            MoveToTarget(bridgePatrolPoints[0], patrolSpeed);
+        }
+
+        private void WarpRaw(Vector3 pos)
+        {
+            hasActiveDestination = false;
+            repathCooldown = 0f;
+            if (agent != null && agent.isOnNavMesh) agent.Warp(pos);
+            else if (agent != null && NavMesh.SamplePosition(pos, out NavMeshHit hit, 2.5f, NavMesh.AllAreas)) agent.Warp(hit.position);
+            else transform.position = pos;
+            SnapVisualToGround(immediate: true);
+        }
+
+        private void EnforceTerritoryAndLockedRooms()
+        {
+            bool latched = IsRadioRoomLatched;
+            Vector3 pos = transform.position;
+            if (StalkerTerritory.IsForbidden(pos, latched, inYardMode))
+            {
+                Vector3 safe = StalkerTerritory.ClampToAllowedArea(pos, inYardMode, latched);
+                WarpTo(safe);
+                ResumeDefaultBehavior();
+                return;
+            }
+
+            // Hard leash: if physics or momentum pushes him >1.5m outside his active territory, pull back to patrol
+            var bounds = StalkerTerritory.GetBounds(inYardMode);
+            if (pos.x < bounds.MinX - 1.5f || pos.x > bounds.MaxX + 1.5f ||
+                pos.z < bounds.MinZ - 1.5f || pos.z > bounds.MaxZ + 1.5f)
+            {
+                if (state == StalkerState.Pursue || state == StalkerState.Investigate)
+                {
+                    EnterSearchAt(StalkerTerritory.ClampToAllowedArea(pos, inYardMode, latched));
+                }
+            }
         }
 
         private void UpdateSightCheck()
         {
             if (player == null || state == StalkerState.DoorSlam || state == StalkerState.Withdrawn) return;
 
-            // Teaching stretch (west of runoff) keeps damage/sight disabled
-            if (!patrolOnly && !inYardMode && player.transform.position.x < 66f)
+            // Teaching stretch (west of culvert) keeps damage/sight disabled
+            if (!patrolOnly && !inYardMode && player.transform.position.x < 68f)
             {
                 sightExposureTimer = 0f;
                 return;
@@ -286,24 +501,28 @@ namespace FWF.RoadBack
             bool visibleNow = HasLineOfSightToPlayer(out float dist);
             if (visibleNow)
             {
-                lastKnownPosition = player.transform.position;
+                Vector3 playerPos = player.transform.position;
+                bool playerReachableInZone = StalkerTerritory.IsInsideTerritory(playerPos, inYardMode)
+                    && !StalkerTerritory.IsForbidden(playerPos, IsRadioRoomLatched, inYardMode);
+                lastKnownPosition = StalkerTerritory.ClampToAllowedArea(playerPos, inYardMode, IsRadioRoomLatched);
                 timeSinceSeen = 0f;
 
                 if (state == StalkerState.ChaseApproach && turnBeatTimer > 0f)
                 {
-                    return; // Give the authored 1-second turn beat at yard strip
+                    return; // Preserve the authored 1-second turn beat at yard strip
                 }
 
                 sightExposureTimer += Time.deltaTime;
-                if (sightExposureTimer >= sightCommitSeconds && state != StalkerState.Pursue)
+                if (sightExposureTimer >= sightCommitSeconds && state != StalkerState.Pursue && playerReachableInZone)
                 {
                     lastDetectionReason = inYardMode ? "Caught in the station yard." : patrolOnly ? "Spotted." : "Spotted near the ravine.";
                     EnterPursue();
                 }
 
-                // Capture check: <= 1.2m with clear view (respecting 1s radio room entry grace window)
+                // Fair capture check: never capture inside crouch tunnels, latched radio room, or during door grace
                 bool inDoorGrace = radioDoorLatch != null && radioDoorLatch.IsInEntryGraceWindow;
-                if (state == StalkerState.Pursue && dist <= captureDistance && !inDoorGrace)
+                bool safeInRoom = IsRadioRoomLatched && playerPos.x >= 144.8f;
+                if (state == StalkerState.Pursue && dist <= captureDistance && !inDoorGrace && !safeInRoom && !player.IsInTube)
                 {
                     TriggerCapture();
                 }
@@ -319,21 +538,38 @@ namespace FWF.RoadBack
         {
             distance = float.MaxValue;
             if (player == null) return false;
+            if (player.IsInTube) return false;
+            if (IsRadioRoomLatched && player.transform.position.x >= 144.8f) return false;
 
             Vector3 eye = transform.position + Vector3.up * 1.45f;
-            Vector3 target = player.UpperBodyPosition;
-            Vector3 delta = target - eye;
+            Vector3 chest = player.UpperBodyPosition;
+            Vector3 head = chest + Vector3.up * 0.28f;
+            Vector3 delta = chest - eye;
             distance = delta.magnitude;
-            if (distance > maxSightDistance) return false;
+
+            float effectiveSight = maxSightDistance;
+            if (player.IsCrouched && rainController != null && rainController.IsHeavyRainActive)
+            {
+                effectiveSight *= 0.75f;
+            }
+            if (distance > effectiveSight) return false;
 
             float angle = Vector3.Angle(transform.forward, delta.normalized);
             if (angle > viewConeHalfAngle) return false;
 
-            if (Physics.Raycast(eye, delta.normalized, out RaycastHit hit, distance, visionBlockerMask, QueryTriggerInteraction.Ignore))
+            return RayHitsPlayer(eye, chest) || RayHitsPlayer(eye, head);
+        }
+
+        private bool RayHitsPlayer(Vector3 origin, Vector3 target)
+        {
+            Vector3 d = target - origin;
+            float dist = d.magnitude;
+            if (dist < 0.05f) return true;
+            if (Physics.Raycast(origin, d / dist, out RaycastHit hit, dist, visionBlockerMask, QueryTriggerInteraction.Ignore))
             {
                 return hit.transform == player.transform || hit.transform.IsChildOf(player.transform);
             }
-            return true;
+            return false;
         }
 
         private void OnNoiseHeard(NoisePulse pulse)
@@ -350,14 +586,23 @@ namespace FWF.RoadBack
             }
 
             if (waitingForGeneratorRestart) return;
-
-            // Do not react to noises on the early teaching stretch west of the lookout
             if (!patrolOnly && !inYardMode && pulse.Position.x < 68f) return;
+
+            // Ignore noises coming from far outside our territory (3.5m border margin) or inside forbidden tunnels/rooms
+            var bounds = StalkerTerritory.GetBounds(inYardMode);
+            if (pulse.Position.x < bounds.MinX - 3.5f || pulse.Position.x > bounds.MaxX + 3.5f ||
+                pulse.Position.z < bounds.MinZ - 3.5f || pulse.Position.z > bounds.MaxZ + 3.5f)
+            {
+                return;
+            }
 
             float dist = Vector3.Distance(transform.position, pulse.Position);
             if (dist > pulse.EffectiveRadius) return;
 
-            lastKnownPosition = pulse.Position;
+            Vector3 safeNoisePos = StalkerTerritory.ClampToAllowedArea(pulse.Position, inYardMode, IsRadioRoomLatched);
+            if (!HasSufficientHeadroom(safeNoisePos)) return;
+
+            lastKnownPosition = safeNoisePos;
             lastDetectionReason = pulse.SourceLabel.Contains("bridge") || pulse.SourceLabel.Contains("plank")
                 ? "You were heard on the bridge."
                 : $"Heard ({pulse.SourceLabel}).";
@@ -370,12 +615,15 @@ namespace FWF.RoadBack
 
             state = StalkerState.Investigate;
             searchTimer = 0f;
+            searchProbeCount = 0;
+            movingToSearchPoint = false;
             PlayBootScrape();
+            PlayGrowl(alert: false, showCaption: false);
             MoveToTarget(lastKnownPosition, investigateSpeed);
 
             if (game != null)
             {
-                game.AddCaption("[Boot scrape — stalker turns toward the sound]");
+                game.AddCaption("[Boot scrape — the Butcher turns toward the sound]");
             }
         }
 
@@ -388,19 +636,7 @@ namespace FWF.RoadBack
                     break;
 
                 case StalkerState.Investigate:
-                    if (ReachedDestination(0.7f))
-                    {
-                        searchTimer += Time.deltaTime;
-                        transform.Rotate(0f, Mathf.Sin(searchTimer * 2.2f) * 55f * Time.deltaTime, 0f);
-                        if (searchTimer >= searchDurationSeconds)
-                        {
-                            ResumeDefaultBehavior();
-                        }
-                    }
-                    else
-                    {
-                        MoveToTarget(lastKnownPosition, investigateSpeed);
-                    }
+                    UpdateSearchOrInvestigate(investigateSpeed);
                     break;
 
                 case StalkerState.ChaseApproach:
@@ -408,30 +644,99 @@ namespace FWF.RoadBack
                     break;
 
                 case StalkerState.Pursue:
+                    // If the player escaped outside our territory or into a tunnel, stop at the edge and search
+                    if (player != null && (player.IsInTube || !StalkerTerritory.IsInsideTerritory(player.transform.position, inYardMode)))
+                    {
+                        EnterSearchAt(StalkerTerritory.ClampToAllowedArea(lastKnownPosition, inYardMode, IsRadioRoomLatched));
+                        break;
+                    }
                     MoveToTarget(lastKnownPosition, pursueSpeed);
                     if (timeSinceSeen >= loseSightSeconds)
                     {
-                        state = StalkerState.Search;
-                        searchTimer = 0f;
+                        EnterSearchAt(lastKnownPosition);
                     }
                     break;
 
                 case StalkerState.Search:
-                    if (!ReachedDestination(0.8f))
-                    {
-                        MoveToTarget(lastKnownPosition, investigateSpeed);
-                    }
-                    else
-                    {
-                        searchTimer += Time.deltaTime;
-                        transform.Rotate(0f, Mathf.Sin(searchTimer * 2.5f) * 70f * Time.deltaTime, 0f);
-                        if (searchTimer >= searchDurationSeconds)
-                        {
-                            ResumeDefaultBehavior();
-                        }
-                    }
+                    UpdateSearchOrInvestigate(patrolSpeed * 1.15f);
                     break;
             }
+        }
+
+        private void EnterSearchAt(Vector3 point)
+        {
+            state = StalkerState.Search;
+            searchTimer = 0f;
+            searchProbeCount = 0;
+            movingToSearchPoint = false;
+            lastKnownPosition = StalkerTerritory.ClampToAllowedArea(point, inYardMode, IsRadioRoomLatched);
+            MoveToTarget(lastKnownPosition, investigateSpeed);
+        }
+
+        private void UpdateSearchOrInvestigate(float moveSpeed)
+        {
+            if (movingToSearchPoint)
+            {
+                if (ReachedDestination(0.75f))
+                {
+                    movingToSearchPoint = false;
+                    StopMovement();
+                }
+                else
+                {
+                    MoveToTarget(currentSearchPoint, patrolSpeed * 1.05f);
+                }
+                return;
+            }
+
+            if (!ReachedDestination(0.85f) && searchProbeCount == 0)
+            {
+                MoveToTarget(lastKnownPosition, moveSpeed);
+                return;
+            }
+
+            // Active cover-checking: scan, then pace cautiously to 1-2 nearby valid points within territory
+            StopMovement();
+            searchTimer += Time.deltaTime;
+            transform.Rotate(0f, Mathf.Sin(searchTimer * 2.3f) * 60f * Time.deltaTime, 0f);
+
+            if (searchProbeCount < 2 && searchTimer >= 1.4f * (searchProbeCount + 1))
+            {
+                searchProbeCount++;
+                if (TryPickNearbySearchPoint(lastKnownPosition, out Vector3 probe))
+                {
+                    currentSearchPoint = probe;
+                    movingToSearchPoint = true;
+                    MoveToTarget(currentSearchPoint, patrolSpeed * 1.05f);
+                    return;
+                }
+            }
+
+            if (searchTimer >= searchDurationSeconds)
+            {
+                ResumeDefaultBehavior();
+            }
+        }
+
+        private bool TryPickNearbySearchPoint(Vector3 origin, out Vector3 result)
+        {
+            for (int attempt = 0; attempt < 6; attempt++)
+            {
+                float angle = Random.Range(0f, Mathf.PI * 2f);
+                float dist = Random.Range(2.4f, 3.8f);
+                Vector3 candidate = origin + new Vector3(Mathf.Cos(angle) * dist, 0f, Mathf.Sin(angle) * dist);
+                candidate = StalkerTerritory.ClampToAllowedArea(candidate, inYardMode, IsRadioRoomLatched);
+                if (NavMesh.SamplePosition(candidate, out NavMeshHit hit, 1.4f, agent != null ? agent.areaMask : NavMesh.AllAreas)
+                    && !StalkerTerritory.IsForbidden(hit.position, IsRadioRoomLatched, inYardMode)
+                    && HasSufficientHeadroom(hit.position)
+                    && IsPathComplete(hit.position))
+                {
+                    result = hit.position;
+                    return true;
+                }
+            }
+            result = origin;
+            return false;
         }
 
         private void UpdatePatrol()
@@ -457,13 +762,7 @@ namespace FWF.RoadBack
             if (pauseTimer > 0f)
             {
                 pauseTimer -= Time.deltaTime;
-                // Look directly under the bridge supports while paused at waypoint 2 (95,3,63)
-                Vector3 lookDir = new Vector3(88f, 3f, 68f) - transform.position;
-                lookDir.y = 0f;
-                if (lookDir.sqrMagnitude > 0.01f)
-                {
-                    transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(lookDir), Time.deltaTime * 4f);
-                }
+                FaceTarget(new Vector3(88f, 3f, 68f), 4f);
                 if (pauseTimer <= 0f)
                 {
                     patrolIndex = (patrolIndex + 1) % bridgePatrolPoints.Length;
@@ -473,9 +772,9 @@ namespace FWF.RoadBack
             }
 
             Vector3 target = bridgePatrolPoints[patrolIndex];
-            if (ReachedDestination(0.65f))
+            if (ReachedDestination(0.7f))
             {
-                if (patrolIndex == 2)
+                if (patrolIndex == underBridgeWaypointIndex)
                 {
                     pauseTimer = underBridgePauseSeconds;
                     StopMovement();
@@ -497,19 +796,12 @@ namespace FWF.RoadBack
             if (turnBeatTimer > 0f)
             {
                 turnBeatTimer -= Time.deltaTime;
-                if (player != null)
-                {
-                    Vector3 look = player.transform.position - transform.position;
-                    look.y = 0f;
-                    if (look.sqrMagnitude > 0.01f)
-                    {
-                        transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(look), Time.deltaTime * 5f);
-                    }
-                }
+                if (player != null) FaceTarget(player.transform.position, 5f);
 
                 if (turnBeatTimer <= 0f)
                 {
-                    lastKnownPosition = player != null ? player.transform.position : new Vector3(133f, 8f, 61f);
+                    Vector3 chaseTarget = player != null ? player.transform.position : new Vector3(133f, 8f, 61f);
+                    lastKnownPosition = StalkerTerritory.ClampToAllowedArea(chaseTarget, true, IsRadioRoomLatched);
                     lastDetectionReason = "Caught in the station yard.";
                     EnterPursue();
                 }
@@ -519,19 +811,19 @@ namespace FWF.RoadBack
             if (approachIndex < stationApproachPoints.Length)
             {
                 Vector3 wp = stationApproachPoints[approachIndex];
-                if (ReachedDestination(0.65f))
+                if (ReachedDestination(0.7f))
                 {
                     approachIndex++;
                     if (approachIndex >= stationApproachPoints.Length)
                     {
-                        // 1-second turn beat & boot scrape at the exposed yard strip
                         StopMovement();
                         turnBeatTimer = 1.0f;
                         PlayBootScrape();
+                        PlayGrowl(alert: true, showCaption: true);
                         TriggerAnimator(AlertHash);
                         if (RoadBackState.Instance != null)
                         {
-                            RoadBackState.Instance.AddCaption("[Boot scrape — stalker locks onto you in the yard!]");
+                            RoadBackState.Instance.AddCaption("[Boot scrape — the Butcher locks onto you in the yard!]");
                         }
                     }
                     else
@@ -549,27 +841,58 @@ namespace FWF.RoadBack
         public void BeginStationChaseApproach()
         {
             if (state == StalkerState.Withdrawn || state == StalkerState.DoorSlam) return;
+            if (bridgeRevealRoutine != null) { StopCoroutine(bridgeRevealRoutine); bridgeRevealRoutine = null; bridgeRevealActive = false; }
+            ButcherFogBank.ClearActive();
             waitingForGeneratorRestart = false;
             inYardMode = true;
             state = StalkerState.ChaseApproach;
             approachIndex = 0;
             turnBeatTimer = 0f;
             sightExposureTimer = 0f;
-            WarpTo(stationApproachPoints[0]);
+
+            // Choose an out-of-sight staging point behind the off-route ramp crest so he never pops in on-screen
+            Vector3 spawn = PickHiddenYardApproachStart();
+            WarpTo(spawn);
             MoveToTarget(stationApproachPoints[0], investigateSpeed * 1.15f);
+        }
+
+        private Vector3 PickHiddenYardApproachStart()
+        {
+            Vector3[] candidates =
+            {
+                new Vector3(122.2f, 6.4f, 72.5f),
+                stationApproachPoints[0],
+                new Vector3(123.0f, 6.6f, 66.0f)
+            };
+            var cam = Camera.main;
+            if (cam == null) return stationApproachPoints[0];
+
+            for (int i = 0; i < candidates.Length; i++)
+            {
+                Vector3 dir = (candidates[i] + Vector3.up * 1.2f) - cam.transform.position;
+                bool inFront = Vector3.Dot(cam.transform.forward, dir.normalized) > 0.35f;
+                bool blocked = Physics.Linecast(cam.transform.position, candidates[i] + Vector3.up * 1.2f, visionBlockerMask, QueryTriggerInteraction.Ignore);
+                if (!inFront || blocked) return candidates[i];
+            }
+            return candidates[0];
         }
 
         public void OnRadioRoomLatched(Vector3 doorPos, RoadBackPlayerController playerRef)
         {
             if (state == StalkerState.Withdrawn) return;
-            StartCoroutine(DoorSlamAndWithdrawRoutine(doorPos, playerRef));
+            // Immediately guarantee the Butcher is strictly outside the latched west doorway!
+            Vector3 outsideDoor = new Vector3(Mathf.Min(doorPos.x - 1.3f, 144.0f), doorPos.y, doorPos.z);
+            if (transform.position.x >= 144.3f)
+            {
+                WarpTo(outsideDoor);
+            }
+            StartCoroutine(DoorSlamAndWithdrawRoutine(doorPos, outsideDoor, playerRef));
         }
 
-        private IEnumerator DoorSlamAndWithdrawRoutine(Vector3 doorPos, RoadBackPlayerController playerRef)
+        private IEnumerator DoorSlamAndWithdrawRoutine(Vector3 doorPos, Vector3 outsideDoor, RoadBackPlayerController playerRef)
         {
             state = StalkerState.DoorSlam;
             doorSlamApproaching = true;
-            Vector3 outsideDoor = doorPos + new Vector3(-1.3f, 0f, 0f);
             MoveToTarget(outsideDoor, pursueSpeed);
 
             float wait = 0f;
@@ -581,7 +904,9 @@ namespace FWF.RoadBack
 
             doorSlamApproaching = false;
             StopMovement();
+            FaceTarget(doorPos, 15f);
             TriggerAnimator(AttackHash);
+            PlayGrowl(alert: true, showCaption: false);
 
             if (RoadBackAudio.Instance != null)
             {
@@ -593,7 +918,7 @@ namespace FWF.RoadBack
             }
             if (RoadBackState.Instance != null)
             {
-                RoadBackState.Instance.AddCaption("[Heavy blow slams the radio room door — then silence]", 4.5f);
+                RoadBackState.Instance.AddCaption("[Heavy blow slams the radio room door — a ragged growl, then silence]", 4.5f);
             }
 
             yield return new WaitForSeconds(1.2f);
@@ -604,25 +929,30 @@ namespace FWF.RoadBack
         {
             state = StalkerState.Withdrawn;
             StopMovement();
-            WarpTo(new Vector3(104f, 4f, 76f));
+            if (facingLight != null) facingLight.enabled = false;
+            WarpTo(bridgePatrolPoints[0]);
             gameObject.SetActive(false);
         }
 
         public void ResetToSafeStart(bool yardGeneratorCheckpoint)
         {
-            if (captureRoutine != null)
-            {
-                StopCoroutine(captureRoutine);
-                captureRoutine = null;
-            }
+            if (captureRoutine != null) { StopCoroutine(captureRoutine); captureRoutine = null; }
+            if (bridgeRevealRoutine != null) { StopCoroutine(bridgeRevealRoutine); bridgeRevealRoutine = null; }
+            ButcherFogBank.ClearActive();
             captureSequenceRunning = false;
+            bridgeRevealActive = false;
+            revealWalkingIntoFog = false;
             gameObject.SetActive(true);
             sightExposureTimer = 0f;
             timeSinceSeen = 0f;
             searchTimer = 0f;
+            searchProbeCount = 0;
+            movingToSearchPoint = false;
             pauseTimer = 0f;
             turnBeatTimer = 0f;
+            stuckTimer = 0f;
             alertSoundPlayed = false;
+            ResetGrowlTimer();
 
             if (animator != null && animator.isActiveAndEnabled && animator.runtimeAnimatorController != null)
             {
@@ -638,7 +968,7 @@ namespace FWF.RoadBack
                 inYardMode = true;
                 waitingForGeneratorRestart = true;
                 state = StalkerState.Patrol;
-                WarpTo(new Vector3(116f, 5.5f, 77f)); // Hold off-route at fair distance until player pulls generator lever!
+                WarpTo(new Vector3(116f, 5.5f, 77f)); // Hold off-route at fair distance until generator lever is pulled
                 StopMovement();
             }
             else
@@ -650,16 +980,19 @@ namespace FWF.RoadBack
                 WarpTo(bridgePatrolPoints[0]);
                 MoveToTarget(bridgePatrolPoints[0], patrolSpeed);
             }
+            lastProgressPos = transform.position;
         }
 
         private void EnterPursue()
         {
             state = StalkerState.Pursue;
             timeSinceSeen = 0f;
+            stuckTimer = 0f;
             if (!alertSoundPlayed)
             {
                 alertSoundPlayed = true;
                 PlayBootScrape();
+                PlayGrowl(alert: true, showCaption: true);
             }
             MoveToTarget(lastKnownPosition, pursueSpeed);
             if (RoadBackState.Instance != null)
@@ -672,6 +1005,9 @@ namespace FWF.RoadBack
         {
             state = StalkerState.Patrol;
             searchTimer = 0f;
+            searchProbeCount = 0;
+            movingToSearchPoint = false;
+            stuckTimer = 0f;
             alertSoundPlayed = false;
             if (inYardMode)
             {
@@ -683,9 +1019,62 @@ namespace FWF.RoadBack
             }
         }
 
+        private void UpdateStuckWatchdog()
+        {
+            bool shouldBeMoving = (state == StalkerState.Patrol && pauseTimer <= 0f)
+                || (state == StalkerState.ChaseApproach && turnBeatTimer <= 0f)
+                || state == StalkerState.Pursue
+                || ((state == StalkerState.Investigate || state == StalkerState.Search) && (movingToSearchPoint || searchProbeCount == 0));
+
+            if (!shouldBeMoving)
+            {
+                stuckTimer = 0f;
+                lastProgressPos = transform.position;
+                return;
+            }
+
+            float movedSq = (transform.position - lastProgressPos).sqrMagnitude;
+            if (movedSq >= 0.04f)
+            {
+                stuckTimer = 0f;
+                lastProgressPos = transform.position;
+                return;
+            }
+
+            stuckTimer += Time.deltaTime;
+            if (stuckTimer < StuckTimeoutSeconds) return;
+
+            stuckTimer = 0f;
+            lastProgressPos = transform.position;
+            if (state == StalkerState.Patrol)
+            {
+                if (inYardMode && yardSearchPoints.Length > 0)
+                {
+                    yardSearchIndex = (yardSearchIndex + 1) % yardSearchPoints.Length;
+                    MoveToTarget(yardSearchPoints[yardSearchIndex], investigateSpeed);
+                }
+                else if (bridgePatrolPoints.Length > 0)
+                {
+                    patrolIndex = (patrolIndex + 1) % bridgePatrolPoints.Length;
+                    MoveToTarget(bridgePatrolPoints[patrolIndex], patrolSpeed);
+                }
+            }
+            else if (state == StalkerState.Pursue || state == StalkerState.Investigate || state == StalkerState.Search)
+            {
+                ResumeDefaultBehavior();
+            }
+            else if (state == StalkerState.ChaseApproach && approachIndex < stationApproachPoints.Length)
+            {
+                approachIndex++;
+                if (approachIndex < stationApproachPoints.Length)
+                    MoveToTarget(stationApproachPoints[approachIndex], investigateSpeed * 1.15f);
+            }
+        }
+
         private void TriggerCapture()
         {
             if (captureSequenceRunning) return;
+            if (player != null && (player.IsInTube || (IsRadioRoomLatched && player.transform.position.x >= 144.8f))) return;
             StopMovement();
             if (captureAttackLeadSeconds > 0.01f && isActiveAndEnabled)
             {
@@ -703,11 +1092,12 @@ namespace FWF.RoadBack
         {
             TriggerAnimator(AttackHash);
             PlayBootScrape();
+            PlayGrowl(alert: true, showCaption: false);
             float elapsed = 0f;
             while (elapsed < captureAttackLeadSeconds)
             {
                 var game = RoadBackState.Instance;
-                if (game != null && (game.IsTransitioning || game.EndingPlayed))
+                if (game != null && (game.IsTransitioning || game.EndingPlayed || (IsRadioRoomLatched && player != null && player.transform.position.x >= 144.8f)))
                 {
                     captureSequenceRunning = false;
                     captureRoutine = null;
@@ -730,17 +1120,18 @@ namespace FWF.RoadBack
         private void UpdateAnimatorLocomotion()
         {
             float speed = agent != null && agent.isOnNavMesh ? new Vector3(agent.velocity.x, 0f, agent.velocity.z).magnitude : 0f;
-            bool isRunning = state == StalkerState.Pursue
-                || state == StalkerState.Investigate
+            bool isRunning = speed > 0.25f && (
+                state == StalkerState.Pursue
+                || (state == StalkerState.Investigate && searchProbeCount == 0)
                 || (state == StalkerState.ChaseApproach && turnBeatTimer <= 0f)
-                || (state == StalkerState.DoorSlam && doorSlamApproaching);
+                || (state == StalkerState.DoorSlam && doorSlamApproaching));
             UpdateAnimatorLocomotion(speed, isRunning);
         }
 
         private void UpdateAnimatorLocomotion(float speed, bool isRunning)
         {
             if (animator == null || !animator.isActiveAndEnabled || animator.runtimeAnimatorController == null) return;
-            bool useRun = speed > 0.15f && (isRunning || speed >= RunStateSpeedThreshold);
+            bool useRun = speed > 0.2f && (isRunning || speed >= RunStateSpeedThreshold);
             float rate = speed <= 0.12f
                 ? 1f
                 : (useRun
@@ -758,16 +1149,21 @@ namespace FWF.RoadBack
         private void SnapVisualToGround(bool immediate)
         {
             if (visualRoot == null || visualRoot == transform) return;
-            Vector3 origin = transform.position + Vector3.up * 1.15f;
-            int count = Physics.RaycastNonAlloc(origin, Vector3.down, groundHits, 2.5f, visionBlockerMask, QueryTriggerInteraction.Ignore);
+            Vector3 origin = transform.position + Vector3.up * 0.65f;
+            int count = Physics.RaycastNonAlloc(origin, Vector3.down, groundHits, 1.8f, visionBlockerMask, QueryTriggerInteraction.Ignore);
             float bestGroundY = float.NegativeInfinity;
             for (int i = 0; i < count; i++)
             {
-                var col = groundHits[i].collider;
+                var hit = groundHits[i];
+                var col = hit.collider;
                 if (col == null || col.transform == transform || col.transform.IsChildOf(transform)) continue;
-                if (groundHits[i].point.y > bestGroundY)
+                if (player != null && (col.transform == player.transform || col.transform.IsChildOf(player.transform))) continue;
+                // Only accept flat/walkable ground surfaces below step height (ignore barrels/railings/lintels)
+                if (hit.normal.y < 0.7f) continue;
+                if (hit.point.y > transform.position.y + 0.35f) continue;
+                if (hit.point.y > bestGroundY)
                 {
-                    bestGroundY = groundHits[i].point.y;
+                    bestGroundY = hit.point.y;
                 }
             }
 
@@ -798,6 +1194,60 @@ namespace FWF.RoadBack
             }
         }
 
+        private void ResetGrowlTimer()
+        {
+            growlTimer = Random.Range(minGrowlInterval, maxGrowlInterval);
+        }
+
+        private void UpdateGrowlAudio()
+        {
+            if (state != StalkerState.Patrol && state != StalkerState.Investigate && state != StalkerState.Search) return;
+            growlTimer -= Time.deltaTime;
+            if (growlTimer > 0f) return;
+
+            ResetGrowlTimer();
+            PlayGrowl(alert: false, showCaption: true);
+        }
+
+        public void PlayGrowl(bool alert, bool showCaption)
+        {
+            var audio = RoadBackAudio.Instance;
+            if (audio == null) return;
+            var clip = alert ? audio.ButcherAlertGrowlClip : audio.ButcherGrowlClip;
+            if (clip == null) return;
+
+            float vol = alert ? 0.78f : 0.56f;
+            if (player != null)
+            {
+                Vector3 from = transform.position + Vector3.up * 1.4f;
+                Vector3 dir = player.UpperBodyPosition - from;
+                float dist = dir.magnitude;
+                if (dist > 34f) return;
+                if (Physics.Raycast(from, dir.normalized, out RaycastHit hit, dist, visionBlockerMask, QueryTriggerInteraction.Ignore))
+                {
+                    if (hit.transform != player.transform && !hit.transform.IsChildOf(player.transform))
+                        vol *= 0.45f;
+                }
+                if (showCaption && dist <= 22f && RoadBackState.Instance != null)
+                {
+                    RoadBackState.Instance.AddCaption(
+                        alert ? "[A sharp, guttural snarl cuts through the rain!]" : "[A low, ragged growl rumbles in the dark]",
+                        2.8f);
+                }
+            }
+
+            float pitch = alert ? Random.Range(0.86f, 0.96f) : Random.Range(0.90f, 1.08f);
+            if (stepAudioSource != null && stepAudioSource.isActiveAndEnabled)
+            {
+                stepAudioSource.pitch = pitch;
+                stepAudioSource.PlayOneShot(clip, vol * RoadBackGraphicsSettings.CurrentSfxVolume);
+            }
+            else
+            {
+                audio.PlayAtPoint(clip, transform.position + Vector3.up * 1.4f, vol, 30f, pitch);
+            }
+        }
+
         private void UpdateFootstepAudio()
         {
             float speed = agent != null && agent.isOnNavMesh ? agent.velocity.magnitude : 0f;
@@ -810,7 +1260,6 @@ namespace FWF.RoadBack
                 stepTimer = Mathf.Clamp((cycle * 0.5f) / Mathf.Max(0.5f, currentMoveAnimRate), 0.22f, 0.75f);
                 if (stepAudioSource != null && RoadBackAudio.Instance != null)
                 {
-                    // Muffle steps behind solid walls (pump room / tank)
                     float vol = 0.55f;
                     if (player != null)
                     {
@@ -832,97 +1281,172 @@ namespace FWF.RoadBack
         private void UpdateFacingLightColor()
         {
             if (facingLight == null) return;
-            switch (state)
+            Color target = state switch
             {
-                case StalkerState.Pursue:
-                    facingLight.color = new Color(1f, 0.25f, 0.16f);
-                    break;
-                case StalkerState.Investigate:
-                case StalkerState.Search:
-                case StalkerState.ChaseApproach:
-                    facingLight.color = new Color(1f, 0.72f, 0.22f);
-                    break;
-                default:
-                    facingLight.color = new Color(0.95f, 0.94f, 0.85f);
-                    break;
+                StalkerState.Pursue => new Color(1f, 0.25f, 0.16f),
+                StalkerState.Investigate or StalkerState.Search or StalkerState.ChaseApproach => new Color(1f, 0.72f, 0.22f),
+                _ => new Color(0.95f, 0.94f, 0.85f)
+            };
+            facingLight.color = Color.Lerp(facingLight.color, target, Mathf.Clamp01(Time.deltaTime * 6f));
+        }
+
+        private void FaceTarget(Vector3 targetPos, float speed)
+        {
+            Vector3 look = targetPos - transform.position;
+            look.y = 0f;
+            if (look.sqrMagnitude > 0.01f)
+            {
+                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(look), Time.deltaTime * speed);
             }
+        }
+
+        public bool HasSufficientHeadroom(Vector3 pos)
+        {
+            if (StalkerTerritory.IsInLowClearanceTunnel(pos)) return false;
+            Vector3 origin = pos + Vector3.up * 0.45f;
+            if (Physics.SphereCast(origin, 0.28f, Vector3.up, out RaycastHit hit, 1.42f, visionBlockerMask, QueryTriggerInteraction.Ignore))
+            {
+                if (hit.collider != null
+                    && hit.collider.transform != transform
+                    && !hit.collider.transform.IsChildOf(transform)
+                    && (player == null || !hit.collider.transform.IsChildOf(player.transform)))
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        private bool IsPathComplete(Vector3 destination)
+        {
+            if (agent == null || !agent.isOnNavMesh) return false;
+            return NavMesh.CalculatePath(transform.position, destination, agent.areaMask, reusablePath)
+                && reusablePath.status == NavMeshPathStatus.PathComplete;
         }
 
         public string GetCurrentPatrolLegLabel()
         {
-            switch (patrolIndex)
-            {
-                case 0: return "East loop -> C (Fence Post)";
-                case 1: return "C (Fence) -> B (Shed Corner)";
-                case 2: return IsPausedUnderBridge ? "Paused under A (Bridge Beam)" : "B (Shed) -> A (Bridge Beam)";
-                case 3: return "A (Bridge) -> South Bank (away)";
-                default: return "South Bank -> C (Fence Post)";
-            }
+            if (inYardMode) return $"Yard patrol ({yardSearchIndex + 1}/{yardSearchPoints.Length})";
+            if (IsPausedUnderBridge) return "Paused under bridge beam";
+            return $"Ravine patrol ({patrolIndex + 1}/{bridgePatrolPoints.Length})";
         }
 
         public string GetDebugSummary()
         {
             float dist = player != null ? Vector3.Distance(transform.position, player.transform.position) : -1f;
-            return $"Stalker: {state} | Dist: {dist:0.0}m\n" +
+            return $"Butcher: {state} | Dist: {dist:0.0}m\n" +
                    $"Sight: {sightExposureTimer:0.00}/{sightCommitSeconds:0.0}s | LastKnown: {lastKnownPosition:F1}\n" +
-                   $"YardMode: {inYardMode} | PatrolIdx: {patrolIndex}";
+                   $"Zone: {(inYardMode ? "Station Yard" : "Ravine")} | {GetCurrentPatrolLegLabel()}";
         }
 
         private void WarpTo(Vector3 pos)
         {
             hasActiveDestination = false;
             repathCooldown = 0f;
+            Vector3 safePos = StalkerTerritory.IsForbidden(pos, IsRadioRoomLatched, inYardMode)
+                ? StalkerTerritory.ClampToAllowedArea(pos, inYardMode, IsRadioRoomLatched)
+                : pos;
             if (agent != null && agent.isOnNavMesh)
             {
-                agent.Warp(pos);
+                agent.Warp(safePos);
             }
-            else if (agent != null && NavMesh.SamplePosition(pos, out NavMeshHit hit, 3f, NavMesh.AllAreas))
+            else if (agent != null && NavMesh.SamplePosition(safePos, out NavMeshHit hit, 2.5f, NavMesh.AllAreas))
             {
                 agent.Warp(hit.position);
             }
             else
             {
-                transform.position = pos;
+                transform.position = safePos;
             }
             SnapVisualToGround(immediate: true);
         }
 
         private void MoveToTarget(Vector3 destination, float speed)
         {
+            bool latched = IsRadioRoomLatched;
+            Vector3 safeDest = (state == StalkerState.DoorSlam || state == StalkerState.ChaseApproach)
+                ? destination
+                : StalkerTerritory.ClampToAllowedArea(destination, inYardMode, latched);
+
+            if (state != StalkerState.DoorSlam && (!HasSufficientHeadroom(safeDest) || StalkerTerritory.IsForbidden(safeDest, latched, inYardMode)))
+            {
+                if (state == StalkerState.Pursue || state == StalkerState.Investigate)
+                {
+                    EnterSearchAt(transform.position);
+                }
+                return;
+            }
+
             if (agent != null && agent.isOnNavMesh)
             {
                 bool wasStopped = agent.isStopped;
-                agent.isStopped = false;
                 agent.speed = speed;
-                bool targetMoved = !hasActiveDestination || (destination - lastRequestedDestination).sqrMagnitude > 0.16f;
+                bool targetMoved = !hasActiveDestination || (safeDest - lastRequestedDestination).sqrMagnitude > 0.16f;
                 if (wasStopped || targetMoved || repathCooldown <= 0f || (!agent.pathPending && !agent.hasPath))
                 {
-                    agent.SetDestination(destination);
-                    lastRequestedDestination = destination;
+                    if (NavMesh.CalculatePath(transform.position, safeDest, agent.areaMask, reusablePath))
+                    {
+                        if (reusablePath.status == NavMeshPathStatus.PathComplete)
+                        {
+                            agent.isStopped = false;
+                            agent.SetPath(reusablePath);
+                        }
+                        else if (reusablePath.status == NavMeshPathStatus.PathPartial && reusablePath.corners.Length > 1)
+                        {
+                            Vector3 edge = reusablePath.corners[reusablePath.corners.Length - 1];
+                            if (!StalkerTerritory.IsForbidden(edge, latched, inYardMode) && HasSufficientHeadroom(edge))
+                            {
+                                agent.isStopped = false;
+                                agent.SetPath(reusablePath);
+                            }
+                            else
+                            {
+                                StopMovement();
+                                if (state == StalkerState.Pursue || state == StalkerState.Investigate) EnterSearchAt(transform.position);
+                            }
+                        }
+                        else
+                        {
+                            StopMovement();
+                            if (state == StalkerState.Pursue || state == StalkerState.Investigate) EnterSearchAt(transform.position);
+                        }
+                    }
+                    else
+                    {
+                        agent.isStopped = false;
+                        agent.SetDestination(safeDest);
+                    }
+                    lastRequestedDestination = safeDest;
                     hasActiveDestination = true;
                     repathCooldown = 0.25f;
                 }
                 return;
             }
 
-            // Wall-safe progressive off-NavMesh recovery; never warp across solid walls/gates.
+            // Tight, capsule-checked off-NavMesh recovery (never warps through walls, doors, or tunnels)
             if (agent != null && agent.enabled)
             {
-                Vector3 eye = transform.position + Vector3.up * 1.1f;
-                float[] radii = { 0.9f, 2.4f, 5.0f };
+                Vector3 p1 = transform.position + Vector3.up * 0.4f;
+                Vector3 p2 = transform.position + Vector3.up * 1.65f;
+                float[] radii = { 0.5f, 1.2f, 2.0f };
                 for (int i = 0; i < radii.Length; i++)
                 {
                     if (NavMesh.SamplePosition(transform.position, out var recovery, radii[i], agent.areaMask))
                     {
-                        Vector3 candEye = recovery.position + Vector3.up * 1.1f;
-                        if (!Physics.Linecast(eye, candEye, visionBlockerMask, QueryTriggerInteraction.Ignore))
+                        if (StalkerTerritory.IsForbidden(recovery.position, latched, inYardMode)
+                            || !HasSufficientHeadroom(recovery.position))
+                            continue;
+
+                        Vector3 move = recovery.position - transform.position;
+                        float len = move.magnitude;
+                        if (len < 0.05f || !Physics.CapsuleCast(p1, p2, 0.32f, move / len, len, visionBlockerMask, QueryTriggerInteraction.Ignore))
                         {
                             agent.Warp(recovery.position);
                             if (agent.isOnNavMesh)
                             {
                                 agent.isStopped = false;
                                 agent.speed = speed;
-                                agent.SetDestination(destination);
+                                agent.SetDestination(safeDest);
                                 return;
                             }
                         }
@@ -930,18 +1454,13 @@ namespace FWF.RoadBack
                 }
             }
 
-            // Still unreachable: hold a stationary search posture instead of clipping through walls!
+            // Unreachable: hold stationary search instead of clipping through walls
             if (state == StalkerState.Pursue || state == StalkerState.Investigate)
             {
                 state = StalkerState.Search;
                 searchTimer = 0f;
             }
-            Vector3 to = destination - transform.position;
-            Vector3 flat = new Vector3(to.x, 0f, to.z);
-            if (flat.sqrMagnitude > 0.04f)
-            {
-                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(flat.normalized), Time.deltaTime * 5f);
-            }
+            FaceTarget(safeDest, 5f);
         }
 
         private void StopMovement()
@@ -958,6 +1477,9 @@ namespace FWF.RoadBack
             if (agent != null && agent.isOnNavMesh)
             {
                 if (agent.pathPending) return false;
+                if (!agent.hasPath) return true;
+                if (agent.pathStatus != NavMeshPathStatus.PathComplete)
+                    return agent.remainingDistance <= threshold + 0.35f;
                 return agent.remainingDistance <= threshold;
             }
             Vector3 target = state == StalkerState.Patrol

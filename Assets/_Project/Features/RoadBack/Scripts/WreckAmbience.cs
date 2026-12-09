@@ -13,8 +13,9 @@ namespace FWF.RoadBack
         [SerializeField] private AudioSource hazardClickSource;
 
         private const string CabRadioResource = "RoadBack/WreckRadio";
-        private const float DuckRadius = 16f;
-        private const float CloseEffectsGain = 0.45f;
+        private const float DuckRadius = 18f;
+        private const float CloseEffectsGain = 0.16f;
+        private const float CloseMusicGain = 0.05f;
 
         private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
@@ -74,7 +75,7 @@ namespace FWF.RoadBack
             cabTuneSource.spatialBlend = 1f;
             cabTuneSource.rolloffMode = AudioRolloffMode.Linear;
             cabTuneSource.dopplerLevel = 0f;
-            cabVolume = cabTuneSource.volume;
+            cabVolume = Mathf.Max(cabTuneSource.volume, 0.76f);
         }
 
         private void MoveRadioToCab(BoxCollider hull)
@@ -106,10 +107,14 @@ namespace FWF.RoadBack
         {
             var state = RoadBackState.Instance;
             bool gameplay = state != null && !state.IsInStartFlow && !state.IsPaused && !state.EndingPlayed;
-            float effectsGain = UpdateCabRadio(state, gameplay);
+            float effectsGain = UpdateCabRadio(state, gameplay, out float musicGain);
             var audio = RoadBackAudio.Instance;
             // Rain runs on its own sources in RainCycleController.
-            if (audio != null) audio.WreckEffectsGain = effectsGain;
+            if (audio != null)
+            {
+                audio.WreckEffectsGain = effectsGain;
+                audio.WreckMusicGain = musicGain;
+            }
             if (state != null && state.IsPaused) return;
 
             if (hazardClickSource != null && hazardClickSource.clip == null && audio != null)
@@ -130,8 +135,9 @@ namespace FWF.RoadBack
             }
         }
 
-        private float UpdateCabRadio(RoadBackState state, bool gameplay)
+        private float UpdateCabRadio(RoadBackState state, bool gameplay, out float musicGain)
         {
+            musicGain = 1f;
             if (cabTuneSource == null || cabTuneSource.clip == null) return 1f;
             cabTuneSource.mute = !gameplay;
             if (!gameplay) return 1f;
@@ -151,14 +157,20 @@ namespace FWF.RoadBack
 
             float distance = Vector3.Distance(cachedPlayer.transform.position, cabTuneSource.transform.position);
             float proximity = 1f - Mathf.InverseLerp(cabTuneSource.minDistance, DuckRadius, distance);
-            return Mathf.SmoothStep(1f, CloseEffectsGain, proximity * radioFade);
+            float duckAmount = proximity * radioFade;
+            musicGain = Mathf.SmoothStep(1f, CloseMusicGain, duckAmount);
+            return Mathf.SmoothStep(1f, CloseEffectsGain, duckAmount);
         }
 
         private void OnDisable()
         {
             if (cabTuneSource != null) cabTuneSource.Stop();
             cabStarted = false;
-            if (RoadBackAudio.Instance != null) RoadBackAudio.Instance.WreckEffectsGain = 1f;
+            if (RoadBackAudio.Instance != null)
+            {
+                RoadBackAudio.Instance.WreckEffectsGain = 1f;
+                RoadBackAudio.Instance.WreckMusicGain = 1f;
+            }
         }
 
         private void UpdateHazardLensGlow(bool lit)
