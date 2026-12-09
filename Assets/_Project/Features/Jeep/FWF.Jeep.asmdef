@@ -1,0 +1,6 @@
+{
+  "name": "FWF.Jeep",
+  "rootNamespace": "FWF.Jeep",
+  "references": ["FWF.RoadBack", "UnityEngine.UI", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Core.Runtime"],
+  "autoReferenced": true
+}
