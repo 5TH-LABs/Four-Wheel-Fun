@@ -824,7 +824,7 @@ namespace FWF.RoadBack
                         }
                     }
                     stepAudioSource.pitch = Random.Range(0.85f, 1.02f);
-                    stepAudioSource.PlayOneShot(RoadBackAudio.Instance.FootstepRockClip, vol);
+                    stepAudioSource.PlayOneShot(RoadBackAudio.Instance.FootstepRockClip, vol * RoadBackGraphicsSettings.CurrentSfxVolume);
                 }
             }
         }

@@ -25,8 +25,12 @@ namespace FWF.RoadBack
                 idleStarted = true;
                 idleAudioSource.clip = RoadBackAudio.Instance.TruckIdleLoop;
                 idleAudioSource.loop = true;
-                idleAudioSource.volume = 0.65f;
+                idleAudioSource.volume = 0.65f * RoadBackGraphicsSettings.CurrentSfxVolume;
                 idleAudioSource.Play();
+            }
+            else if (idleStarted && idleAudioSource != null)
+            {
+                idleAudioSource.volume = 0.65f * RoadBackGraphicsSettings.CurrentSfxVolume;
             }
         }
 

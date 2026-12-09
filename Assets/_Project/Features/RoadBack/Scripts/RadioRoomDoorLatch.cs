@@ -109,7 +109,7 @@ namespace FWF.RoadBack
             if (RoadBackAudio.Instance != null)
             {
                 Vector3 door = eastDoorLeaf != null ? eastDoorLeaf.position : transform.position;
-                RoadBackAudio.Instance.PlayAtPoint(RoadBackAudio.Instance.MetalDoorClip, door, 0.16f, 16f);
+                RoadBackAudio.Instance.PlayAtPoint(RoadBackAudio.Instance.MetalDoorClip, door, 0.50f, 16f);
             }
             RoadBackState.Instance?.AddCaption("[The east exit bolt snaps open and the Checkpoint 3 barrier lifts.]", 4.2f);
         }

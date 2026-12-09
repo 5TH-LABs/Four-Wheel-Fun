@@ -263,7 +263,7 @@ namespace FWF.RoadBack
                 radioAudioSource.loop = true;
                 radioAudioSource.Play();
             }
-            radioAudioSource.volume = Mathf.Lerp(0.45f, Station != null && Station.Clean ? 0.03f : 0.18f, Clarity);
+            radioAudioSource.volume = Mathf.Lerp(0.45f, Station != null && Station.Clean ? 0.03f : 0.18f, Clarity) * RoadBackGraphicsSettings.CurrentSfxVolume;
 
             var clip = Station != null && Station.Id == "wreck-song" ? RoadBackAudio.Instance.CabTuneClip : RadioSignals.For(Station);
             if (voice.clip != clip)
@@ -272,7 +272,7 @@ namespace FWF.RoadBack
                 voice.clip = clip;
             }
             if (clip && !voice.isPlaying) voice.Play();
-            voice.volume = Clarity * 0.6f;
+            voice.volume = Clarity * 0.6f * RoadBackGraphicsSettings.CurrentSfxVolume;
         }
 
         private void StopSound()

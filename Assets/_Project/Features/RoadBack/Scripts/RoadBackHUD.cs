@@ -215,12 +215,16 @@ namespace FWF.RoadBack
         private void BindSettings(RoadBackState state)
         {
             var volume = root.Q<Slider>("volume");
+            var musicVolume = root.Q<Slider>("music-volume");
+            var sfxVolume = root.Q<Slider>("sfx-volume");
             var sensitivity = root.Q<Slider>("sensitivity");
             var fov = root.Q<Slider>("fov");
             var captionsToggle = root.Q<Toggle>("captions-toggle");
             var effects = root.Q<Toggle>("effects-toggle");
             var showFps = root.Q<Toggle>("fps-toggle");
             volume.SetValueWithoutNotify(graphicsSettings.MasterVolume);
+            musicVolume?.SetValueWithoutNotify(graphicsSettings.MusicVolume);
+            sfxVolume?.SetValueWithoutNotify(graphicsSettings.SfxVolume);
             sensitivity.SetValueWithoutNotify(RoadBackSettings.Sensitivity);
             captionsToggle.SetValueWithoutNotify(RoadBackSettings.Captions);
             if (state != null)
@@ -230,12 +234,16 @@ namespace FWF.RoadBack
             }
             showFps.SetValueWithoutNotify(graphicsSettings.ShowFpsCounter);
             volume.RegisterValueChangedCallback(e => graphicsSettings.SetMasterVolume(e.newValue));
+            musicVolume?.RegisterValueChangedCallback(e => graphicsSettings.SetMusicVolume(e.newValue));
+            sfxVolume?.RegisterValueChangedCallback(e => graphicsSettings.SetSfxVolume(e.newValue));
             sensitivity.RegisterValueChangedCallback(e => { RoadBackSettings.Sensitivity = e.newValue; RoadBackSettings.Apply(state); });
             captionsToggle.RegisterValueChangedCallback(e => { RoadBackSettings.Captions = e.newValue; RoadBackSettings.Apply(state); });
             effects.RegisterValueChangedCallback(e => { if (state != null) state.ReduceCameraMotion = e.newValue; });
             fov.RegisterValueChangedCallback(e => { if (state != null) state.FieldOfView = e.newValue; });
             showFps.RegisterValueChangedCallback(e => graphicsSettings.SetShowFpsCounter(e.newValue));
             ShowValue(volume, v => Mathf.RoundToInt(v * 100f) + "%");
+            if (musicVolume != null) ShowValue(musicVolume, v => Mathf.RoundToInt(v * 100f) + "%");
+            if (sfxVolume != null) ShowValue(sfxVolume, v => Mathf.RoundToInt(v * 100f) + "%");
             ShowValue(sensitivity, v => Mathf.RoundToInt(v * 100f).ToString());
             ShowValue(fov, v => Mathf.RoundToInt(v) + "\u00b0");
 
@@ -500,7 +508,6 @@ namespace FWF.RoadBack
             var art = Resources.Load<Texture2D>("Comic/Boat/panel" + (page + 1));
             comicImage.style.backgroundImage = art != null ? new StyleBackground(art) : new StyleBackground(StyleKeyword.None);
             var audio = RoadBackAudio.Instance;
-            if (audio != null && page == 0) audio.PlayUi(audio.RainHeavyLoop, 0.45f);
             if (audio != null && page == ReefCard) { audio.PlayUi(audio.GateSlamClip, 0.9f); audio.PlayUi(audio.DoorThudClip, 0.8f); }
         }
 
@@ -967,7 +974,7 @@ namespace FWF.RoadBack
             ScoreRescue = true;
             var audio = RoadBackAudio.Instance;
             Vector3 listener = Camera.main != null ? Camera.main.transform.position : transform.position;
-            if (audio != null) audio.PlayAtPoint(audio.HelicopterClip, listener + new Vector3(-12f, 5f, 3f), 0.19f, 48f);
+            if (audio != null) audio.PlayAtPoint(audio.HelicopterClip, listener + new Vector3(-12f, 5f, 3f), 0.55f, 48f);
             yield return new WaitForSecondsRealtime(2.5f);
             yield return Fade(0f, 1f, 2.5f);
             endingTitle.text = "SIGNAL RECEIVED";
