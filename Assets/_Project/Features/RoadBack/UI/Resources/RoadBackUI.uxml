@@ -14,10 +14,10 @@
             <ui:VisualElement class="card objective">
                 <ui:Label text="OBJECTIVE" class="eyebrow" />
                 <ui:Label name="objective-text" class="body" />
-                <ui:Label name="health" class="eyebrow" />
                 <ui:VisualElement class="row">
                     <ui:Label name="fuse-badge" class="badge" />
                     <ui:Label name="cable-badge" class="badge" />
+                    <ui:Label name="loop-badge" class="badge" />
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement class="top-right">
@@ -33,12 +33,10 @@
             </ui:VisualElement>
             <ui:VisualElement class="bottom-left">
                 <ui:Label name="posture" class="badge" />
-                <ui:VisualElement name="stamina">
-                    <ui:Label text="STAMINA" class="eyebrow" />
-                    <ui:VisualElement class="bar"><ui:VisualElement name="stamina-fill" class="bar-fill" /></ui:VisualElement>
-                </ui:VisualElement>
                 <ui:Label text="Tab: Field kit  |  R: Walkie  |  M: Phone  |  J: Journal  |  Esc: Pause" class="hint" />
             </ui:VisualElement>
+            <!-- Winged vitals emblem: health, stamina and compass. Filled by RoadBackVitalsBadge. -->
+            <ui:VisualElement name="vitals" class="center-band vitals-band" picking-mode="Ignore" />
             <ui:VisualElement class="center-band caption-band" picking-mode="Ignore">
                 <ui:VisualElement name="captions" class="captions" />
             </ui:VisualElement>
