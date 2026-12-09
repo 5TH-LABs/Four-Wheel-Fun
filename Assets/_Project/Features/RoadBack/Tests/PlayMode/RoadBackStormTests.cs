@@ -257,24 +257,26 @@ namespace FWF.RoadBack.Tests.PlayMode
             float minGap = float.MaxValue;
             float lastEnd = -1f;
             bool inPulse = false;
-            float elapsed = 0f;
 
+            // Wall-clock, not accumulated deltaTime: the gap between pulses is a
+            // WaitForSeconds, which the test runner waits out without us sampling a frame for
+            // every tick of it. Summing deltaTime would score that whole gap as one frame.
             var strike = storm.Strike();
             while (strike.MoveNext())
             {
-                elapsed += Time.deltaTime;
+                float now = Time.time;
                 bool lit = storm.FlashAmount > 0.001f;
 
                 if (lit && !inPulse)
                 {
                     pulses++;
-                    if (lastEnd >= 0f) minGap = Mathf.Min(minGap, elapsed - lastEnd);
+                    if (lastEnd >= 0f) minGap = Mathf.Min(minGap, now - lastEnd);
                     inPulse = true;
                 }
                 else if (!lit && inPulse)
                 {
                     inPulse = false;
-                    lastEnd = elapsed;
+                    lastEnd = now;
                 }
 
                 yield return strike.Current;
