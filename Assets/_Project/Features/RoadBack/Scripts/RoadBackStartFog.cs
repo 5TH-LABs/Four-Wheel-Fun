@@ -25,10 +25,13 @@ namespace FWF.RoadBack
         // Half visibility at roughly 10 m (was ~15 m). Thick enough to close the world in,
         // still inside the torch's 22 m reach so the player can read the road ahead.
         [SerializeField] private float concealedDensity = 0.082f;
-        // Kept darker than it looks like it should be. Fog colour does not scale with the
-        // lighting grade, so a fog that reads fine by day becomes the brightest thing on screen
-        // once the scene is graded down — a pale sheet the torch and the lightning cannot beat.
-        [SerializeField] private Color concealedColor = new Color(0.020f, 0.026f, 0.031f);
+        // Fog colour does not scale with the lighting grade, so it stays dialled in by eye
+        // rather than derived: a fog that reads fine by day becomes the brightest thing on
+        // screen once the scene is graded down, a pale sheet the torch and lightning cannot
+        // beat. This is the F9 calibrator's "Fog colour 2" (twice the first pass's value),
+        // pulled roughly halfway off its blue cast so it reads as weather rather than as a
+        // tint. Grayscale ~0.05, still well inside the <0.1 the storm tests hold it to.
+        [SerializeField] private Color concealedColor = new Color(0.046f, 0.052f, 0.056f);
 
         private bool authoredCaptured;
         private bool authoredFog;
