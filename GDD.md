@@ -185,6 +185,7 @@ Windows build on a clean PC · full run to the ending and into loop 2 · 5-minut
 | D-036 | 12-09 | Loop 1 ends in a scripted, on-rails Jeep drive seen in third person (exception to D-002), with a speedometer and failing brakes. No free driving | the wreck becomes visibly your own doing; free driving does not fit the deadline | approved |
 | D-037 | 12-09 | Loop 2 Jeep shortcut: loop-1 knowledge reveals a spare battery; fit it, take the cab radio to the station. The 3-relay puzzle stays | loop 2 should reward what you remember | approved |
 | D-038 | 12-09 | The wreck is the only Jeep. Both loops power it, drive it up and move its radio into the station desk; loop 1 ends with the mimic reply and the crash back at the wreck; the beacon is lit only in loop 2. Replaces the parts order in D-037 | the team's story: you caused the wreck you found | approved |
+| D-039 | 12-09 | The forestry compound (front brick wall, locked gate, ladder) and `Pack28_Crouch_Only_Blockade` are concealed from the first frame by weather, never by switching the asset off: every renderer and collider stays as the Pack passes left it, and a world-anchored fog curtain stands in front of each, so closing in does not reveal them. Reveal trigger not yet chosen | the wall sat on the skyline from the wreck and gave the gate away before the road led there; hiding renderers made the structures vanish instead of fogging over | conceal approved, reveal open |
 
 ### The Road Back playable branch — forestry yard and handset
 
