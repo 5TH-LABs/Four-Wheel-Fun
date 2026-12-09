@@ -89,11 +89,11 @@ namespace FWF.RoadBack
             Add(staminaPercent);
 
             compass = Readout("compass", "vitals-compass");
-            compass.style.top = BadgeHeight * 0.5f - 20f;
+            compass.style.top = BadgeHeight * 0.5f - 28f;
             Add(compass);
 
             compassDegrees = Readout("compass-degrees", "vitals-compass-degrees");
-            compassDegrees.style.top = BadgeHeight * 0.5f + 6f;
+            compassDegrees.style.top = BadgeHeight * 0.5f + 4f;
             Add(compassDegrees);
 
             generateVisualContent += Draw;
