@@ -60,7 +60,7 @@ namespace FWF.RoadBack
                 {
                     YardAction.Gate => !kit.Entered,
                     YardAction.Ladder => kit.GateChecked && !kit.Entered && !kit.Climbing && !kit.AwaitingDescent,
-                    YardAction.Handset => kit.Entered && !kit.HasHandset,
+                    YardAction.Handset => kit.Entered && !kit.HasHandset && !RoadBackState.IsLastSignalLoop,
                     YardAction.Exit => !exitOpened && kit.Entered,
                     _ => true
                 };
@@ -96,6 +96,11 @@ namespace FWF.RoadBack
                     break;
 
                 case YardAction.Gate:
+                    if (state.NeedsJeepRadio)
+                    {
+                        state.AddCaption("[I need the radio from the wreck. The spare battery is under the boat-ramp tarp.]");
+                        return;
+                    }
                     if (RoadBackAudio.Instance)
                         RoadBackAudio.Instance.PlayAtPoint(RoadBackAudio.Instance.TinTagRattleClip, transform.position, 0.4f, 10f, 0.7f);
                     if (hardware && rattle == null) rattle = StartCoroutine(Rattle());

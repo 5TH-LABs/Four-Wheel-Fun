@@ -13,7 +13,8 @@ namespace FWF.RoadBack
         public bool IsRadio => isRadio;
         public Vector3 EyePosition => transform.TransformPoint(eyeOffset);
         public Vector3 Facing => transform.TransformDirection(facingOffset);
-        public override bool CanInteract => base.CanInteract && wreck != null && wreck.IsSettled;
+        public override bool CanInteract => base.CanInteract && wreck != null && wreck.IsSettled &&
+            (!isRadio || !RoadBackState.IsLastSignalLoop);
         public override string Prompt => isRadio
             ? (wreck.CabRadioOn ? "Turn off cab radio" : "Turn on cab radio")
             : "Sit on the bonnet";

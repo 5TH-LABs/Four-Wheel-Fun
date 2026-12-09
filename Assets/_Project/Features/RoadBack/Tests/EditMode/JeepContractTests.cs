@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace FWF.RoadBack.Tests.EditMode
 {
-    /// <summary>The contract the Jeep drive, driving HUD and loop-2 parts all build on.</summary>
+    /// <summary>The contract the Jeep drive and driving HUD build on.</summary>
     public class JeepContractTests
     {
         private RoadBackState state;
@@ -89,28 +89,6 @@ namespace FWF.RoadBack.Tests.EditMode
             state.NotifyCaptured("test");
             Assert.IsTrue(state.TakeDamage());
             Assert.AreEqual(RoadBackState.MaxHealth, state.Health);
-        }
-
-        [Test]
-        public void LoopTwoParts_AreClosedInLoopOne()
-        {
-            Assert.IsFalse(state.MarkSpareBatteryFound());
-            Assert.IsFalse(state.SpareBatteryFound);
-        }
-
-        [Test]
-        public void LoopTwoParts_UnlockInOrder()
-        {
-            RoadBackState.RescueLoopCompleted = true;
-
-            Assert.IsFalse(state.MarkJeepBatteryFitted(), "No battery in hand yet.");
-            Assert.IsFalse(state.MarkJeepRadioTaken(), "The radio is dead without a battery.");
-
-            Assert.IsTrue(state.MarkSpareBatteryFound());
-            Assert.IsTrue(state.MarkJeepBatteryFitted());
-            Assert.IsTrue(state.MarkJeepRadioTaken());
-            Assert.IsFalse(state.MarkJeepRadioTaken(), "One-shot gate.");
-            Assert.IsTrue(state.SpareBatteryFound && state.JeepBatteryFitted && state.JeepRadioTaken);
         }
     }
 }

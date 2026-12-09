@@ -161,6 +161,7 @@ namespace FWF.RoadBack
                 if (yi && yi.Action == YardAction.Handset)
                 {
                     shelfHandsetObject = yi.gameObject;
+                    if (RoadBackState.IsLastSignalLoop) shelfHandsetObject.SetActive(false);
                     break;
                 }
             }
@@ -256,7 +257,7 @@ namespace FWF.RoadBack
                 torchOn = snapshot.torchOn;
                 HasAxe = snapshot.hasAxe;
                 YardGateOpened = snapshot.gateOpened;
-                if (shelfHandsetObject) shelfHandsetObject.SetActive(!HasHandset);
+                if (shelfHandsetObject) shelfHandsetObject.SetActive(!HasHandset && !RoadBackState.IsLastSignalLoop);
                 foreach (var pickup in FindObjectsByType<AxePickupInteractable>(FindObjectsInactive.Include)) pickup.SetTaken(HasAxe);
                 foreach (var chain in FindObjectsByType<YardChainInteractable>(FindObjectsInactive.Include)) chain.SetOpen(YardGateOpened);
             }
@@ -265,7 +266,7 @@ namespace FWF.RoadBack
 
         public void InspectGate()
         {
-            if (!State || !State.RoadReturned || Entered) return;
+            if (!State || !State.RoadReturned || State.NeedsJeepRadio || Entered) return;
             GateChecked = true;
             State.AddCaption("[The chain draws tight. The padlock holds.]");
             State.SetObjective("Find another way inside");
@@ -369,7 +370,7 @@ namespace FWF.RoadBack
 
         public bool TakeHandset()
         {
-            if (!Entered || HasHandset || !State) return false;
+            if (!Entered || HasHandset || !State || RoadBackState.IsLastSignalLoop) return false;
             HasHandset = true;
             if (RoadBackAudio.Instance)
                 RoadBackAudio.Instance.PlayUi(RoadBackAudio.Instance.InteractChimeClip, 0.5f);
@@ -379,17 +380,12 @@ namespace FWF.RoadBack
             return true;
         }
 
-        /// <summary>
-        /// Last-signal loop: you start already carrying the handset, with the yard calls behind you.
-        /// The radio-room call (index 3) stays unanswered so it still rings after the latch.
-        /// </summary>
-        public void GrantHandsetForLastSignal()
+        internal void ReceiveJeepRadio()
         {
+            if (!State || !RoadBackState.IsLastSignalLoop || !State.HasJeepRadio) return;
             HasHandset = true;
-            GateChecked = true;
-            Entered = true;
-            ClearedCulvert = true;
-            answeredMask |= 0b0111;
+            // The pickup call describes the forestry handset. All later calls still use their normal milestones.
+            answeredMask |= 1;
             if (shelfHandsetObject) shelfHandsetObject.SetActive(false);
             RefreshHands();
             SaveCheckpointSnapshot();

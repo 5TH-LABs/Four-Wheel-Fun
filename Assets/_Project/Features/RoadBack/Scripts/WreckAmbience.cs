@@ -30,7 +30,10 @@ namespace FWF.RoadBack
         private RoadBackPlayerController cachedPlayer;
         private RoadBackOpeningImpact openingImpact;
 
-        public bool CabRadioOn { get; private set; } = true;
+        private bool cabRadioSwitchOn = true;
+        public bool CabRadioAvailable => !RoadBackState.IsLastSignalLoop ||
+            RoadBackState.Instance?.JeepParts == JeepPartsStage.BatteryFitted;
+        public bool CabRadioOn => CabRadioAvailable && (RoadBackState.IsLastSignalLoop || cabRadioSwitchOn);
         public AudioSource CabRadioSource => cabTuneSource;
         internal bool IsSettled => openingImpact == null || !openingImpact.isActiveAndEnabled;
 
@@ -89,11 +92,12 @@ namespace FWF.RoadBack
             cabTuneSource = speaker;
         }
 
-        internal void StartCabRadio() => CabRadioOn = true;
+        internal void StartCabRadio() => cabRadioSwitchOn = true;
 
         public void ToggleCabRadio()
         {
-            CabRadioOn = !CabRadioOn;
+            if (RoadBackState.IsLastSignalLoop) return;
+            cabRadioSwitchOn = !cabRadioSwitchOn;
             var audio = RoadBackAudio.Instance;
             if (audio != null) audio.PlayAtPoint(audio.RadioClickClip, cabTuneSource != null ? cabTuneSource.transform.position : transform.position, 0.52f, 8f);
         }
@@ -132,6 +136,12 @@ namespace FWF.RoadBack
             cabTuneSource.mute = !gameplay;
             if (!gameplay) return 1f;
 
+            if (!CabRadioAvailable)
+            {
+                if (cabStarted) cabTuneSource.Stop();
+                cabStarted = false;
+                return 1f;
+            }
             if (!cabStarted) RestartCabPhrase();
             radioFade = Mathf.MoveTowards(radioFade, CabRadioOn ? 1f : 0f, Time.deltaTime * 5f);
             cabTuneSource.volume = cabVolume * radioFade;
@@ -174,7 +184,7 @@ namespace FWF.RoadBack
 
         public void RestartCabPhrase()
         {
-            if (cabTuneSource != null && cabTuneSource.clip != null)
+            if (CabRadioAvailable && cabTuneSource != null && cabTuneSource.clip != null)
             {
                 cabTuneSource.Play();
                 cabStarted = true;

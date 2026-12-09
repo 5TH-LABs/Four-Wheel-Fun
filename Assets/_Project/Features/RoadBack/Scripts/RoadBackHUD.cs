@@ -92,6 +92,7 @@ namespace FWF.RoadBack
         public VisualElement Root => root;
         public bool IsNoteOpen => noteOpen;
         public bool IsRadioOpen => radioOpen;
+        public void AttachJeepDriveOverlay(VisualElement overlay) => hud.Insert(0, overlay);
         internal RoadBackGraphicsSettings GraphicsOptions => graphicsSettings;
 
         private void Awake()
@@ -760,7 +761,8 @@ namespace FWF.RoadBack
             bool seated = player != null && player.IsOnWreckBonnet;
             bool showGameplay = !FrontEndOpen && !showEndingOverlay && fadeAlpha < 0.95f;
             // Waking up: keep captions (you hear the crash with your eyes shut), hide the rest until you stand.
-            hud.EnableInClassList("hud-waking", RoadBackWakeUp.IsWaking || state.JeepDriving);
+            hud.EnableInClassList("hud-waking", RoadBackWakeUp.IsWaking);
+            hud.EnableInClassList("hud-driving", state.JeepDriving);
             bool showHud = showGameplay && !seated;
             Show(bonnetExit, showGameplay && seated && !paused && !state.IsTransitioning);
             Show(hud, showHud);

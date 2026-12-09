@@ -5,7 +5,7 @@ namespace FWF.RoadBack
 {
     /// <summary>
     /// Loop 2, "the last signal". Only acts after the full first loop (RoadBackState.RescueLoopCompleted).
-    /// You remember the route, so the run starts at the station with the fuse, cable and handset already in hand.
+    /// The player wakes at the shore and recovers the Jeep radio before continuing to the station.
     /// At the tower the beacon stays dark; a relay puzzle routes the mayday to the mainland instead (the escape).
     /// Added to the RoadBackState object at runtime, so the scene file is untouched.
     /// </summary>
@@ -21,32 +21,12 @@ namespace FWF.RoadBack
 
         private IEnumerator Start()
         {
-            if (!RoadBackState.RescueLoopCompleted) yield break;
-            // Let every Start() run first (field kit snapshot, generator panel, stalker).
+            if (!RoadBackState.IsLastSignalLoop) yield break;
             yield return null;
             var state = RoadBackState.Instance;
             if (state == null) yield break;
 
-            var kit = FindAnyObjectByType<RoadBackFieldKit>();
-            if (kit != null) kit.GrantHandsetForLastSignal();
             state.BeginLastSignalLoop();
-
-            var generator = FindAnyObjectByType<GeneratorPanelController>();
-            if (generator != null)
-            {
-                generator.TryInstallFuse();
-                generator.TryInstallCable();
-            }
-
-            foreach (var pickup in FindObjectsByType<PickupItemInteractable>())
-                pickup.gameObject.SetActive(false);
-
-            var player = FindAnyObjectByType<RoadBackPlayerController>();
-            state.GetCheckpointSpawn(out Vector3 position, out float yaw);
-            if (player != null) player.TeleportTo(position, yaw, true);
-
-            var butcher = StalkerController.FindMain();
-            if (butcher != null) butcher.ResetToSafeStart(true);
 
             BuildRelayPuzzle();
         }
