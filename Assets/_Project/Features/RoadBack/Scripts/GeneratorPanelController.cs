@@ -106,7 +106,7 @@ namespace FWF.RoadBack
             if (state.InstallFuse())
             {
                 if (installedFuseVisual != null) installedFuseVisual.SetActive(true);
-                if (RoadBackAudio.Instance != null) RoadBackAudio.Instance.PlayAtPoint(RoadBackAudio.Instance.DoorLatchClip, transform.position, 0.7f, 16f);
+                RoadBackAudio.Instance?.PlayEquipmentPlacement(transform.position);
                 if (hud != null) hud.ShowToast("Fuse installed.");
                 UpdateStatusLamp(state);
             }
@@ -133,7 +133,7 @@ namespace FWF.RoadBack
             if (state.InstallCable())
             {
                 if (installedCableVisual != null) installedCableVisual.SetActive(true);
-                if (RoadBackAudio.Instance != null) RoadBackAudio.Instance.PlayAtPoint(RoadBackAudio.Instance.DoorLatchClip, transform.position, 0.7f, 16f, 0.85f);
+                RoadBackAudio.Instance?.PlayEquipmentPlacement(transform.position);
                 if (hud != null) hud.ShowToast("Power cable connected.");
                 UpdateStatusLamp(state);
             }
@@ -177,8 +177,12 @@ namespace FWF.RoadBack
             {
                 generatorAudio.clip = RoadBackAudio.Instance.GeneratorLoop;
                 generatorAudio.loop = true;
-                generatorAudio.volume = 0.65f;
-                generatorAudio.Play();
+                generatorAudio.spatialBlend = 1f;
+                if (!generatorAudio.isPlaying)
+                {
+                    generatorAudio.volume = 0f;
+                    generatorAudio.Play();
+                }
             }
 
             state.AddCaption("[Generator roaring — radio door lit! Footsteps approaching from the west!]");
@@ -190,10 +194,17 @@ namespace FWF.RoadBack
         {
             leverPulled = false;
             if (leverPivot != null) leverPivot.localRotation = Quaternion.identity;
-            if (generatorAudio != null && generatorAudio.isPlaying) generatorAudio.Stop();
             if (radioDoorBeaconLight != null) radioDoorBeaconLight.enabled = false;
             if (pumpRoomExitLight != null) pumpRoomExitLight.enabled = false;
             if (generatorStatusLight != null) generatorStatusLight.color = new Color(0.95f, 0.72f, 0.18f);
+        }
+
+        private void Update()
+        {
+            if (generatorAudio == null || !generatorAudio.isPlaying) return;
+            float target = leverPulled ? 0.12f : 0f;
+            generatorAudio.volume = Mathf.MoveTowards(generatorAudio.volume, target, 0.2f * Time.deltaTime);
+            if (!leverPulled && generatorAudio.volume == 0f) generatorAudio.Stop();
         }
 
         private void UpdateStatusLamp(RoadBackState state)

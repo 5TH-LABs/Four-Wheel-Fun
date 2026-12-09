@@ -372,8 +372,6 @@ namespace FWF.RoadBack
         {
             if (!Entered || HasHandset || !State || RoadBackState.IsLastSignalLoop) return false;
             HasHandset = true;
-            if (RoadBackAudio.Instance)
-                RoadBackAudio.Instance.PlayUi(RoadBackAudio.Instance.InteractChimeClip, 0.5f);
             State.AddCaption("[Picked up forestry handset. Its receive light is blinking.]", 3.6f);
             State.SetObjective("The handset is flashing. Open inventory with Tab, select the walkie and click Answer.");
             SaveCheckpointSnapshot();
@@ -404,7 +402,7 @@ namespace FWF.RoadBack
         public void EquipAxe()
         {
             if (!HasAxe) return;
-            activeTool = HeldTool.Axe;
+            EquipTool(HeldTool.Axe);
             RefreshHands();
         }
 
@@ -427,9 +425,16 @@ namespace FWF.RoadBack
             SaveCheckpointSnapshot();
         }
 
+        private void EquipTool(HeldTool tool)
+        {
+            if (activeTool == tool) return;
+            activeTool = tool;
+            RoadBackAudio.Instance?.PlayEquip();
+        }
+
         public void EquipTorch()
         {
-            activeTool = HeldTool.Torch;
+            EquipTool(HeldTool.Torch);
             RefreshHands();
         }
 
@@ -443,7 +448,7 @@ namespace FWF.RoadBack
         {
             if (activeTool != HeldTool.Torch)
             {
-                activeTool = HeldTool.Torch;
+                EquipTool(HeldTool.Torch);
                 torchOn = true;
             }
             else
@@ -461,7 +466,7 @@ namespace FWF.RoadBack
                 toolBeforeHandset = activeTool;
                 torchOnBeforeHandset = torchOn;
             }
-            activeTool = HeldTool.Handset;
+            EquipTool(HeldTool.Handset);
             RefreshHands();
         }
 
