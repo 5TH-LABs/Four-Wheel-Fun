@@ -121,6 +121,7 @@ your eyes blink open from black while you lie on your back looking up into the r
 (~4.4 s, no control, captions stay). Reduce camera motion keeps the blink only, already standing.
 Settings include **Upscaling** (Off / DLSS / FSR): DLSS on NVIDIA RTX cards, FSR on other desktop GPUs, plain lower resolution (On) in the browser. DLSS adds about 55 MB to the Windows build.
 Text ≥ 18 px at 1080p; never colour alone; captions on by default; **Reduce effects** removes camera shake and keeps the rain in the eyes still and gentler.
+The menu uses its own score. The game music starts on the first opening card, crossfades into the Butcher track during an active encounter, and gives way to the rescue track after the coast guard reply in loop 2. Rain leads the mix wherever it is active.
 Rain gets in the eyes: soft, irregular splashes and an edge film that bend and blur the view, more when looking
 up, none under a roof; a blink (automatic, or V) sweeps them away. A hit darkens the screen edges red in one
 slow fade; a new checkpoint shows "Checkpoint saved".

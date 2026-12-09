@@ -289,14 +289,14 @@ namespace FWF.RoadBack
             if (ambientDrizzleSource != null)
             {
                 // Woodland rain-on-leaves softens significantly when stepping inside any dry shelter/cabin/culvert!
-                float outdoorVol = Mathf.Lerp(0.18f, 0.48f, intensity);
+                float outdoorVol = Mathf.Lerp(0.28f, 0.62f, intensity);
                 ambientDrizzleSource.volume = outdoorVol * Mathf.Lerp(1f, 0.32f, shelterBlend);
             }
 
             if (tinRoofHeavySource != null)
             {
                 // Metallic rain-on-tin patter stands out sharply under corrugated roofs and swells in heavy downpours!
-                float baseTin = Mathf.Lerp(0.06f, 0.65f, intensity);
+                float baseTin = Mathf.Lerp(0.10f, 0.74f, intensity);
                 float boostedTin = Mathf.Lerp(0.24f, 0.92f, intensity);
                 tinRoofHeavySource.volume = Mathf.Lerp(baseTin, boostedTin, tinRoofBlend);
             }

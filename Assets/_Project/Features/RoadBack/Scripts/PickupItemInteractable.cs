@@ -49,11 +49,6 @@ namespace FWF.RoadBack
             if (!ok) return;
 
             collected = true;
-            if (RoadBackAudio.Instance != null)
-            {
-                RoadBackAudio.Instance.PlayUi(RoadBackAudio.Instance.InteractChimeClip, 0.7f);
-            }
-
             var hud = FindAnyObjectByType<RoadBackHUD>();
             if (partType == RepairPartType.Fuse)
             {

@@ -37,7 +37,10 @@ namespace FWF.RoadBack
         public AudioClip SosTransmitClip { get; private set; }
         public AudioClip TruckIdleLoop { get; private set; }
         public AudioClip TruckAccelerateClip { get; private set; }
-        public AudioClip InteractChimeClip { get; private set; }
+        public AudioClip HelicopterClip { get; private set; }
+        public AudioClip MetalDoorClip { get; private set; }
+        private AudioClip equipClip;
+        private AudioClip placeEquipmentClip;
         public float WreckEffectsGain { get; internal set; } = 1f;
 
         private AudioSource uiSource;
@@ -59,7 +62,15 @@ namespace FWF.RoadBack
 
             InitOneShotPool();
             GenerateAllClips();
+            HelicopterClip = Resources.Load<AudioClip>("RoadBack/Mix/Helicopter");
+            MetalDoorClip = Resources.Load<AudioClip>("RoadBack/Mix/MetalDoor");
+            equipClip = Resources.Load<AudioClip>("RoadBack/Mix/Equip");
+            placeEquipmentClip = Resources.Load<AudioClip>("RoadBack/Mix/PlaceEquipment");
         }
+
+        public void PlayEquipmentPlacement(Vector3 position) => PlayAtPoint(placeEquipmentClip, position, 0.12f, 9f);
+
+        public void PlayEquip() => PlayUi(equipClip, 0.10f);
 
         private void InitOneShotPool()
         {
@@ -138,7 +149,8 @@ namespace FWF.RoadBack
             TinTagRattleClip = MakeMetallic("TinTagRattle", 0.45f, 1480f, 0.55f);
             GateRattleClip = MakeMetallic("GateRattle", 0.75f, 410f, 0.52f);
             GateSlamClip = MakeThud("GateSlam", 0.35f, 95f, 0.85f);
-            GeneratorLoop = MakeEngine("GeneratorLoop", 2.0f, 56f, 0.45f);
+            GeneratorLoop = Resources.Load<AudioClip>("RoadBack/Mix/Generator") ??
+                MakeEngine("GeneratorLoop", 2.0f, 56f, 0.45f);
             DoorLatchClip = MakeMetallic("DoorLatch", 0.22f, 880f, 0.65f);
             DoorThudClip = MakeThud("DoorThud", 0.45f, 68f, 0.95f);
             RadioStaticLoop = MakeFilteredNoise("RadioStatic", 2.0f, 0.24f, 0.85f);
@@ -148,7 +160,6 @@ namespace FWF.RoadBack
             SosTransmitClip = MakeNotes("SosTransmit", new[] { 587.33f, 587.33f, 880f }, 0.35f, 0.18f, 0.42f, false);
             TruckIdleLoop = MakeEngine("TruckIdle", 2.2f, 42f, 0.42f);
             TruckAccelerateClip = MakeAccelerate("TruckAccel", 3.0f, 44f, 115f, 0.55f);
-            InteractChimeClip = MakeNotes("InteractChime", new[] { 523.25f, 659.25f }, 0.09f, 0.02f, 0.25f, false);
         }
 
         private static AudioClip MakeNotes(string name, float[] freqs, float noteLen, float gapLen, float amp, bool warm)

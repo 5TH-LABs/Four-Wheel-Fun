@@ -92,6 +92,12 @@ namespace FWF.RoadBack
         public VisualElement Root => root;
         public bool IsNoteOpen => noteOpen;
         public bool IsRadioOpen => radioOpen;
+        internal bool ScoreMenuVisible { get; private set; }
+        internal bool ScoreOpeningCutscene => comicTimeRemaining > 0f;
+        internal bool ScoreRescue { get; private set; }
+        internal bool ScoreSheltered => rain != null && rain.UnderRoof;
+        internal bool ButcherChasing => stalker != null &&
+            (stalker.CurrentState == StalkerState.Pursue || stalker.CurrentState == StalkerState.ChaseApproach);
         public void AttachJeepDriveOverlay(VisualElement overlay) => hud.Insert(0, overlay);
         internal RoadBackGraphicsSettings GraphicsOptions => graphicsSettings;
 
@@ -176,6 +182,7 @@ namespace FWF.RoadBack
 
         private void Start()
         {
+            RoadBackScore.Bind(this);
             if (!GetComponent<RoadBackScreenEffects>()) gameObject.AddComponent<RoadBackScreenEffects>();
             player = FindAnyObjectByType<RoadBackPlayerController>();
             rain = FindAnyObjectByType<RainCycleController>();
@@ -430,6 +437,7 @@ namespace FWF.RoadBack
         private void EnterMenu()
         {
             if (!homeActive) return;
+            RoadBackScore.NotifyPlayerInput();
             startupCompleted = true;
             StopStartup();
             Show(root.Q("startup"), false);
@@ -446,6 +454,7 @@ namespace FWF.RoadBack
 
         private void ShowTitle()
         {
+            ScoreMenuVisible = true;
             Show(title, true);
             Focus("play");
         }
@@ -473,6 +482,7 @@ namespace FWF.RoadBack
 
         private void PlayPressed()
         {
+            RoadBackScore.NotifyPlayerInput();
             Show(title, false);
             if (RoadBackState.LoopCount > 0) { StartGame(); return; }
             Show(comic, true);
@@ -954,6 +964,10 @@ namespace FWF.RoadBack
                 yield return null;
             yield return new WaitForSecondsRealtime(1f);
             state.AddCaption("[The rain thins. Far off over the sea, rotor blades, getting closer.]", 4.5f);
+            ScoreRescue = true;
+            var audio = RoadBackAudio.Instance;
+            Vector3 listener = Camera.main != null ? Camera.main.transform.position : transform.position;
+            if (audio != null) audio.PlayAtPoint(audio.HelicopterClip, listener + new Vector3(-12f, 5f, 3f), 0.19f, 48f);
             yield return new WaitForSecondsRealtime(2.5f);
             yield return Fade(0f, 1f, 2.5f);
             endingTitle.text = "SIGNAL RECEIVED";

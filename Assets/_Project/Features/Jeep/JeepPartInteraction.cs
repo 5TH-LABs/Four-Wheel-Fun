@@ -63,7 +63,11 @@ namespace FWF.Jeep
                     if (state.TryTakeJeepBattery()) state.AddCaption("[Spare battery picked up.]");
                     break;
                 case PartAction.FitBattery:
-                    if (state.TryFitJeepBattery()) state.AddCaption("[The cab lights come on. The radio crackles to life.]");
+                    if (state.TryFitJeepBattery())
+                    {
+                        RoadBackAudio.Instance?.PlayEquipmentPlacement(transform.position);
+                        state.AddCaption("[The cab lights come on. The radio crackles to life.]");
+                    }
                     break;
                 case PartAction.RemoveRadio:
                     if (state.TryRemoveJeepRadio(fieldKit)) state.AddCaption("[Jeep radio recovered. It can receive the handset calls.]");
