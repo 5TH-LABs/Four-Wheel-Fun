@@ -115,5 +115,70 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.IsTrue(gap.HasFired, "It stays fired; it never re-arms.");
             Assert.AreEqual(healthBefore, state.Health, "Still no health cost after it settles.");
         }
+
+        /// <summary>
+        /// The gap beat has to be seen, not only heard: the player is looking forward out of a
+        /// crouch tunnel. So it spills debris through their eyeline — which must be visible, and
+        /// must never have a collider, or it could shove or trap a crouched player.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TheGapBeatSpillsDebrisThePlayerCanSeeButNeverCollidesWith()
+        {
+            yield return LoadGrayboxScene();
+
+            var scares = Object.FindAnyObjectByType<RoadBackJumpscares>();
+            var player = Object.FindAnyObjectByType<RoadBackPlayerController>();
+
+            ScareBeatTrigger gap = null;
+            foreach (var beat in scares.Beats)
+                if (beat.Beat == ScareBeat.CrouchGapSettle) gap = beat;
+            Assert.IsNotNull(gap);
+
+            var controller = player.GetComponent<CharacterController>();
+            if (controller != null) controller.enabled = false;
+            player.transform.position = gap.transform.position;
+            if (controller != null) controller.enabled = true;
+
+            for (int i = 0; i < 30 && !gap.HasFired; i++) yield return null;
+            Assert.IsTrue(gap.HasFired, "Standing in the box should have fired the beat.");
+
+            GameObject debris = null;
+            for (int i = 0; i < 30 && debris == null; i++)
+            {
+                debris = GameObject.Find("CrouchGapDebris");
+                if (debris == null) yield return null;
+            }
+
+            Assert.IsNotNull(debris, "The beat should have spilled debris into the world.");
+            Assert.Greater(debris.GetComponentsInChildren<MeshRenderer>().Length, 0,
+                "Debris you cannot see does not make the beat any more noticeable.");
+            Assert.AreEqual(0, debris.GetComponentsInChildren<Collider>().Length,
+                "No colliders: it must never shove or trap a player crouched in the gap.");
+
+            // It falls. Averaged over every chunk and given a few frames, so a chunk that has
+            // already landed by the time we look cannot make this flaky.
+            var chunks = debris.GetComponentsInChildren<MeshRenderer>();
+            float MeanY()
+            {
+                float sum = 0f;
+                foreach (var c in chunks) sum += c.transform.position.y;
+                return sum / chunks.Length;
+            }
+
+            // Wall clock, not a frame count: batchmode renders nothing, so twenty frames can be
+            // twenty milliseconds of game time, in which gravity moves a chunk two millimetres.
+            // Half a second of falling is about 1.2 m, well clear of the threshold either way.
+            float startMean = MeanY();
+            float deadline = Time.time + 0.5f;
+            bool fell = false;
+            while (Time.time < deadline && !fell)
+            {
+                yield return null;
+                fell = MeanY() < startMean - 0.05f;
+            }
+
+            Assert.IsTrue(fell,
+                "The debris should be falling past the player, not hanging in the air.");
+        }
     }
 }
