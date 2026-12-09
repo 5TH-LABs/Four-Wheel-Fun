@@ -97,6 +97,8 @@ namespace FWF.RoadBack
         public float StaminaNormalized => Mathf.Clamp01(stamina / Mathf.Max(0.01f, maxStaminaSeconds));
         public bool ShowStaminaBar => isSprinting || stamina < maxStaminaSeconds - 0.02f;
         public bool ShowLowClearanceHint => lowClearanceBannerTimer > 0f;
+        /// <summary>Facing in degrees (0 = north, clockwise). Read-only: the HUD compass uses it.</summary>
+        public float Yaw => yaw;
         public RoadBackInteractable CurrentInteractTarget => currentTarget;
         public bool IsOnWreckBonnet => wreckSeat != null;
         public Camera PlayerCamera => playerCamera;
