@@ -549,10 +549,13 @@ namespace FWF.RoadBack.Tests.PlayMode
             for (int i = 0; i < 120 && RoadBackState.Instance == state; i++) yield return null;
             yield return null;
             Assert.AreEqual(previousLoop + 1, RoadBackState.LoopCount);
-            // Waking after the full first loop starts "the last signal" at the station.
+            // The real twist reload starts the search for the Jeep battery at the shore.
             Assert.IsTrue(RoadBackState.RescueLoopCompleted);
             for (int i = 0; i < 4; i++) yield return null;
-            Assert.AreEqual(RoadBackCheckpoint.Generator, RoadBackState.Instance.ActiveCheckpoint);
+            Assert.AreEqual(RoadBackCheckpoint.Wreck, RoadBackState.Instance.ActiveCheckpoint);
+            Assert.IsFalse(Object.FindAnyObjectByType<RoadBackFieldKit>().HasHandset);
+            Assert.IsFalse(RoadBackState.Instance.FuseCollected || RoadBackState.Instance.CableCollected);
+            StringAssert.Contains("boat ramp", RoadBackState.Instance.CurrentObjective);
             Assert.IsFalse(Object.FindObjectsByType<CampCrateInteractable>().Any(c => c.IsOpened));
             RoadBackState.LoopCount = previousLoop;
             RoadBackState.RescueLoopCompleted = false;

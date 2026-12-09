@@ -23,6 +23,8 @@ namespace FWF.RoadBack.Tests.PlayMode
         public void Restore()
         {
             RoadBackHUD.SkipFrontEnd = false;
+            RoadBackState.LoopCount = 0;
+            RoadBackState.RescueLoopCompleted = false;
             Time.timeScale = 1f;
         }
 
@@ -38,7 +40,11 @@ namespace FWF.RoadBack.Tests.PlayMode
             kit.ToggleWalkie();
             Assert.AreEqual(HeldTool.Torch, kit.ActiveTool, "No walkie before it is found.");
 
-            kit.GrantHandsetForLastSignal();
+            RoadBackState.LoopCount = 1;
+            RoadBackState.RescueLoopCompleted = true;
+            Assert.IsTrue(RoadBackState.Instance.TryTakeJeepBattery());
+            Assert.IsTrue(RoadBackState.Instance.TryFitJeepBattery());
+            Assert.IsTrue(RoadBackState.Instance.TryRemoveJeepRadio(kit));
             kit.ToggleWalkie();
             yield return null;
             Assert.AreEqual(HeldTool.Handset, kit.ActiveTool);

@@ -17,6 +17,8 @@ namespace FWF.RoadBack
         const float LockClarity = 0.7f;
         const float MimicLockSeconds = 0.5f;
         const float LineSeconds = 3.5f;
+        internal const string LastSignalDirections = "Station Three, we hear you. Route the tower relays to the mainland. Leave the beacon dark.";
+        private const string MissingJeepRadio = "Bring the Jeep radio from the wreck. The spare battery is under the boat-ramp tarp.";
 
         [SerializeField] private RadioRoomDoorLatch doorLatch;
         [SerializeField] private AudioSource radioAudioSource;
@@ -54,6 +56,7 @@ namespace FWF.RoadBack
             {
                 var state = RoadBackState.Instance;
                 if (state == null) return "Operate Emergency Radio";
+                if (state.NeedsJeepRadio) return "Emergency Radio (bring the Jeep radio first)";
                 if (!state.GeneratorRunning) return "Emergency Radio (no power: start the generator)";
                 if (!state.RadioRoomLatched) return "Emergency Radio (latch the west door first)";
                 if (state.SosAcknowledged) return "Emergency Radio (SOS confirmed: climb the relay tower)";
@@ -66,6 +69,12 @@ namespace FWF.RoadBack
             var state = RoadBackState.Instance;
             var hud = FindAnyObjectByType<RoadBackHUD>();
             if (state == null) return;
+
+            if (state.NeedsJeepRadio)
+            {
+                state.AddCaption(MissingJeepRadio);
+                return;
+            }
 
             if (!state.GeneratorRunning)
             {
@@ -149,6 +158,11 @@ namespace FWF.RoadBack
         {
             var state = RoadBackState.Instance;
             if (transmitting || state == null || state.SosAcknowledged) return;
+            if (state.NeedsJeepRadio)
+            {
+                StatusMessage = MissingJeepRadio;
+                return;
+            }
             if (RoadBackAudio.Instance != null) RoadBackAudio.Instance.PlayUi(RoadBackAudio.Instance.RadioClickClip, 0.7f, 0.75f);
 
             if (Station == null || Clarity < 0.2f)
@@ -188,18 +202,22 @@ namespace FWF.RoadBack
             yield return new WaitForSeconds(3.0f);
 
             var state = RoadBackState.Instance;
-            if (state != null)
+            if (state == null || !state.AcknowledgeSos())
             {
-                state.AcknowledgeSos();
-                state.AddCaption("Rescue operator  ·  \"Station Three, we hear you. Climb the relay tower and light the beacon.\"", 6.5f);
+                transmitting = false;
+                StopSound();
+                yield break;
             }
+            string reply = RoadBackState.IsLastSignalLoop ? LastSignalDirections :
+                "Station Three, we hear you. Climb the relay tower and light the beacon.";
+            state.AddCaption($"Rescue operator  ·  \"{reply}\"", 6.5f);
 
             if (doorLatch != null) doorLatch.UnlockEastExitAndCheckpoint();
 
             var stalker = StalkerController.FindMain();
             if (stalker != null) stalker.SuppressForRescue();
 
-            StatusMessage = "REPLY: \"Station Three, we hear you. Climb the relay tower and light the beacon.\" East door unlocked!";
+            StatusMessage = $"REPLY: \"{reply}\" East door unlocked!";
             transmitting = false;
             StopSound();
             if (radioDeskLamp != null) radioDeskLamp.color = new Color(0.24f, 0.92f, 0.46f);
@@ -210,7 +228,9 @@ namespace FWF.RoadBack
             if (hud != null)
             {
                 hud.CloseRadioPanel();
-                hud.ShowToast("East door unlocked and the tower gate has power. Climb the tower and light the beacon.", 5.0f);
+                hud.ShowToast(RoadBackState.IsLastSignalLoop
+                    ? "East door unlocked. Climb the tower and route all three relays."
+                    : "East door unlocked and the tower gate has power. Climb the tower and light the beacon.", 5.0f);
             }
         }
 

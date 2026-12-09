@@ -21,8 +21,6 @@ namespace FWF.RoadBack
             {
                 switch (key)
                 {
-                    case "LastSignalLoop":
-                        return new[] { "You know how this ends. The beacon pulls the boat onto the reef.", "No beacon. No Jeep. Send it past the island." };
                     case "SosAcknowledged":
                         return new[] { "Up the tower. Leave the beacon dark.", "Route the relays to the mainland. Tell them about the boat." };
                     case "SignalReceived":

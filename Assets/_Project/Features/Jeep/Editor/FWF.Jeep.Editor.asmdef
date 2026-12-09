@@ -1,0 +1,6 @@
+{
+  "name": "FWF.Jeep.Editor",
+  "rootNamespace": "FWF.Jeep.Editor",
+  "references": ["FWF.Jeep", "FWF.RoadBack"],
+  "includePlatforms": ["Editor"]
+}

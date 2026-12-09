@@ -81,8 +81,13 @@ sign; climb the ladder. 4. Camp: walkie-talkie, deduce the right crate, fuse; th
 take the cable. 6. Station: fuse + cable, start the generator, run, latch the door. 7. Tune the desk radio to the
 rescue band to power the tower. 8. Walk up the tower stairs, light the beacon; a second voice says come down. 9. A mayday from a small boat steering for the
 beacon: take the station Jeep down the cliff road; the headlights line up with the beacon and the boat turns in.
-"Distress signal sent", then the twist card; wake on the shore. 10. Loop 2 (last signal): start at the station
-with the parts and handset; the beacon stays dark; route three tower relays and transmit to the mainland. The
+During the drive, the speedometer replaces the gameplay widgets and captions stay visible. At the mid-drive cue,
+Space attempts to brake: the pedal bottoms out, BRAKES appears, and speed keeps rising. The scripted crash
+proceeds regardless of input. "Distress signal sent", then the twist card; wake on the shore.
+10. Loop 2 (last signal): the station log in loop 1 says "Spare battery under the boat-ramp tarp."
+Take that battery, fit it at the wreck, then remove the powered cab radio. It serves as the handset for the route
+through the yard and on to the station. The Jeep parts are usable only in loop 2. The beacon stays dark;
+route all three tower relays and transmit to the mainland. The
 coast guard answers, helicopter at dawn, "SIGNAL RECEIVED".
 
 ## 5. Mechanics

@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -7,7 +8,7 @@ using UnityEngine.TestTools;
 
 namespace FWF.RoadBack.Tests.PlayMode
 {
-    /// <summary>Loop 2, "the last signal": station start, dark beacon, relay puzzle and the escape ending.</summary>
+    /// <summary>Production scene entry, dark beacon, relay puzzle and the escape ending.</summary>
     public class RoadBackLastSignalTests
     {
         private static IEnumerator Load(bool lastSignal)
@@ -48,18 +49,29 @@ namespace FWF.RoadBack.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator LastSignal_StartsAtTheStationWithPartsAndHandset()
+        public IEnumerator FirstLoop_StationLogPointsToTheBoatRampTarp()
+        {
+            yield return Load(false);
+            var log = Object.FindObjectsByType<RoadBackNoteInteractable>()
+                .Single(note => note.Prompt == "Inspect Station Log & Torn Note");
+            log.Interact(null);
+            var clue = RoadBackState.Instance.DiscoveredClues.Single(record => record.Id == "station_handwriting_reveal");
+            StringAssert.Contains("Spare battery under the boat-ramp tarp.", clue.Body);
+        }
+
+        [UnityTest]
+        public IEnumerator LastSignal_StartsAtTheShoreWithoutPartsOrHandset()
         {
             yield return Load(true);
             var state = RoadBackState.Instance;
-            Assert.AreEqual(RoadBackCheckpoint.Generator, state.ActiveCheckpoint);
-            Assert.IsTrue(state.FuseInstalled && state.CableInstalled, "Fuse and cable start installed.");
-            Assert.IsFalse(state.GeneratorRunning, "The player still pulls the lever.");
-            Assert.IsTrue(Object.FindAnyObjectByType<RoadBackFieldKit>().HasHandset);
+            Assert.AreEqual(RoadBackCheckpoint.Wreck, state.ActiveCheckpoint);
+            Assert.IsFalse(state.FuseCollected || state.CableCollected || state.GeneratorRunning);
+            Assert.IsFalse(Object.FindAnyObjectByType<RoadBackFieldKit>().HasHandset);
+            StringAssert.Contains("boat ramp", state.CurrentObjective);
 
             state.GetCheckpointSpawn(out Vector3 spawn, out _);
             var player = Object.FindAnyObjectByType<RoadBackPlayerController>();
-            Assert.Less(Vector3.Distance(player.transform.position, spawn), 2f, "Player starts at the generator.");
+            Assert.Less(Vector3.Distance(player.transform.position, spawn), 2f, "Player starts at the shore.");
             Assert.IsNotNull(Object.FindAnyObjectByType<TowerRelayPuzzle>());
         }
 
@@ -68,6 +80,7 @@ namespace FWF.RoadBack.Tests.PlayMode
         {
             yield return Load(true);
             var state = RoadBackState.Instance;
+            RecoverJeepRadioAndInstallGeneratorParts(state);
             Assert.IsTrue(state.StartGenerator());
             Assert.IsTrue(state.LatchRadioRoom());
             Assert.IsTrue(state.AcknowledgeSos());
@@ -91,6 +104,17 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.AreEqual(RoadBackEnding.SignalReceived, state.Ending);
             Assert.IsTrue(state.EndingPlayed);
             yield return null;
+        }
+
+        internal static void RecoverJeepRadioAndInstallGeneratorParts(RoadBackState state)
+        {
+            Assert.IsTrue(state.TryTakeJeepBattery());
+            Assert.IsTrue(state.TryFitJeepBattery());
+            Assert.IsTrue(state.TryRemoveJeepRadio(Object.FindAnyObjectByType<RoadBackFieldKit>()));
+            Assert.IsTrue(state.CollectFuse());
+            Assert.IsTrue(state.CollectCable());
+            Assert.IsTrue(state.InstallFuse());
+            Assert.IsTrue(state.InstallCable());
         }
     }
 }

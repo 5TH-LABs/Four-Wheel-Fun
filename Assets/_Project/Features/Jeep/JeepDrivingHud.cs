@@ -1,0 +1,92 @@
+using System;
+using FWF.RoadBack;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
+
+namespace FWF.Jeep
+{
+    public sealed class JeepDrivingHud : MonoBehaviour
+    {
+        [SerializeField] private RoadBackHUD roadBackHud;
+        [SerializeField, Min(0.1f)] private float brakeCueSeconds = 2.5f;
+
+        private RoadBackState state;
+        private JeepSpeedometer view;
+        private Func<float> readSpeedKmh;
+        private bool brakeCue;
+        private float brakeCueTime;
+        private bool brakeFailed;
+
+        public bool IsDriving => readSpeedKmh != null;
+        public bool BrakeFailed => brakeFailed;
+
+        /// <summary>The rail drive provides its SpeedKmh getter. Only the rail drive advances the crash.</summary>
+        public void BeginDrive(Func<float> speedKmh)
+        {
+            EndDrive();
+            state = RoadBackState.Instance;
+            if (roadBackHud == null) roadBackHud = FindAnyObjectByType<RoadBackHUD>();
+            if (state == null || roadBackHud == null || speedKmh == null || !isActiveAndEnabled) return;
+
+            view ??= new JeepSpeedometer();
+            view.SetBrake(false, false, 0f);
+            view.SetSpeed(speedKmh(), true);
+            roadBackHud.AttachJeepDriveOverlay(view);
+            readSpeedKmh = speedKmh;
+            state.SetJeepDriveActive(true);
+            state.EndingTriggered += EndDrive;
+            state.CheckpointRestored += EndDrive;
+            state.Died += EndDrive;
+        }
+
+        public void ShowBrakeCue()
+        {
+            if (!IsDriving || brakeCue || brakeFailed) return;
+            brakeCue = true;
+            view.SetBrake(true, false, 0f);
+        }
+
+        public void EndDrive()
+        {
+            if (!IsDriving) return;
+            readSpeedKmh = null;
+            brakeCue = false;
+            brakeFailed = false;
+            brakeCueTime = 0f;
+            view.RemoveFromHierarchy();
+
+            if (state == null) return;
+            state.SetJeepDriveActive(false);
+            state.EndingTriggered -= EndDrive;
+            state.CheckpointRestored -= EndDrive;
+            state.Died -= EndDrive;
+        }
+
+        private void Update()
+        {
+            if (!IsDriving || state == null || state.IsPaused) return;
+
+            if (brakeCue && !brakeFailed)
+            {
+                brakeCueTime += Time.deltaTime;
+                if (Keyboard.current?.spaceKey.wasPressedThisFrame == true || brakeCueTime >= brakeCueSeconds)
+                {
+                    brakeFailed = true;
+                    brakeCueTime = 0f;
+                }
+            }
+
+            if (brakeFailed)
+            {
+                brakeCueTime += Time.deltaTime;
+                float pedal = state.ReduceCameraMotion ? 1f : Mathf.Clamp01(brakeCueTime / 0.15f);
+                view.SetBrake(false, true, pedal);
+            }
+
+            view.SetSpeed(readSpeedKmh(), state.ReduceCameraMotion);
+        }
+
+        private void OnDisable() => EndDrive();
+    }
+}

@@ -1,0 +1,5 @@
+{
+  "name": "FWF.Jeep",
+  "rootNamespace": "FWF.Jeep",
+  "references": ["FWF.RoadBack", "Unity.InputSystem"]
+}
