@@ -19,7 +19,8 @@ namespace FWF.RoadBack.EditorTools
         const float BodyHeight = 0.16f;
         const float AntennaLength = 0.28f; // of the pack's very long whip
 
-        static readonly Vector3 HeldPosition = new Vector3(-0.21f, -0.15f, 0.42f);
+        internal static readonly Vector3 HeldPosition = new Vector3(-.206f, -.235f, .365f);
+        internal static readonly Quaternion HeldRotation = Quaternion.Euler(-8f, -4f, -9f);
 
         public const string BandNote =
             "\n\nRESCUE BAND: 151.6 _ _\nThe last two figures are read out on the walkie. " +
@@ -34,6 +35,7 @@ namespace FWF.RoadBack.EditorTools
             var held = Find("Held forestry handset");
             held.SetLocalPositionAndRotation(HeldPosition, Quaternion.identity);
             var model = Dress(held, held.parent.rotation * Quaternion.Euler(0f, 192f, 4f), true); // screen to the player
+            held.localRotation = HeldRotation;
 
             var shelf = Object.FindObjectsByType<RoadBackYardInteraction>(FindObjectsInactive.Include)
                 .First(i => i.Action == YardAction.Handset).transform;

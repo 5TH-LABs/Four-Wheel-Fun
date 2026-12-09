@@ -32,6 +32,75 @@ namespace FWF.RoadBack.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator WindGate_StopsThePlayerClosedAndClearsTheOpeningWhenWedged()
+        {
+            yield return LoadGrayboxScene();
+            var gate = Object.FindAnyObjectByType<WindGateController>();
+            var player = Object.FindAnyObjectByType<RoadBackPlayerController>();
+            var motor = player.GetComponent<CharacterController>();
+            var phaseDeadline = Time.time + 10f;
+            yield return new WaitUntil(() => gate.Phase == WindGatePhase.ClosedHold || Time.time >= phaseDeadline);
+            Assert.AreEqual(WindGatePhase.ClosedHold, gate.Phase);
+
+            var west = new Vector3(112.5f, 5.08f, 61.1f);
+            var east = new Vector3(115.5f, 5.08f, 61.1f);
+            player.TeleportTo(west, 90f);
+            Physics.SyncTransforms();
+            motor.Move(east - west);
+            Assert.Less(player.transform.position.x, 114f, "The closed gate must block from the ravine.");
+            player.TeleportTo(east, 270f);
+            Physics.SyncTransforms();
+            motor.Move(west - east);
+            Assert.Greater(player.transform.position.x, 114f, "The closed gate must block from the station.");
+
+            gate.LockOpenWithWedge();
+            yield return new WaitForSeconds(.65f);
+            player.TeleportTo(west, 90f);
+            Physics.SyncTransforms();
+            motor.Move(east - west);
+            Assert.Greater(player.transform.position.x, 115.25f, "The wedged leaf must clear the route.");
+        }
+
+        [UnityTest]
+        public IEnumerator CliffRoad_CanBeWalkedWithoutHiddenStepsAtTheBends()
+        {
+            yield return LoadGrayboxScene();
+            var player = Object.FindAnyObjectByType<RoadBackPlayerController>();
+            var motor = player.GetComponent<CharacterController>();
+            var road = GameObject.Find("RescueSwitchbackDescent Collision").GetComponent<MeshCollider>();
+            var surface = GameObject.Find("RescueSwitchbackDescent Surface").GetComponent<MeshFilter>();
+            Assert.AreSame(surface.sharedMesh, road.sharedMesh);
+            var vertices = surface.sharedMesh.vertices;
+            try
+            {
+                player.enabled = false;
+                foreach (float lane in new[] { .22f, .5f, .78f })
+                {
+                    Vector3 PointAt(int i) => surface.transform.TransformPoint(
+                        Vector3.Lerp(vertices[i * 4 + 1], vertices[i * 4 + 2], lane));
+                    player.TeleportTo(PointAt(0) + Vector3.up * .07f, 90f);
+                    Physics.SyncTransforms();
+                    for (int index = 1; index < vertices.Length / 4; index++)
+                    {
+                        Vector3 point = PointAt(index);
+                        Vector3 movement = point - player.transform.position;
+                        movement.y = Mathf.Min(movement.y - .07f, -.02f);
+                        motor.Move(movement);
+                        var error = point - player.transform.position;
+                        error.y = 0f;
+                        Assert.Less(error.magnitude, .21f, $"The player caught on the road at {point}.");
+                        Assert.That(player.transform.position.y - point.y, Is.InRange(-.15f, .25f),
+                            $"The player is above or below the rendered road at {point}.");
+                    }
+                }
+            }
+            finally
+            {
+                player.enabled = true;
+            }
+        }
+
+        [UnityTest]
         public IEnumerator JournalMatchesOnlyAfterBothNotesAreFound()
         {
             yield return LoadGrayboxScene();

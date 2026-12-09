@@ -247,7 +247,7 @@ namespace FWF.RoadBack.EditorTools
 
             var held = new GameObject(HeldName).transform; // pivots at the grip
             held.SetParent(camera, false);
-            held.localPosition = new Vector3(0.27f, -0.34f, 0.55f);
+            SetHeldAxePose(held);
 
             var model = new GameObject("Axe model", typeof(MeshFilter), typeof(MeshRenderer)).transform;
             model.SetParent(held, false);
@@ -270,6 +270,13 @@ namespace FWF.RoadBack.EditorTools
             kit.ConfigureAxe(held.gameObject.AddComponent<HeldAxe>());
             EditorUtility.SetDirty(kit);
         }
+
+        internal static void SetHeldAxePose(Transform held)
+        {
+            held.localPosition = new Vector3(.32f, -.47f, .59f);
+            held.localRotation = Quaternion.Euler(8f, 67f, 43f);
+        }
+
 
         // Finds which way the handle runs and which side the blade is on, from the vertices themselves.
         static void Orient(Mesh mesh, Vector3 scale, out Vector3 up, out Vector3 blade, out float length, out Vector3 centre)

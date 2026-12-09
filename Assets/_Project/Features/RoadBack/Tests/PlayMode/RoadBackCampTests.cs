@@ -55,7 +55,6 @@ namespace FWF.RoadBack.Tests.PlayMode
             var chain = Object.FindAnyObjectByType<YardChainInteractable>();
             var pickup = Object.FindAnyObjectByType<AxePickupInteractable>();
             var player = Object.FindAnyObjectByType<RoadBackPlayerController>();
-            var body = player.GetComponent<CharacterController>();
             var beam = GameObject.Find("PlayerFlashlight").GetComponent<Light>();
             int noises = 0;
             state.NoiseEmitted += pulse => { if (pulse.SourceLabel == "Axe on the chain") noises++; };
@@ -69,10 +68,7 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.IsTrue(beam.enabled, "The light stays on for the work.");
             Assert.IsTrue(Camera.main.transform.Find("Held forestry axe").gameObject.activeSelf);
 
-            body.enabled = false;
-            player.transform.SetPositionAndRotation(new Vector3(47f, 3.1f, chain.transform.position.z + 1.3f), Quaternion.Euler(0f, 180f, 0f));
-            body.enabled = true;
-            yield return new WaitForSeconds(0.3f);
+            yield return Aim(player, chain.transform.position + Vector3.forward * 1.3f, chain.transform.position);
             Assert.IsTrue(chain.InReach(Camera.main.transform), "The chain is reachable from inside.");
 
             for (int blow = 1; blow <= YardChainInteractable.StrikesNeeded; blow++)
@@ -117,13 +113,10 @@ namespace FWF.RoadBack.Tests.PlayMode
 
         private static IEnumerator Aim(RoadBackPlayerController player, Vector3 from, Vector3 at)
         {
-            var body = player.GetComponent<CharacterController>();
             var eye = Camera.main.transform;
-            body.enabled = false;
             var flat = at - from;
             flat.y = 0f;
-            player.transform.SetPositionAndRotation(new Vector3(from.x, 3.1f, from.z), Quaternion.LookRotation(flat));
-            body.enabled = true;
+            player.TeleportTo(new Vector3(from.x, 3.1f, from.z), Quaternion.LookRotation(flat).eulerAngles.y);
             yield return new WaitForSeconds(0.4f);
             // Pitch the head down or up to the target, as the mouse would.
             float pitch = -Mathf.Asin((at - eye.position).normalized.y) * Mathf.Rad2Deg;

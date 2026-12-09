@@ -48,6 +48,7 @@ namespace FWF.RoadBack
 
         void LateUpdate()
         {
+            UpdateCarryFraming();
             if (!BindView()) return;
 
             bool usable = State && !State.IsTransitioning && !State.EndingPlayed && !State.IsPaused && !State.IsInStartFlow
