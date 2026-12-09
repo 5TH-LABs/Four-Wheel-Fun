@@ -101,19 +101,42 @@ Label { white-space: normal; color: var(--ink); margin: 0; padding: 0; }
 }
 .bar-fill { height: 100%; background-color: var(--amber); }
 
-/* Winged vitals emblem, top centre: health wing above the dial, stamina below, compass inside.
-   The wings themselves are painted by RoadBackVitalsBadge (Painter2D); only the text is styled
-   here, so the readouts share the HUD's fonts and colours. */
-.vitals-band { top: 18px; }
-.vitals-badge { align-items: center; }
-.vitals-health-percent, .vitals-stamina-percent {
-    font-size: 18px; color: var(--muted); letter-spacing: 2px; -unity-font-style: bold;
+/* Vitals gauge, top centre: a salvaged-metal plate with the compass dial and, beside it, the
+   health and stamina bars in their wells. Same ui_plate frame as the badges and pills and the
+   same ui_well track as the other bars, so it belongs to the kit rather than sitting on top. */
+.vitals-band { top: 20px; }
+.vitals-badge {
+    flex-direction: row; align-items: center; padding: 8px 16px 8px 10px;
+    background-image: url("Textures/ui_plate.png");
+    -unity-slice-left: 12; -unity-slice-right: 12; -unity-slice-top: 12; -unity-slice-bottom: 12;
+}
+.vitals-dial {
+    width: 62px; height: 62px; border-radius: 31px; margin-right: 14px;
+    align-items: center; justify-content: center;
+    background-color: rgba(10, 12, 13, 0.92);
+    border-width: 2px; border-color: var(--amber-dark);
 }
 .vitals-compass {
     -unity-font: url("Fonts/BlackOpsOne-Regular.ttf");
-    font-size: 26px; color: var(--amber); letter-spacing: 1px;
+    font-size: 21px; color: var(--amber); letter-spacing: 1px;
 }
-.vitals-compass-degrees { font-size: 18px; color: var(--muted); letter-spacing: 1px; }
+.vitals-degrees { font-size: 18px; color: var(--muted); }
+.vitals-gauges { justify-content: center; }
+.vitals-row { flex-direction: row; align-items: center; margin: 2px 0; }
+.vitals-tag {
+    width: 92px; font-size: 18px; color: var(--amber); -unity-font-style: bold; letter-spacing: 3px;
+}
+.vitals-well {
+    width: 184px; height: 16px; padding: 3px;
+    background-image: url("Textures/ui_well.png");
+    -unity-slice-left: 6; -unity-slice-right: 6; -unity-slice-top: 6; -unity-slice-bottom: 6;
+}
+.vitals-fill { height: 100%; }
+.vitals-health { background-color: rgb(170, 48, 38); }   /* replaced per frame by the warning fade */
+.vitals-stamina { background-color: var(--amber); }
+/* Segment dividers over the health fill: one hit left per segment, readable without colour. */
+.vitals-notch { position: absolute; top: 0; bottom: 0; width: 2px; background-color: rgba(6, 8, 8, 0.85); }
+.vitals-percent { width: 54px; font-size: 18px; color: var(--ink); -unity-text-align: middle-right; }
 
 .warn { color: rgb(255, 130, 100); }
 .debug { left: 32px; top: 230px; font-size: 18px; }
@@ -237,6 +260,7 @@ Label { white-space: normal; color: var(--ink); margin: 0; padding: 0; }
 .icon-fuse { background-image: url("Textures/ui_item_fuse.png"); }
 .icon-cable { background-image: url("Textures/ui_item_cable.png"); }
 .icon-axe { background-image: url("Textures/ui_item_axe.png"); }
+.icon-medkit { background-image: url("Textures/ui_item_medkit.png"); }
 .entry { width: 500px; height: 52px; font-size: 20px; -unity-text-align: middle-left; margin-right: 0; }
 
 /* Credits */

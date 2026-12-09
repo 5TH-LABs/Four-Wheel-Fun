@@ -4,7 +4,7 @@ using UnityEngine;
 namespace FWF.RoadBack.Tests.EditMode
 {
     /// <summary>
-    /// The pure parts of the winged vitals badge: the compass sector mapping (including the
+    /// The pure parts of the vitals gauge: the compass sector mapping (including the
     /// wrap through 0/360), the percentage rounding, and the low-health warning colour, which
     /// decision D-015 requires to stay a slow pulse and to hold still under reduce-motion.
     /// </summary>
@@ -86,18 +86,18 @@ namespace FWF.RoadBack.Tests.EditMode
         }
 
         [Test]
-        public void HealthWingColor_IsSteadyWhileHealthIsFine()
+        public void HealthBarColor_IsSteadyWhileHealthIsFine()
         {
-            var a = RoadBackVitalsBadge.HealthWingColor(false, false, 0f);
-            var b = RoadBackVitalsBadge.HealthWingColor(false, false, 0.7f);
-            Assert.AreEqual(a, b, "The health wing must not move while health is fine.");
+            var a = RoadBackVitalsBadge.HealthBarColor(false, false, 0f);
+            var b = RoadBackVitalsBadge.HealthBarColor(false, false, 0.7f);
+            Assert.AreEqual(a, b, "The health bar must not move while health is fine.");
         }
 
         [Test]
-        public void HealthWingColor_HoldsStillUnderReduceMotion()
+        public void HealthBarColor_HoldsStillUnderReduceMotion()
         {
-            var a = RoadBackVitalsBadge.HealthWingColor(true, true, 0f);
-            var b = RoadBackVitalsBadge.HealthWingColor(true, true, 0.9f);
+            var a = RoadBackVitalsBadge.HealthBarColor(true, true, 0f);
+            var b = RoadBackVitalsBadge.HealthBarColor(true, true, 0.9f);
             Assert.AreEqual(a, b, "Reduce-motion must leave the low-health warning steady.");
         }
 
@@ -114,12 +114,12 @@ namespace FWF.RoadBack.Tests.EditMode
             // Sample a whole cycle: the colour must change smoothly and stay a visible red,
             // so it reads as a warning rather than a strobe.
             const float period = 1f / RoadBackVitalsBadge.LowHealthPulseHz;
-            Color previous = RoadBackVitalsBadge.HealthWingColor(true, false, 0f);
+            Color previous = RoadBackVitalsBadge.HealthBarColor(true, false, 0f);
             bool moved = false;
 
             for (float t = 0.02f; t <= period; t += 0.02f)
             {
-                Color current = RoadBackVitalsBadge.HealthWingColor(true, false, t);
+                Color current = RoadBackVitalsBadge.HealthBarColor(true, false, t);
                 float step = Mathf.Abs(current.r - previous.r) + Mathf.Abs(current.g - previous.g) +
                              Mathf.Abs(current.b - previous.b);
                 Assert.Less(step, 0.05f, $"The warning jumped at t={t}s; that would read as a flash.");

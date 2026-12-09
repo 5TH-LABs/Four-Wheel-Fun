@@ -11,8 +11,8 @@ using UnityEditor.SceneManagement;
 namespace FWF.RoadBack.Tests.PlayMode
 {
     /// <summary>
-    /// The winged vitals badge in the live HUD: it replaces the old health label and stamina bar,
-    /// its two wings still track the values the game holds, and the compass follows the player.
+    /// The vitals gauge in the live HUD: it replaces the old health label and stamina bar, its
+    /// two bars still track the values the game holds, and the compass follows the player.
     /// </summary>
     public class RoadBackVitalsBadgeTests
     {
@@ -42,15 +42,17 @@ namespace FWF.RoadBack.Tests.PlayMode
             var hud = Object.FindAnyObjectByType<RoadBackHUD>();
             var badge = Badge(hud);
 
-            Assert.IsNotNull(badge, "The HUD should build one winged vitals badge.");
+            Assert.IsNotNull(badge, "The HUD should build one vitals gauge.");
             Assert.IsNull(hud.Root.Q("stamina-fill"), "The old separate stamina bar should be gone.");
-            Assert.AreSame(badge, hud.Root.Q<Label>("health").parent,
-                "The health readout should live inside the badge, where RoadBackScreenEffects can still find it.");
+            Assert.IsNotNull(badge.Q<Label>("health"),
+                "The health readout should live inside the gauge, where RoadBackScreenEffects can still find it.");
+            Assert.AreSame(hud.Root.Q<Label>("health"), badge.Q<Label>("health"),
+                "There should be exactly one health readout, and it should be the gauge's.");
             Assert.IsNotNull(hud.Root.Q<Label>("compass"), "The badge should carry a compass readout.");
         }
 
         [UnityTest]
-        public IEnumerator HealthWing_TracksTheHealthTheStateHolds()
+        public IEnumerator HealthBar_TracksTheHealthTheStateHolds()
         {
             yield return LoadGrayboxScene();
             var hud = Object.FindAnyObjectByType<RoadBackHUD>();
@@ -77,7 +79,7 @@ namespace FWF.RoadBack.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator StaminaWing_TracksTheControllersStaminaWithoutChangingIt()
+        public IEnumerator StaminaBar_TracksTheControllersStaminaWithoutChangingIt()
         {
             yield return LoadGrayboxScene();
             var hud = Object.FindAnyObjectByType<RoadBackHUD>();
@@ -89,13 +91,13 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.AreEqual(RoadBackVitalsBadge.Percent(player.StaminaNormalized), badge.StaminaText);
 
             // Watch it for a second of idle time: stamina recovers to full and stays there, and
-            // the wing reports whatever the controller says on every frame it is sampled.
+            // the bar reports whatever the controller says on every frame it is sampled.
             float deadline = Time.time + 1f;
             while (Time.time < deadline)
             {
                 yield return null;
                 Assert.AreEqual(player.StaminaNormalized, badge.StaminaFill, 0.001f,
-                    "The stamina wing must mirror the controller exactly.");
+                    "The stamina bar must mirror the controller exactly.");
             }
 
             Assert.AreEqual(1f, player.StaminaNormalized, 0.001f,
