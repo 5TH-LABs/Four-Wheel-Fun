@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -24,6 +25,45 @@ namespace FWF.RoadBack.Tests.PlayMode
         {
             RoadBackHUD.SkipFrontEnd = false;
             Time.timeScale = 1f;
+        }
+
+        [UnityTest]
+        public IEnumerator Torch_GripLeavesTheFrameAndBeamStaysAtLensAcrossFovSettings()
+        {
+            yield return Load();
+            var kit = Object.FindAnyObjectByType<RoadBackFieldKit>();
+            var player = kit.GetComponent<RoadBackPlayerController>();
+            var eye = player.PlayerCamera;
+            var torch = eye.transform.Find("Held inspection torch");
+            var lens = torch.GetComponentsInChildren<Renderer>().First(r => r.name == "Torch_Lens");
+            var beam = eye.transform.Find("PlayerFlashlight");
+            Vector3 initialBeam = beam.localPosition;
+            float initialAspect = eye.aspect;
+
+            player.enabled = false; // exercise supported FOVs without writing player preferences
+            try
+            {
+                eye.aspect = 16f / 9f;
+                foreach (float angle in new[] { 60f, 70f, 90f })
+                {
+                    eye.fieldOfView = angle;
+                    yield return null;
+                    yield return null;
+                    Vector3 lensViewport = eye.WorldToViewportPoint(lens.bounds.center);
+                    Vector3 gripViewport = eye.WorldToViewportPoint(torch.TransformPoint(Vector3.back * .093f));
+                    Assert.That(lensViewport.x, Is.InRange(.6f, .94f), $"Lens at {angle}°");
+                    Assert.That(lensViewport.y, Is.InRange(.03f, .35f), $"Lens at {angle}°");
+                    Assert.Less(gripViewport.y, 0f, $"Rear of the grip at {angle}°");
+                    Assert.Less(Vector3.Distance(beam.position, lens.bounds.center), .04f, $"Beam at {angle}°");
+                }
+                kit.TakeAxe();
+                Assert.That(beam.localPosition.y, Is.GreaterThan(initialBeam.y + .03f), "The axe uses the collar light.");
+            }
+            finally
+            {
+                eye.aspect = initialAspect;
+                player.enabled = true;
+            }
         }
 
         [UnityTest]

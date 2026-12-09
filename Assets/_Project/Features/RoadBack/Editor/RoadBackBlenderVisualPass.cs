@@ -126,6 +126,8 @@ namespace FWF.RoadBack.EditorTools
             LightAt("ShedBeaconLamp",shed,"Entry_Red_Caged_Lamp",P(-.17f,0,0));
             var pump=Set(3,"Station pump house",P(133.5f,7.974f,71),180,n=>!n.StartsWith("Door_"));
             var radio=Set(4,"District radio cabin",P(149,7.97f,77),180,n=>!n.StartsWith("Door_")&&n!="Radio_Equipment_Console"&&n!="Radio_Dispatch_Desk"&&n!="Radio_Desk_Lamp");
+            FitCabinDoorway(radio.Find("RadioCabin_LapSiding_Brick_Shell").GetComponent<MeshFilter>());
+            FitCabinProps(radio, Find("OC_Headphones"));
             LightAt("RadioDoorBeacon",radio,"West_Entry_Red_Beacon",P(-.18f,0,0));
             foreach(var side in new[]{"West","East"}){
                 var pivot=Find("Radio"+side+"DoorPivot");
@@ -159,6 +161,7 @@ namespace FWF.RoadBack.EditorTools
             }
             var lookout=Set(9,"Ravine lookout shelter",P(73,4.015f,68),180,n=>true);
             OpenLookoutRail(lookout);
+            FitRavineApproach(lookout, Find("PatrolRampNorthToBridge"), terrain);
             var card=Find("LookoutFieldCard");var clip=lookout.Find("Lookout_Lectern_Clipboard");
             if(clip){card.position=BoundsOf(clip).center;card.GetComponent<MeshRenderer>().enabled=false;}
             Hide("TubeWallSouth","TubeWallNorth","TubeRoofTop","TubeRoofSlopeS","TubeRoofSlopeN");

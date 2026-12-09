@@ -93,7 +93,9 @@ namespace FWF.RoadBack
             if (phone.gameObject.activeSelf != visible) phone.gameObject.SetActive(visible);
             if (!visible) return;
 
-            phone.localPosition = heldPosition + Vector3.down * (LoweredDrop * (1f - Mathf.SmoothStep(0f, 1f, lift)));
+            float fieldOfView = player && player.PlayerCamera ? player.PlayerCamera.fieldOfView : 70f;
+            phone.localPosition = RoadBackFieldKit.FrameHeldItem(heldPosition, fieldOfView)
+                + Vector3.down * (LoweredDrop * (1f - Mathf.SmoothStep(0f, 1f, lift)));
             Redraw();
         }
 

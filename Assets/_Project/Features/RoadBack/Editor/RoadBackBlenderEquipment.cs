@@ -15,6 +15,7 @@ namespace FWF.RoadBack.EditorTools
             var hinge=Find("HingePivot");
             var leaf=Set(12,"Working iron gate",Vector3.zero,152,n=>n=="WindGate_Iron_Leaf");
             leaf.position+=hinge.position-leaf.GetChild(0).position;Attach(leaf,hinge);
+            FitWindGate(hinge, leaf);
             Match(12,"WindGate_Timber_Wedge","GateWedge_Interactable");
             Match(12,"WindGate_Timber_Wedge","PlacedGateWedge");
             Hide("CampBarrel1","CampBarrel2","CampStumpSeat","YardTank","YardFloodlightStand","RepairPowerBoxModel","CheckpointPostSouth","CheckpointPostNorth","TownSignPost","TownSignBoard","Checkpoint placard","CheckpointBarrierS","CheckpointBarrierN","RadioDoorBeaconModel");
@@ -81,8 +82,46 @@ namespace FWF.RoadBack.EditorTools
             foreach(var item in new[]{(164.35f,55.1f,88f),(160.7f,47.0f,70f)}){
                 Part(19,"Switchback_Curved_Guardrail",P(item.Item1,Ground(item.Item1,item.Item2)-.06f,item.Item2),item.Item3);}
             Part(19,"Sign_Curve_Chevron_1",P(39.6f,Ground(39.6f,30),30),95);
-            Part(19,"Sign_Curve_Chevron_2",P(158.8f,Ground(158.8f,49),49),65);
+            Part(19,"Sign_Curve_Chevron_2",P(155.55f,Ground(155.55f,49),49),65);
             Hide("Hairpin Crash Rail");
+        }
+
+        static void FitWindGate(Transform hinge, Transform leaf)
+        {
+            var mesh = leaf.GetComponentInChildren<MeshFilter>();
+            Bounds LeafBounds()
+            {
+                var points = mesh.sharedMesh.vertices;
+                var bounds = new Bounds(hinge.InverseTransformPoint(mesh.transform.TransformPoint(points[0])), Vector3.zero);
+                foreach (Vector3 point in points)
+                    bounds.Encapsulate(hinge.InverseTransformPoint(mesh.transform.TransformPoint(point)));
+                return bounds;
+            }
+
+            // The closed leaf must span the passage on hinge-local Z. The old Blender attachment ran along X.
+            var bounds = LeafBounds();
+            var axis = bounds.size.x > bounds.size.z
+                ? Vector3.right * Mathf.Sign(bounds.center.x)
+                : Vector3.forward * Mathf.Sign(bounds.center.z);
+            var turn = Quaternion.AngleAxis(Vector3.SignedAngle(axis, Vector3.forward, Vector3.up), Vector3.up);
+            var offset = hinge.InverseTransformPoint(leaf.position);
+            leaf.position = hinge.TransformPoint(turn * offset);
+            leaf.rotation = hinge.rotation * turn * Quaternion.Inverse(hinge.rotation) * leaf.rotation;
+
+            bounds = LeafBounds();
+            var solid = hinge.Find("GateLeafCol").GetComponent<BoxCollider>();
+            var strike = hinge.Find("GateStrikeTrigger").GetComponent<BoxCollider>();
+            FitBox(solid, 0.18f);
+            FitBox(strike, 0.95f);
+
+            void FitBox(BoxCollider box, float thickness)
+            {
+                box.transform.localPosition = bounds.center;
+                box.transform.localRotation = Quaternion.identity;
+                box.transform.localScale = Vector3.one;
+                box.center = Vector3.zero;
+                box.size = new Vector3(Mathf.Max(thickness, bounds.size.x), bounds.size.y, bounds.size.z);
+            }
         }
         void MountSign(string mesh,string oldLabel,Vector3 wall,Vector3 outward)
         {
