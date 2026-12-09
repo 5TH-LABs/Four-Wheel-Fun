@@ -33,11 +33,12 @@ namespace FWF.RoadBack
         private VisualElement root;
         private VisualElement hud, note, radio, journal, pause, safety, title, controls, settings, credits, fade, ending;
         private Button bonnetExit;
-        private VisualElement crosshair, stamina, staminaFill, captions, needle, lockFill, walkie;
+        private VisualElement crosshair, captions, needle, lockFill, walkie;
+        private RoadBackVitalsBadge vitals;
         private Label radioFrequency, walkieReadout, walkieHeard;
         private WalkieTuner tuner;
         private float tuneHeld;
-        private Label objective, fuseBadge, cableBadge, rainBadge, toast, prompt, posture, debug,
+        private Label objective, fuseBadge, cableBadge, rainBadge, loopBadge, toast, prompt, posture, debug,
             noteTitle, noteLeft, noteRight, lamp, radioCaption, radioStatus, fadeText, endingTitle, endingBody;
         private readonly Label[] captionLabels = new Label[4];
 
@@ -118,12 +119,15 @@ namespace FWF.RoadBack
             bonnetExit = root.Q<Button>("bonnet-exit");
             pause = root.Q("pause"); safety = root.Q("safety"); title = root.Q("title"); controls = root.Q("controls");
             settings = root.Q("settings"); credits = root.Q("credits"); fade = root.Q("fade"); ending = root.Q("ending");
-            crosshair = root.Q("crosshair"); stamina = root.Q("stamina"); staminaFill = root.Q("stamina-fill");
+            crosshair = root.Q("crosshair");
+            vitals = new RoadBackVitalsBadge();
+            root.Q("vitals").Add(vitals);
             captions = root.Q("captions"); needle = root.Q("needle");
             eyelids = root.Q("eyelids"); lidTop = root.Q("lid-top"); lidBottom = root.Q("lid-bottom"); lidDim = root.Q("lid-dim");
             voice = root.Q("voice"); comic = root.Q("comic"); comicImage = root.Q("comic-image");
             voiceSpeaker = root.Q<Label>("voice-speaker"); voiceText = root.Q<Label>("voice-text");
             health = root.Q<Label>("health"); comicText = root.Q<Label>("comic-text");
+            loopBadge = root.Q<Label>("loop-badge");
 
             objective = root.Q<Label>("objective-text"); fuseBadge = root.Q<Label>("fuse-badge");
             cableBadge = root.Q<Label>("cable-badge"); rainBadge = root.Q<Label>("rain-badge");
@@ -787,7 +791,7 @@ namespace FWF.RoadBack
             if (!showHud) return;
 
             objective.text = state.CurrentObjective;
-            health.text = $"HEALTH {state.Health}/{RoadBackState.MaxHealth}" + (RoadBackState.LoopCount > 0 ? $"   LOOP {RoadBackState.LoopCount + 1}" : "");
+            Badge(loopBadge, RoadBackState.LoopCount > 0, $"LOOP {RoadBackState.LoopCount + 1}");
             Show(voice, voiceTimer > 0f);
             if (tuner == null && player != null) tuner = player.GetComponent<WalkieTuner>();
             bool listening = tuner != null && tuner.Listening;
@@ -814,8 +818,7 @@ namespace FWF.RoadBack
             bool lowClearance = player != null && player.ShowLowClearanceHint;
             Badge(toast, free && (lowClearance || toastTimer > 0f), lowClearance ? "Low clearance" : toastText);
 
-            Show(stamina, player != null && player.ShowStaminaBar);
-            if (player != null) staminaFill.style.width = Length.Percent(player.StaminaNormalized * 100f);
+            RefreshVitals(state);
             Badge(posture, player != null && (player.IsCrouched || player.IsInTube),
                 player != null && player.IsInTube ? "CRAWLING" : "CROUCHED");
 
@@ -1014,6 +1017,26 @@ namespace FWF.RoadBack
             var label = new Label(text);
             label.AddToClassList(styleClass);
             return label;
+        }
+
+        /// <summary>
+        /// Feeds the winged vitals badge. Presentation only: it reads the health and stamina the
+        /// game already tracks and never writes back to either, so the bars behave exactly as
+        /// they did when they were two separate readouts.
+        /// </summary>
+        private void RefreshVitals(RoadBackState state)
+        {
+            if (vitals == null) return;
+
+            float healthNormalized = Mathf.Clamp01(state.Health / (float)RoadBackState.MaxHealth);
+            float staminaNormalized = player != null ? player.StaminaNormalized : 1f;
+            float heading = player != null ? player.Yaw
+                : Camera.main != null ? Camera.main.transform.eulerAngles.y : 0f;
+            bool lowHealth = state.Health > 0 && state.Health <= 1;
+
+            vitals.HealthPaintColor = RoadBackVitalsBadge.HealthWingColor(
+                lowHealth, state.ReduceCameraMotion, Time.unscaledTime);
+            vitals.SetVitals(healthNormalized, staminaNormalized, heading, lowHealth);
         }
 
         private static void Show(VisualElement element, bool visible)

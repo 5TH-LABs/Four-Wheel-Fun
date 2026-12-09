@@ -101,6 +101,20 @@ Label { white-space: normal; color: var(--ink); margin: 0; padding: 0; }
 }
 .bar-fill { height: 100%; background-color: var(--amber); }
 
+/* Winged vitals emblem, top centre: health wing above the dial, stamina below, compass inside.
+   The wings themselves are painted by RoadBackVitalsBadge (Painter2D); only the text is styled
+   here, so the readouts share the HUD's fonts and colours. */
+.vitals-band { top: 18px; }
+.vitals-badge { align-items: center; }
+.vitals-health-percent, .vitals-stamina-percent {
+    font-size: 18px; color: var(--muted); letter-spacing: 2px; -unity-font-style: bold;
+}
+.vitals-compass {
+    -unity-font: url("Fonts/BlackOpsOne-Regular.ttf");
+    font-size: 26px; color: var(--amber); letter-spacing: 1px;
+}
+.vitals-compass-degrees { font-size: 15px; color: var(--muted); letter-spacing: 1px; }
+
 .warn { color: rgb(255, 130, 100); }
 .debug { left: 32px; top: 230px; font-size: 18px; }
 
