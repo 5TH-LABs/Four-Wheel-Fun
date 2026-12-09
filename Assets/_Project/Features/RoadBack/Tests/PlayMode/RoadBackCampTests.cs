@@ -70,13 +70,16 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.IsTrue(heldAxeGo.activeSelf);
             var axeModel = heldAxeGo.transform.Find("Axe model");
             Assert.IsNotNull(axeModel);
-            // Verify fixed axe orientation: head (+Z in mesh) points UP and blade (-Y in mesh) points FORWARD, not flipped!
-            Vector3 axeHeadDir = axeModel.TransformDirection(Vector3.forward);
+            // Verify fixed axe orientation: in Unity-imported Camp_Forestry_Axe (bakeAxisConversion=1),
+            // head (-Z / Vector3.back) points UP and sharp cutting blade (-Y / Vector3.down) sweeps forward-left!
+            Vector3 axeHeadDir = axeModel.TransformDirection(Vector3.back);
             Vector3 axeBladeDir = axeModel.TransformDirection(Vector3.down);
             Assert.Greater(Vector3.Dot(axeHeadDir, Camera.main.transform.up), 0.85f,
                 "Held axe head must point upward, not flipped upside down.");
-            Assert.Greater(Vector3.Dot(axeBladeDir, Camera.main.transform.forward), 0.85f,
-                "Held axe cutting blade must face forward away from the player.");
+            Assert.Greater(Vector3.Dot(axeBladeDir, Camera.main.transform.forward), 0.40f,
+                "Held axe cutting blade must angle forward away from the player.");
+            Assert.Greater(Vector3.Dot(axeBladeDir, -Camera.main.transform.right), 0.65f,
+                "Held axe cutting blade must sweep inward/left matching the FPS reference silhouette.");
 
             yield return Aim(player, chain.transform.position + Vector3.forward * 1.3f, chain.transform.position);
             Assert.IsTrue(chain.InReach(Camera.main.transform), "The chain is reachable from inside.");

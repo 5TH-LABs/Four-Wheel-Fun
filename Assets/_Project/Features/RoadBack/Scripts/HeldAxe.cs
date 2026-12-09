@@ -65,14 +65,15 @@ namespace FWF.RoadBack
             }
             else
             {
-                // Non-readable FBX mesh (e.g. Camp_Forestry_Axe with isReadable=0):
-                // Blender mesh axes preserve Z=handle (+Z head, -Z grip, ~0.76m), Y=head width (-Y sharp blade, +Y poll, ~0.24m), X=thickness (~0.055m).
+                // Non-readable FBX mesh (Camp_Forestry_Axe in 15_Abandoned_Forestry_Camp_Set.fbx has isReadable=0,
+                // bakeAxisConversion=1): Unity's LH Z-flip maps Blender +Z (axe head) -> Unity -Z (Vector3.back),
+                // Blender -Z (grip) -> Unity +Z (Vector3.forward), and Blender -Y (sharp blade) -> Unity -Y (Vector3.down).
                 Bounds b = mf.sharedMesh.bounds;
                 Vector3 sz = Vector3.Scale(b.size, absScale);
                 centre = Vector3.Scale(b.center, absScale);
                 if (sz.z >= sz.y && sz.z >= sz.x)
                 {
-                    up = Vector3.forward;
+                    up = Vector3.back;
                     blade = Vector3.down;
                     length = sz.z;
                 }
@@ -90,15 +91,16 @@ namespace FWF.RoadBack
                 }
             }
 
-            // Natural first-person right-hand ready pose: upright head, sharp cutting blade pointing forward
-            // and angled subtly inward so the curved steel blade & wood handle sit naturally on the right.
-            float targetScale = length > 0.01f ? 0.62f / length : 1f;
-            Quaternion pose = Quaternion.Euler(14f, -8f, 6f);
+            // Iconic first-person right-hand felling-axe pose matching reference:
+            // upright steel head on top, wooden handle leaning gently right (-11 deg roll),
+            // blunt poll on the right, and wide curved cutting blade sweeping forward-left (-56 deg yaw).
+            float targetScale = length > 0.01f ? 0.64f / length : 1f;
+            Quaternion pose = Quaternion.Euler(6f, 0f, -11f) * Quaternion.Euler(0f, -56f, 0f);
             Quaternion meshToForwardUp = Quaternion.Inverse(Quaternion.LookRotation(blade, up));
 
             model.localRotation = pose * meshToForwardUp;
             model.localScale = absScale * targetScale;
-            model.localPosition = pose * (Vector3.up * 0.20f) - model.localRotation * (centre * targetScale);
+            model.localPosition = pose * (Vector3.up * 0.24f) - model.localRotation * (centre * targetScale);
         }
 
         public static bool TryComputeHandleAndBlade(
@@ -223,7 +225,7 @@ namespace FWF.RoadBack
             float angle = time < WindUp ? Mathf.Lerp(startAngle, -34f, time / WindUp)
                 : time < Impact ? Mathf.Lerp(-34f, 68f, (time - WindUp) / (Impact - WindUp))
                 : Mathf.Lerp(68f, 0f, (time - Impact) / (Duration - Impact));
-            transform.localRotation = Quaternion.Euler(angle, 0f, 0f) * rest;
+            transform.localRotation = Quaternion.Euler(angle, angle * 0.22f, 0f) * rest;
 
             if (onImpact != null && time >= Impact)
             {

@@ -258,12 +258,12 @@ namespace FWF.RoadBack.EditorTools
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
             Orient(mesh, source.transform.lossyScale, out Vector3 up, out Vector3 blade, out float length, out Vector3 centre);
-            float scale = 0.62f / length;
-            // Head up, sharp cutting blade forward and angled slightly inward in the right hand.
-            var pose = Quaternion.Euler(14f, -8f, 6f);
+            float scale = 0.64f / length;
+            // Upright head on top, handle leaning gently right, curved cutting blade sweeping forward-left.
+            var pose = Quaternion.Euler(6f, 0f, -11f) * Quaternion.Euler(0f, -56f, 0f);
             model.localRotation = pose * Quaternion.Inverse(Quaternion.LookRotation(blade, up));
             model.localScale = source.transform.lossyScale * scale;
-            model.localPosition = pose * (Vector3.up * 0.20f) - model.localRotation * (centre * scale);
+            model.localPosition = pose * (Vector3.up * 0.24f) - model.localRotation * (centre * scale);
             held.gameObject.SetActive(false);
 
             var kit = Object.FindAnyObjectByType<RoadBackFieldKit>();
