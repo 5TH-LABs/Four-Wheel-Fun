@@ -22,11 +22,13 @@ namespace FWF.RoadBack
         // Visibility through exponential-squared fog is exp(-(density * metres)^2).
         // At 0.055: ~74% at 10 m, ~30% at 20 m, ~5% at 32 m, ~0.5% at 42 m (the camp).
         // The wreck and the first stretch of road stay readable; the camp does not.
-        [SerializeField] private float concealedDensity = 0.055f;
+        // Half visibility at roughly 10 m (was ~15 m). Thick enough to close the world in,
+        // still inside the torch's 22 m reach so the player can read the road ahead.
+        [SerializeField] private float concealedDensity = 0.082f;
         // Kept darker than it looks like it should be. Fog colour does not scale with the
         // lighting grade, so a fog that reads fine by day becomes the brightest thing on screen
         // once the scene is graded down — a pale sheet the torch and the lightning cannot beat.
-        [SerializeField] private Color concealedColor = new Color(0.047f, 0.060f, 0.068f);
+        [SerializeField] private Color concealedColor = new Color(0.028f, 0.036f, 0.043f);
 
         private bool authoredCaptured;
         private bool authoredFog;
