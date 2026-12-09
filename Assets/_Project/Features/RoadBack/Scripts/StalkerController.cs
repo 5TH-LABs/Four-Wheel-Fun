@@ -1113,8 +1113,21 @@ namespace FWF.RoadBack
             }
             if (RoadBackState.Instance != null)
             {
-                RoadBackState.Instance.NotifyCaptured(lastDetectionReason);
+                ReleaseIfStillStanding(RoadBackState.Instance.NotifyCaptured(lastDetectionReason));
             }
+        }
+
+        /// <summary>
+        /// A hit that does not empty the health bar leaves the player where they are, so the
+        /// stalker has to lose them again: it goes back to its safe start and the brief damage
+        /// grace in RoadBackState keeps it from spending the whole bar in one pounce.
+        /// </summary>
+        private void ReleaseIfStillStanding(bool stillStanding)
+        {
+            if (!stillStanding) return; // the run ended; the HUD is already resetting everything
+            ResetToSafeStart(false);
+            var hud = FindAnyObjectByType<RoadBackHUD>();
+            if (hud != null) hud.ShowToast("He got a hand on you. Move.", 3f);
         }
 
         private IEnumerator CaptureAttackBeatRoutine()
@@ -1142,7 +1155,7 @@ namespace FWF.RoadBack
             captureRoutine = null;
             if (RoadBackState.Instance != null)
             {
-                RoadBackState.Instance.NotifyCaptured(lastDetectionReason);
+                ReleaseIfStillStanding(RoadBackState.Instance.NotifyCaptured(lastDetectionReason));
             }
         }
 

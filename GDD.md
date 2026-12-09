@@ -97,9 +97,10 @@ still hurts in loop 2.
 |---|---|
 | Move | Walk, sprint (stamina), crouch/crawl, hop a low log |
 | Use | One key, one prompt |
-| Health | 3 hits: capture, ravine fall, gate strike, wrong crate, transmitting on the mimic carrier. At 0 you wake at the car (new loop) |
+| Health | 3 hits: capture, ravine fall, gate strike, wrong crate, transmitting on the mimic carrier. A hit never moves you; at 0 the run ends and you restart from the last checkpoint with a full bar. Three spent runs end the loop and you wake at the car (D-045) |
 | The Butcher | One stalker, on the ravine and station. Sight cone and noise; rain masks steps |
 | Checkpoints | Wreck, camp, cable shed, generator |
+| Medic packs | Four along the route, one beside the Jeep at the start and one near each later checkpoint. Taken into the field kit (Tab) and opened there; each fills the whole health bar (D-045) |
 | Walkie-talkie | Captioned calls at each story step, and a tunable band (146–158 MHz) of clues and traps while it is held up; `RadioStations.cs` |
 | Wreck respite | An optional seat on the bonnet with the cab radio, a limited camera view, and a single Exit button. The gameplay HUD is hidden while seated. |
 
@@ -122,11 +123,13 @@ amber "click to start" with a rare glitch; any key or click) · title · intro c
 your eyes blink open from black while you lie on your back looking up into the rain, then you sit up and stand
 (~4.4 s, no control, captions stay). Reduce camera motion keeps the blink only, already standing.
 Settings include **Upscaling** (Off / DLSS / FSR): DLSS on NVIDIA RTX cards, FSR on other desktop GPUs, plain lower resolution (On) in the browser. DLSS adds about 55 MB to the Windows build.
-**Vitals badge** (D-044): health and stamina read as one winged emblem at the top centre of the gameplay HUD — a red
-health wing sweeping out to both sides above the centre line, a blue stamina wing below, each tapering to a point,
-with the percentages above and below a compass dial that shows the direction the player faces (N…NW) and the heading
-in degrees. Presentation only: the health model, stamina drain and recovery are unchanged. At one hit from death the
-health wing fades slowly between two reds at 0.5 Hz, and holds a steady darker red under reduce effects (D-015).
+**Vitals gauge** (D-044): health and stamina read together on one narrow salvaged-metal plate at the top centre of
+the gameplay HUD — a compass dial showing the direction the player faces (N…NW) and the heading in degrees, and
+beside it the health and stamina bars stacked in their wells with a stencil tag and a percentage each. Built from
+the same ui_plate frame as the badges and the same ui_well track as the other bars. Presentation only: the health
+model, stamina drain and recovery are unchanged. The health bar is divided into one segment per hit left, and at
+one hit from death it fades slowly between two reds at 0.5 Hz, holding a steady darker red under reduce effects
+(D-015).
 
 Text ≥ 18 px at 1080p; never colour alone; captions on by default; **Reduce effects** removes camera shake and keeps the rain in the eyes still and gentler.
 The menu uses its own score. The game music starts on the first opening card, crossfades into the Butcher track during an active encounter, and gives way to the rescue track after the coast guard reply in loop 2. Rain leads the mix wherever it is active.
@@ -200,7 +203,8 @@ Windows build on a clean PC · full run to the ending and into loop 2 · 5-minut
 | D-045 | 12-09 | Full 3D diegetic mini-games overhaul replacing all flat UI panels, sliders, and HUD progress bars with 16 custom weathered post-apocalyptic PBR Blender 3D props (`CrackedChainLink`, `RotaryPadlock`, `RustedPryBar`, `YardChalkPlate`, `WalkieDialAssembly`, `SpringBellCrank`, `TinTagTwine`, `HeavyTimberWedge`, `GeneratorBreakerBox`, `DispatchShortwaveRadio`, `TornNoteHalves`, `CarBatteryAndClamps`, `JeepDashRadioAndBolts`, `SteelBoxWrench`, `RelaySwitchBox`, `MainlandTransmitterUnit`) dressed in 6 shared 1024×1024 URP PBR material sets (`_Albedo`, `_Normal`, `_MetallicSmoothness`) + 7 aged dial/gauge/note textures, powered by live in-world props and `RoadBack3DWorkbench` close-up raycast interaction | eliminates flat UI overlays in favour of tactile survival-horror hardware you physically aim at, spin, lever, ratchet, wire, and read in the flashlight beam | approved |
 | D-046 | 12-09 | Four scripted scare beats, each one something the world could actually have done: the blockade settles as you clear the crouch gap, a scripted strike prints a post-and-tarp silhouette on the compound fog, the radio room door slam gets a second blow and a held silence, and the walkie shriek finally makes a sound. None costs health, all caption themselves, all hold while paused, all fire once and never re-arm. Only the door slam is the Butcher; the two road beats are the world, because line 101 keeps him on the ravine and station and a figure on the coast road would imply he is in two places at once | the route was tense but never startled anyone, and the rubric rewards intensity. Built as runtime triggers rather than scene objects so four people merging one scene do not pay for it | approved |
 | D-047 | 12-09 | Lightning is capped at one pulse per 0.85 s (1.2 Hz) and at two pulses per strike, and reduced motion gets a single slow swell instead | the storm shipped with 2-4 pulses 0.04-0.19 s apart, a 2.5-8 Hz strobe, and honoured no motion preference. D-015 bars flashing and the lookout lamp dip already documents 1.2 Hz as the house standard, so the storm was simply in breach | approved |
-| D-048 | 12-09 | Health and stamina share one winged badge with a compass dial, top centre of the HUD | the two readouts sat apart (a label in the objective card, a bar bottom-left) and neither told the player which way they were facing; the emblem shows all three at a glance without touching either model | approved |
+| D-048 | 12-10 | Health and stamina share one narrow plate with a compass dial, top centre of the HUD, drawn from the HUD's own plate and well frames | the two readouts sat apart (a label in the objective card, a bar bottom-left) and neither told the player which way they were facing. A first pass drew it as a wide winged emblem, which read as a fighting game and took the whole width; the plate keeps the three readings together and still looks like salvaged kit | approved |
+| D-049 | 12-10 | A hit costs one health and leaves you standing. An empty bar ends the run and restarts it from the last checkpoint with a full bar; three spent runs end the loop and you wake at the car. A stalker hit is followed by 2.5 s in which another stalker hit is shrugged off and the stalker loses you; the world (ravine, gate, crate, mimic carrier) is never graced. Four medic packs along the route go into the field kit and fill the bar | every capture used to yank the player back to a checkpoint, so one touch read as a death and the 3-hit bar in the GDD was never felt. Hits now have weight of their own, and the packs give the health bar something to spend | approved |
 
 ### The Road Back playable branch — forestry yard and handset
 

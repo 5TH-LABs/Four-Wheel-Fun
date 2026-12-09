@@ -10,7 +10,7 @@ namespace FWF.RoadBack
     /// </summary>
     public sealed partial class RoadBackFieldKit
     {
-        enum Item { Torch, Handset, Axe, Fuse, Cable }
+        enum Item { Torch, Handset, Axe, Medkit, Fuse, Cable }
 
         // Loop one keeps the camp handset; only in loop two does the Jeep radio stand in for it.
         bool JeepRadioIsHandset => State.HasJeepRadio && RoadBackState.IsLastSignalLoop;
@@ -133,6 +133,7 @@ namespace FWF.RoadBack
             Item.Torch => true,
             Item.Handset => HasHandset,
             Item.Axe => HasAxe,
+            Item.Medkit => Medkits > 0,
             Item.Fuse => State.FuseCollected && !State.FuseInstalled,
             _ => State.CableCollected && !State.CableInstalled
         };
@@ -141,7 +142,7 @@ namespace FWF.RoadBack
         {
             if (!Carries(pickedItem)) pickedItem = Item.Torch;
             int used = 0;
-            foreach (Item item in new[] { Item.Torch, Item.Handset, Item.Axe, Item.Fuse, Item.Cable })
+            foreach (Item item in new[] { Item.Torch, Item.Handset, Item.Axe, Item.Medkit, Item.Fuse, Item.Cable })
             {
                 if (!Carries(item)) continue;
                 var it = item;
@@ -155,7 +156,9 @@ namespace FWF.RoadBack
                 bool held = (item == Item.Torch && activeTool == HeldTool.Torch) ||
                             (item == Item.Handset && activeTool == HeldTool.Handset) ||
                             (item == Item.Axe && activeTool == HeldTool.Axe);
-                string itemName = item == Item.Handset && JeepRadioIsHandset ? "Jeep radio" : item.ToString();
+                string itemName = item == Item.Handset && JeepRadioIsHandset ? "Jeep radio"
+                               : item == Item.Medkit ? "Medic pack" + (Medkits > 1 ? " x" + Medkits : "")
+                               : item.ToString();
                 var label = new Label(itemName + (held ? " (held)" : item == Item.Handset && Pending ? " ●" : ""));
                 label.AddToClassList("slot-name");
                 slot.Add(label);
@@ -191,6 +194,13 @@ namespace FWF.RoadBack
                     Detail("Felling axe", "Heavy enough for an old chain. Click in the world to swing it.");
                     if (activeTool == HeldTool.Axe) Action("Stow", () => { EquipTorch(); Close(); });
                     else Action("Equip", () => { EquipAxe(); Close(); }, true);
+                    break;
+                case Item.Medkit:
+                    bool hurt = State.Health < RoadBackState.MaxHealth;
+                    Detail("Medic pack", hurt
+                        ? $"Field dressings and a splint. Opening one puts you back to {RoadBackState.MaxHealth} of {RoadBackState.MaxHealth}."
+                        : "Field dressings and a splint. Nothing to patch up yet — keep it.");
+                    if (hurt) Action("Use the medic pack", () => { UseMedkit(); ShowTab(0); }, true);
                     break;
                 case Item.Fuse:
                     Detail("Station fuse", "Fits the generator panel at the pump yard.");

@@ -11,6 +11,9 @@ namespace FWF.RoadBack.EditorTools
     {
         internal const string Root="Assets/_Project/Art/RoadBackModels/";
         internal const string PackD="Assets/_Project/Art/RoadBackPackD/";
+        // The medic pack came in as a .glb and was converted through Blender like the rest, but it
+        // is loaded at runtime, so it lives under Resources instead of the art folders.
+        internal const string Medkit="Assets/_Project/Features/RoadBack/Resources/RoadBack/MedicPack/";
         const string Materials="Assets/_Project/Features/RoadBack/Materials/Blender";
         [Serializable] class Catalog { public Entry[] items; }
         [Serializable] class Entry {
@@ -20,20 +23,26 @@ namespace FWF.RoadBack.EditorTools
         }
         void OnPreprocessTexture()
         {
-            if(!assetPath.StartsWith(Root+"Textures/") && !assetPath.StartsWith(PackD+"Textures/"))return;
+            if(!assetPath.StartsWith(Root+"Textures/") && !assetPath.StartsWith(PackD+"Textures/")
+               && !assetPath.StartsWith(Medkit+"Textures/"))return;
             var t=(TextureImporter)assetImporter;
             string stem=Path.GetFileNameWithoutExtension(assetPath);
             if(stem.EndsWith("_normal"))t.textureType=TextureImporterType.NormalMap;
             t.sRGBTexture=!(stem.EndsWith("_mask")||stem.EndsWith("_occlusion")||stem.EndsWith("_normal"));
             if(stem.Contains("torch_lens_base"))t.alphaIsTransparency=true;
-            t.maxTextureSize=2048;t.textureCompression=TextureImporterCompression.Compressed;
+            // A 30 cm case never needs 2048; everything else keeps the pack-art budget.
+            t.maxTextureSize=assetPath.StartsWith(Medkit)?512:2048;
+            t.textureCompression=TextureImporterCompression.Compressed;
         }
         void OnPreprocessModel()
         {
-            if(!assetPath.StartsWith(Root) && !assetPath.StartsWith(PackD))return;
+            if(!assetPath.StartsWith(Root) && !assetPath.StartsWith(PackD) && !assetPath.StartsWith(Medkit))return;
             var model=(ModelImporter)assetImporter;
             model.importAnimation=false;model.importLights=false;model.importCameras=false;model.addCollider=false;
-            model.bakeAxisConversion=true;model.globalScale=1;model.useFileScale=true;
+            // The medic pack was exported already facing the way Unity wants it, so converting
+            // its axes again would lay the case on its side.
+            model.bakeAxisConversion=!assetPath.StartsWith(Medkit);
+            model.globalScale=1;model.useFileScale=true;
             model.materialImportMode=ModelImporterMaterialImportMode.ImportStandard;
         }
         internal static string[] Models()=>Models(Root);

@@ -104,8 +104,31 @@ namespace FWF.RoadBack
 
         // Story layer
         public const int MaxHealth = 3;
+
+        /// <summary>
+        /// How many times the run may end inside one loop before the loop itself restarts.
+        /// Three hits end a run and send the player back to the last checkpoint; three of those
+        /// and everything goes dark and the next loop begins (D-045).
+        /// </summary>
+        public const int MaxRunsPerLoop = 3;
+
+        /// <summary>
+        /// How long after a stalker's hit another stalker hit is shrugged off. Without it one
+        /// pounce would spend the whole bar. Only contact with a stalker is graced: a ravine
+        /// fall, a gate strike, the wrong crate and the mimic carrier always cost health.
+        /// </summary>
+        public const float CaptureGraceSeconds = 2.5f;
+
         public bool BeaconActivated { get; private set; }
         public int Health { get; private set; } = MaxHealth;
+
+        /// <summary>Runs ended so far in this loop. Reset with the scene, so a new loop starts at 0.</summary>
+        public int RunsEndedThisLoop { get; private set; }
+
+        /// <summary>True while another stalker hit would be shrugged off.</summary>
+        public bool InCaptureGrace => Time.unscaledTime < captureGraceUntil;
+
+        private float captureGraceUntil = float.NegativeInfinity;
         /// <summary>How many times the player has woken again (deaths included). Survives scene reloads.</summary>
         public static int LoopCount { get; set; }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -527,19 +550,52 @@ namespace FWF.RoadBack
             StateChanged?.Invoke(nameof(WarningCopied));
         }
 
-        /// <summary>Takes one hit. False means that was the last one and the loop restarts.</summary>
-        public bool TakeDamage()
+        /// <summary>
+        /// Takes one hit. True means the player is still standing and play carries on where it is;
+        /// false means that hit emptied the bar and the run is over.
+        ///
+        /// A spent bar ends the run and restarts from the last checkpoint (CaptureTriggered), with
+        /// health restored. Only when the run has ended <see cref="MaxRunsPerLoop"/> times does the
+        /// loop itself end (Died): everything goes dark and the player wakes on the shore.
+        /// </summary>
+        /// <param name="reason">What to show on the fade if this hit ends the run.</param>
+        public bool TakeDamage(string reason = null)
         {
             if (Health <= 0) return false;
             if (EndingPlayed || JeepDriving) return true;
+
             Health--;
+            StateChanged?.Invoke(nameof(Health));
+
             if (Health > 0)
             {
                 Damaged?.Invoke();
                 return true;
             }
-            Died?.Invoke();
+
+            RunsEndedThisLoop++;
+            if (RunsEndedThisLoop >= MaxRunsPerLoop)
+            {
+                Died?.Invoke();
+                return false;
+            }
+
+            CaptureTriggered?.Invoke(string.IsNullOrEmpty(reason)
+                ? "Everything fades. Back to the last checkpoint."
+                : reason);
             return false;
+        }
+
+        /// <summary>
+        /// Fills the health bar again: the medic pack, and the restart from a checkpoint after a
+        /// run ends. It never changes how damage is taken, only how much of it the player can take.
+        /// </summary>
+        public void RestoreHealth()
+        {
+            if (Health == MaxHealth) return;
+            Health = MaxHealth;
+            captureGraceUntil = Time.unscaledTime + CaptureGraceSeconds;
+            StateChanged?.Invoke(nameof(Health));
         }
 
         public bool TriggerEnding()
@@ -690,11 +746,16 @@ namespace FWF.RoadBack
             return true;
         }
 
-        public void NotifyCaptured(string reason)
+        /// <summary>
+        /// A stalker got a hand on the player. Costs one health like any other hit; the run only
+        /// ends when the bar is empty. True means the player is still up and should be let go.
+        /// </summary>
+        public bool NotifyCaptured(string reason)
         {
-            if (IsTransitioning || EndingPlayed || JeepDriving) return;
-            if (!TakeDamage()) return;
-            CaptureTriggered?.Invoke(reason);
+            if (IsTransitioning || EndingPlayed || JeepDriving) return true;
+            if (InCaptureGrace) return true;
+            captureGraceUntil = Time.unscaledTime + CaptureGraceSeconds;
+            return TakeDamage(reason);
         }
 
         public void AcceptSafetyNotice(bool enableReduceEffects)
@@ -755,9 +816,13 @@ namespace FWF.RoadBack
             Cursor.visible = unlock;
         }
 
-        public void GetCheckpointSpawn(out Vector3 position, out float yaw)
+        public void GetCheckpointSpawn(out Vector3 position, out float yaw) =>
+            GetCheckpointSpawn(ActiveCheckpoint, out position, out yaw);
+
+        /// <summary>Where the player stands when a run starts again at <paramref name="checkpoint"/>.</summary>
+        public void GetCheckpointSpawn(RoadBackCheckpoint checkpoint, out Vector3 position, out float yaw)
         {
-            switch (ActiveCheckpoint)
+            switch (checkpoint)
             {
                 case RoadBackCheckpoint.Camp:
                     position = campSpawn;
