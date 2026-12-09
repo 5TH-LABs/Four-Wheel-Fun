@@ -113,7 +113,7 @@ Label { white-space: normal; color: var(--ink); margin: 0; padding: 0; }
     -unity-font: url("Fonts/BlackOpsOne-Regular.ttf");
     font-size: 26px; color: var(--amber); letter-spacing: 1px;
 }
-.vitals-compass-degrees { font-size: 15px; color: var(--muted); letter-spacing: 1px; }
+.vitals-compass-degrees { font-size: 18px; color: var(--muted); letter-spacing: 1px; }
 
 .warn { color: rgb(255, 130, 100); }
 .debug { left: 32px; top: 230px; font-size: 18px; }

@@ -122,6 +122,12 @@ amber "click to start" with a rare glitch; any key or click) · title · intro c
 your eyes blink open from black while you lie on your back looking up into the rain, then you sit up and stand
 (~4.4 s, no control, captions stay). Reduce camera motion keeps the blink only, already standing.
 Settings include **Upscaling** (Off / DLSS / FSR): DLSS on NVIDIA RTX cards, FSR on other desktop GPUs, plain lower resolution (On) in the browser. DLSS adds about 55 MB to the Windows build.
+**Vitals badge** (D-044): health and stamina read as one winged emblem at the top centre of the gameplay HUD — a red
+health wing sweeping out to both sides above the centre line, a blue stamina wing below, each tapering to a point,
+with the percentages above and below a compass dial that shows the direction the player faces (N…NW) and the heading
+in degrees. Presentation only: the health model, stamina drain and recovery are unchanged. At one hit from death the
+health wing fades slowly between two reds at 0.5 Hz, and holds a steady darker red under reduce effects (D-015).
+
 Text ≥ 18 px at 1080p; never colour alone; captions on by default; **Reduce effects** removes camera shake and keeps the rain in the eyes still and gentler.
 The menu uses its own score. The game music starts on the first opening card, crossfades into the Butcher track during an active encounter, and gives way to the rescue track after the coast guard reply in loop 2. Rain leads the mix wherever it is active.
 Rain gets in the eyes: soft, irregular splashes and an edge film that bend and blur the view, more when looking
@@ -188,6 +194,7 @@ Windows build on a clean PC · full run to the ending and into loop 2 · 5-minut
 | D-039 | 12-09 | The forestry compound (front brick wall, locked gate, ladder) and `Pack28_Crouch_Only_Blockade` are concealed from the first frame by weather, never by switching the asset off: every renderer and collider stays as the Pack passes left it, and a world-anchored fog curtain stands in front of each, so closing in does not reveal them. Reveal trigger not yet chosen | the wall sat on the skyline from the wreck and gave the gate away before the road led there; hiding renderers made the structures vanish instead of fogging over | conceal approved, reveal open |
 | D-040 | 12-09 | The Road Back is graded darker, ambient harder than the sun (sun 0.36, ambient 0.17, fog colour dropped to match) so the torch and the flashes are the light that matters, and it carries a live storm: lightning on a random interval with a randomised multi-pulse flicker, and one of three recorded claps after a random 1.6-9 s gap, its volume set by that gap so distance reads. A flash lights the fog colour too, but never more than 45% of the way to white, and the fog returns to the weather's own colour when the flash ends | the scene was flat and the weather was silent; the storm sells "Last Signal" without new art. The lift cap and the restore exist because an uncapped, self-sampling lift bleached the whole scene white a strike at a time | approved |
 | D-041 | 12-09 | Darkness is graded with an in-game calibrator (F9, editor and development builds only) rather than by editing numbers blind: sliders for the sun grade, the ambient fill and the fog colour, applied live, with the values printed to paste back into the code. Nothing is saved — the code stays the source of truth so everyone gets the same scene | night lighting cannot be judged from the inspector; the only real question is whether the road still reads by torchlight while you walk it | approved |
+| D-044 | 12-09 | Health and stamina share one winged badge with a compass dial, top centre of the HUD | the two readouts sat apart (a label in the objective card, a bar bottom-left) and neither told the player which way they were facing; the emblem shows all three at a glance without touching either model | approved |
 
 ### The Road Back playable branch — forestry yard and handset
 
