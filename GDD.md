@@ -101,7 +101,7 @@ still hurts in loop 2.
 | Health | 3 hits: capture, ravine fall, gate strike, wrong crate, transmitting on the mimic carrier. A hit never moves you; at 0 the run ends and you restart from the last checkpoint with a full bar. Three spent runs end the loop and you wake at the car (D-049) |
 | The Butcher | One stalker, on the ravine and station. Sight cone and noise; rain masks steps |
 | Checkpoints | Wreck, camp, cable shed, generator |
-| Medic packs | Four along the route, one beside the Jeep at the start and one near each later checkpoint. Each is lit by its own small glow so it can be found in the dark, put out when taken (D-053). Taken into the field kit (Tab) and opened there; each fills the whole health bar (D-049) |
+| Medic packs | Four along the route, one beside the Jeep at the start and one near each later checkpoint. Each is lit by its own small glow so it can be found in the dark, put out when taken (D-054). Taken into the field kit (Tab) and opened there; each fills the whole health bar (D-049) |
 | Walkie-talkie | Captioned calls at each story step, and a tunable band (146–158 MHz) of clues and traps while it is held up; `RadioStations.cs` |
 | Wreck respite | An optional seat on the bonnet with the cab radio, a limited camera view, and a single Exit button. The gameplay HUD is hidden while seated. |
 
