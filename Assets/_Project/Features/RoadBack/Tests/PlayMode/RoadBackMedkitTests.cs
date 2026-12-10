@@ -106,7 +106,54 @@ namespace FWF.RoadBack.Tests.PlayMode
                 Assert.IsFalse(pack.IsTaken);
                 Assert.IsNotNull(pack.GetComponent<Collider>(), "A pack needs a trigger the interact ray can find.");
                 Assert.Greater(pack.transform.position.y, -50f, "A pack should not fall through the world.");
+
+                // Standing on a surface is not the same as standing in the open: a pack inside a
+                // rock or a crate is grounded, invisible and impossible to pick up.
+                Assert.IsTrue(RoadBackMedkits.IsClear(pack.transform.position),
+                    $"{pack.name} at {pack.transform.position} is buried in scenery, so the player cannot reach it.");
             }
+        }
+
+        [UnityTest]
+        public IEnumerator EveryPack_IsLitUntilItIsTaken()
+        {
+            yield return Load();
+            var medkits = Object.FindAnyObjectByType<RoadBackMedkits>();
+
+            foreach (var pack in medkits.Packs)
+            {
+                var glow = pack.GetComponent<MedkitGlow>();
+                Assert.IsNotNull(glow, $"{pack.name} should carry a glow so it can be found in the dark.");
+                Assert.IsTrue(glow.Lit, $"{pack.name} should be lit while it is lying in the road.");
+                Assert.IsNotNull(glow.Glow, "The glow should be a real light, since the scene's bloom is off.");
+                Assert.AreEqual(LightShadows.None, glow.Glow.shadows,
+                    "Four pickup lights should not each be casting shadows.");
+                Assert.Less(glow.Glow.range, 4f, "The glow should pick the case out, not light the road.");
+            }
+
+            // D-015: it breathes slowly rather than flashing.
+            Assert.Less(MedkitGlow.PulseHz, 1.2f, "The glow must stay well under the flashing ceiling.");
+            Assert.Greater(MedkitGlow.DimIntensity, 0f, "The glow should never go dark on the way round.");
+            Assert.Greater(MedkitGlow.BrightIntensity, MedkitGlow.DimIntensity);
+        }
+
+        [UnityTest]
+        public IEnumerator TakingAPack_PutsItsGlowOut()
+        {
+            yield return Load();
+            var medkits = Object.FindAnyObjectByType<RoadBackMedkits>();
+            var player = Object.FindAnyObjectByType<RoadBackPlayerController>();
+            var pack = medkits.Packs[0];
+            var glow = pack.GetComponent<MedkitGlow>();
+
+            Assert.IsTrue(glow.Lit, "It should be lit before it is picked up.");
+
+            pack.Interact(player);
+            yield return null;
+
+            Assert.IsTrue(pack.IsTaken, "The pack should have been taken.");
+            Assert.IsFalse(glow.Lit, "The glow should go out once the pack is in the bag.");
+            Assert.IsFalse(pack.gameObject.activeSelf, "And the pack itself should leave the road.");
         }
 
         [UnityTest]

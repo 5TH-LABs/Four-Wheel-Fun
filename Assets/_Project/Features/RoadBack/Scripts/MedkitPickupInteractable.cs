@@ -31,6 +31,11 @@ namespace FWF.RoadBack
                     ? $"Medic pack stowed. You are carrying {Kit.Medkits}. Open Tab to use one."
                     : "Medic pack stowed. Open Tab and use it when you are hurt.", 4f);
 
+            // Put the glow out before the pack goes: it marks a pack lying in the road, and
+            // there is no longer one lying here.
+            var glow = GetComponent<MedkitGlow>();
+            if (glow != null) glow.SetLit(false);
+
             gameObject.SetActive(false);
         }
     }
