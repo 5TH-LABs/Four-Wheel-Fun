@@ -52,6 +52,73 @@ namespace FWF.RoadBack.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Gauge_SitsInTheBottomLeftCornerClearOfWhatIsAlreadyThere()
+        {
+            yield return LoadGrayboxScene();
+            var hud = Object.FindAnyObjectByType<RoadBackHUD>();
+            var badge = Badge(hud);
+            var root = hud.Root;
+
+            // Let the layout settle before measuring anything.
+            for (int i = 0; i < 4; i++) yield return null;
+
+            Rect screen = root.worldBound;
+            Rect gauge = badge.worldBound;
+            Assert.Greater(gauge.width, 0f, "The gauge should have been laid out.");
+            Assert.Less(gauge.center.x, screen.center.x, "The gauge belongs in the left half of the screen.");
+            Assert.Greater(gauge.center.y, screen.center.y, "The gauge belongs in the bottom half of the screen.");
+
+            // The corner already holds the posture badge and the key hints. The gauge shares the
+            // column with them, so it must stack above rather than cover either one.
+            var column = badge.parent?.parent;
+            Assert.IsNotNull(column, "The gauge should live inside the bottom-left column.");
+            Assert.IsTrue(column.ClassListContains("bottom-left"),
+                "The gauge should share the corner's own column rather than float over it.");
+
+            foreach (string neighbour in new[] { "posture", "hint" })
+            {
+                var other = neighbour == "hint"
+                    ? root.Q<Label>(className: "hint")
+                    : root.Q<Label>(neighbour);
+                Assert.IsNotNull(other, $"The bottom-left corner should still carry its {neighbour}.");
+                Assert.Less(column.IndexOf(badge.parent), column.IndexOf(other),
+                    $"The gauge should come before the {neighbour} in the column, so it stacks above it.");
+
+                // The posture badge only shows while crouched or in a tube, and a hidden element
+                // has no meaningful rect to compare against.
+                if (other.resolvedStyle.display == DisplayStyle.None || other.worldBound.width <= 0f) continue;
+                Assert.IsFalse(gauge.Overlaps(other.worldBound),
+                    $"The gauge should not overlap the {neighbour} it shares the corner with.");
+                Assert.LessOrEqual(gauge.yMax, other.worldBound.yMin + 1f,
+                    $"The gauge should sit above the {neighbour}.");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Bars_CarryNoWrittenTagAndRunTheWidthOfThePlate()
+        {
+            yield return LoadGrayboxScene();
+            var hud = Object.FindAnyObjectByType<RoadBackHUD>();
+            var badge = Badge(hud);
+            for (int i = 0; i < 4; i++) yield return null;
+
+            foreach (var label in badge.Query<Label>().ToList())
+                Assert.IsFalse(label.text == "HEALTH" || label.text == "STAMINA",
+                    "The bars should be read by colour and percentage, not by a written tag.");
+
+            var wells = badge.Query<VisualElement>(className: "vitals-well").ToList();
+            Assert.AreEqual(2, wells.Count, "There should be one well for health and one for stamina.");
+            Assert.AreEqual(wells[0].worldBound.width, wells[1].worldBound.width, 0.5f,
+                "Both bars should run the same length.");
+
+            // Whatever the dial and the percentage leave is what the bar takes, so "the whole
+            // length" stays true if the plate is ever resized.
+            float plate = badge.worldBound.width;
+            Assert.Greater(wells[0].worldBound.width, plate * 0.5f,
+                "The bars should stretch across the plate, not sit in a fixed short track.");
+        }
+
+        [UnityTest]
         public IEnumerator HealthBar_TracksTheHealthTheStateHolds()
         {
             yield return LoadGrayboxScene();

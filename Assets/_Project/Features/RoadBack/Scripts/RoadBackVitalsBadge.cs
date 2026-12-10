@@ -4,8 +4,11 @@ using UnityEngine.UIElements;
 namespace FWF.RoadBack
 {
     /// <summary>
-    /// The vitals gauge in the Road Back HUD: one narrow salvaged-metal plate holding a compass
-    /// dial and, beside it, the health and stamina bars stacked in their wells.
+    /// The vitals gauge in the Road Back HUD: one narrow salvaged-metal plate in the bottom-left
+    /// corner holding a compass dial and, beside it, the health and stamina bars stacked in their
+    /// wells. The bars carry no written tag: the red one is health and the amber one is stamina,
+    /// the same two colours the rest of the HUD already uses, and each carries its own
+    /// percentage. Dropping the tags is what lets the wells run the full width of the plate.
     ///
     /// It is built from the same pieces as the rest of the HUD - the ui_plate frame the badges
     /// and pills use, the ui_well bar track the radio lock bar uses, the amber stencil eyebrow -
@@ -68,22 +71,18 @@ namespace FWF.RoadBack
             var gauges = Block("vitals-gauges", "vitals-gauges");
             // RoadBackScreenEffects looks up "health" and grows it for a moment when the player is
             // hurt, so the health percentage keeps that name.
-            healthFill = Gauge(gauges, "HEALTH", "health", "vitals-health", HealthSegments, out healthPercent);
-            staminaFill = Gauge(gauges, "STAMINA", "stamina-percent", "vitals-stamina", 0, out staminaPercent);
+            healthFill = Gauge(gauges, "health", "vitals-health", HealthSegments, out healthPercent);
+            staminaFill = Gauge(gauges, "stamina-percent", "vitals-stamina", 0, out staminaPercent);
             Add(gauges);
 
             SetVitals(1f, 1f, 0f, false, true);
         }
 
-        /// <summary>One labelled bar: stencil tag, well with its fill, percentage.</summary>
-        private static VisualElement Gauge(VisualElement parent, string tag, string percentName,
+        /// <summary>One bar: a well holding its fill, and the percentage beside it.</summary>
+        private static VisualElement Gauge(VisualElement parent, string percentName,
                                            string fillClass, int segments, out Label percent)
         {
             var row = Block(null, "vitals-row");
-
-            var label = new Label(tag) { pickingMode = PickingMode.Ignore };
-            label.AddToClassList("vitals-tag");
-            row.Add(label);
 
             var well = Block(null, "vitals-well");
             var fill = Block(null, "vitals-fill");
