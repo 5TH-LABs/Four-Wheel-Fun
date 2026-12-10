@@ -1,23 +1,23 @@
 # 5-minute gameplay video: shot list
 
-Record the final Windows build at 1080p, captions on. Cut walking time. Aim for 4:50 so it never runs over.
-Practise the route once, and keep a save-free second take for the capture and death shots.
+An automated playthrough of both loops (about 4 minutes, 720p, game audio) was recorded on Dec 10 from the
+submitted code. It uses jump cuts where the autopilot had no walkable route, completes the puzzles by script,
+and keeps the Butcher from landing hits. Use it as the base footage and add the narration below, or record a
+fresh run of the Windows build by hand with this list.
 
-| Time | Show | Say |
+Times are approximate positions in the automated recording.
+
+| Time | Shows | Say |
 |---|---|---|
-| 0:00–0:25 | Safety notice, title, a few comic shots | "Last Signal: The Road Back. Stranded, hunted, and one way to call for help." |
-| 0:25–0:50 | Wreck, torch, washout, turn back. Raise the phone (M): paths, blue dot, NO SIGNAL | "The phone has no signal. The radio is the only way out." |
-| 0:50–1:15 | Chained gate, ladder, drop in, handset, Tab field kit, first call | Name the official hand radio. |
-| 1:15–1:50 | Camp: read the tag, open a wrong crate (red edge, lost hit), then the right one; fuse; "Checkpoint saved" | "Mistakes cost one of three hits." Name the official crate. |
-| 1:50–2:40 | Culvert, lookout, hold Q to sketch the patrol, look up in heavy rain so it splashes the eyes, press V to wipe, cross, take the cable | "Rain hides your footsteps. Watch, then move." Name the official bridge and cable. |
-| 2:40–3:10 | AI: F3 view on. Make a noise, show investigate, pursuit, search, return | "Sight cone and hearing; it searches where it last knew you were." |
-| 3:10–3:25 | Get caught: fade, back at the checkpoint with parts kept | "No lost progress." |
-| 3:25–4:00 | Generator, run, latch the door, the blow against it | Let the sound play. |
-| 4:00–4:25 | Dispatch log, tune, send on the double pulse | Name the official radio. |
-| 4:25–4:45 | Relay tower, beacon, rescue, "Distress signal sent" | Silence, then the ending text. |
-| 4:45–4:55 | Wake at the car, loop 2, "Your own voice" | "The voice was always yours." |
+| 0:00–0:20 | Safety notice, title, intro cards | "Last Signal: The Road Back. Stranded, hunted, and one way to call for help." |
+| 0:20–0:50 | Wake on the shore, the crashed Jeep, phone map with NO SIGNAL | "The phone has no signal. The radio is the only way out." |
+| 0:50–1:15 | Chained yard gate, handset, your own voice, walkie-talkie: a real band and a mimic band | Name the official hand radio. "Not every voice is telling the truth." |
+| 1:15–1:35 | Camp crates, fuse, torn warning, axe through the gate chain | "Mistakes cost one of three hits." Name the official crate. |
+| 1:35–2:15 | Cable shed, wind gate, generator load puzzle, latch the radio room | Name the official bridge and cable. |
+| 2:15–2:45 | Journal clue, Jeep battery, drive up | "I sent myself the warning." |
+| 2:45–3:20 | Desk radio, the mimic's call, drive down, the brakes fail, twist | Name the official radio. Let the sound play. |
+| 3:20–3:45 | Loop 2: spare battery, phone finds a signal, tower relays | "This time you know which voice to answer." |
+| 3:45–4:05 | Beacon, rescue, "SIGNAL RECEIVED" | Silence, then the ending text. |
 
-Also show for a few seconds, wherever it fits: pause menu, settings (graphics presets, field of view,
-Reduce effects, captions).
-
-Before recording: turn the FPS badge on or off deliberately, close other programs, and check the audio level.
+If recording by hand, also show the pause menu and settings (graphics presets, field of view, reduce effects,
+captions), and the Butcher noticing, chasing and losing the player.

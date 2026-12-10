@@ -1,6 +1,6 @@
 # Four-Wheel-Fun
 
-3D game-jam project · **Unity 6000.6.10f1 · URP only** · Windows + WebGL (itch.io) · 4 remote devs · jam ends **Dec 9**.
+3D game-jam project · **Unity 6000.6.10f1 · URP only** · Windows + WebGL (itch.io) · 4 remote devs · submission closes **Dec 10, 23:59 SLT**. To play, see [the supporting document](docs/SUBMISSION.md#2-setup).
 Design lives in [`GDD.md`](GDD.md). AI-agent rules live in [`AGENTS.md`](AGENTS.md) (Claude, Codex, Gemini/Antigravity all follow it).
 
 ## 1. Get started (once per machine)
