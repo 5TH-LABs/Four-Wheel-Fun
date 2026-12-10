@@ -156,6 +156,9 @@ namespace FWF.RoadBack
         public static Material TwineMat => GetPbrMaterial("Twine", "Mat_WeatheredWood", new Color(1.45f, 1.32f, 1.05f), 3.2f, 1.35f, 0.35f);
         public static Material BakeliteMat => GetPbrMaterial("Bakelite", "Mat_GrimyBakelite", new Color(0.92f, 0.92f, 0.94f), 1.8f, 1.05f, 0.78f);
         public static Material SlateMat => GetPbrMaterial("Slate", "Mat_GrimyBakelite", new Color(1.05f, 1.12f, 1.18f), 1.3f, 0.95f, 0.42f);
+        public static Material BatteryCaseMat => GetPbrMaterial("BatteryCase", "Mat_GrimyBakelite", new Color(0.16f, 0.17f, 0.19f), 1.4f, 0.85f, 0.28f);
+        public static Material BatteryRedClampMat => GetEmissiveMaterial("BatteryRedClamp", new Color(0.88f, 0.12f, 0.09f), new Color(0.45f, 0.04f, 0.02f), 0.44f);
+        public static Material BatteryBlackClampMat => GetEmissiveMaterial("BatteryBlackClamp", new Color(0.09f, 0.10f, 0.12f), Color.black, 0.36f);
 
         public static Material NeedleRedMat => GetEmissiveMaterial("NeedleRed", new Color(0.90f, 0.14f, 0.08f), new Color(0.85f, 0.16f, 0.08f) * 0.9f, 0.55f);
         public static Material GlowAmberMat => GetEmissiveMaterial("GlowAmber", new Color(0.96f, 0.62f, 0.16f), new Color(1.0f, 0.58f, 0.12f) * 2.2f);
@@ -201,6 +204,16 @@ namespace FWF.RoadBack
             if (n.IndexOf("Note_RightHalf", StringComparison.OrdinalIgnoreCase) >= 0)
                 return GetDialMaterial("Prop_TornNoteRight", 0.14f, 0.0f, 0.14f);
 
+            // High-contrast color-coded Jeep battery casing & insulated clamps (must run BEFORE Lamp_ so "Clamp_" never matches "Lamp_"!)
+            if (n.IndexOf("Battery_Case", StringComparison.OrdinalIgnoreCase) >= 0)
+                return BatteryCaseMat;
+            if (n.IndexOf("Collar_Positive", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Clamp_Red", StringComparison.OrdinalIgnoreCase) >= 0)
+                return BatteryRedClampMat;
+            if (n.IndexOf("Collar_Negative", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Clamp_Black", StringComparison.OrdinalIgnoreCase) >= 0)
+                return BatteryBlackClampMat;
+
             // Glowing indicators & needles
             if (n.IndexOf("Needle", StringComparison.OrdinalIgnoreCase) >= 0) return NeedleRedMat;
             if (n.IndexOf("CrackGlow", StringComparison.OrdinalIgnoreCase) >= 0) return GlowAmberMat;
@@ -213,7 +226,7 @@ namespace FWF.RoadBack
                 n.IndexOf("Button_Transmit", StringComparison.OrdinalIgnoreCase) >= 0) return GlowGreenMat;
             if (n.IndexOf("Surge_Beacon", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 n.IndexOf("Lamp_Load_5A", StringComparison.OrdinalIgnoreCase) >= 0) return GlowRedMat;
-            if (n.IndexOf("Lamp_", StringComparison.OrdinalIgnoreCase) >= 0) return LampOffMat;
+            if (n.StartsWith("Lamp_", StringComparison.OrdinalIgnoreCase)) return LampOffMat;
 
             // Red painted iron parts
             if (n.IndexOf("RedGrip", StringComparison.OrdinalIgnoreCase) >= 0 ||
@@ -224,8 +237,6 @@ namespace FWF.RoadBack
                 n.IndexOf("Breaker_DispatchRoute", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 n.IndexOf("Breaker_Load_5A", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 n.IndexOf("Mic_PTT", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                n.IndexOf("Collar_Positive", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                n.IndexOf("Clamp_Red", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 n.IndexOf("Guard_FlipCover", StringComparison.OrdinalIgnoreCase) >= 0)
                 return RedIronMat;
 
@@ -256,9 +267,7 @@ namespace FWF.RoadBack
 
             // Bakelite / rubber
             if (n.IndexOf("Socket_", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                n.IndexOf("Knob", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                n.IndexOf("Battery_Case", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                n.IndexOf("Clamp_Black", StringComparison.OrdinalIgnoreCase) >= 0)
+                n.IndexOf("Knob", StringComparison.OrdinalIgnoreCase) >= 0)
                 return BakeliteMat;
 
             // Heavy rust

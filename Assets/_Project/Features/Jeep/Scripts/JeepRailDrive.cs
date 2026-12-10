@@ -40,7 +40,7 @@ namespace FWF.Jeep
             new Keyframe(0f, 0f), new Keyframe(0.25f, 32f), new Keyframe(0.7f, 38f), new Keyframe(1f, 0f));
         [Tooltip("Speedometer reading (km/h) over the fraction of the way down.")]
         [SerializeField] private AnimationCurve downSpeedKmh = new AnimationCurve(
-            new Keyframe(0f, 14f), new Keyframe(0.3f, 40f), new Keyframe(0.6f, 68f), new Keyframe(1f, 118f));
+            new Keyframe(0f, 18f), new Keyframe(0.3f, 62f), new Keyframe(0.6f, 96f), new Keyframe(1f, 134f));
         [SerializeField] private float swayDegrees = 2.5f;
         [SerializeField] private float turnSharpness = 8f;
 
@@ -177,7 +177,13 @@ namespace FWF.Jeep
             bool up = leg == JeepLeg.Up;
             float length = distances[distances.Length - 1];
             float u = Mathf.Clamp01(elapsed / (up ? upSeconds : downSeconds));
-            float kmh = (up ? upSpeedKmh : downSpeedKmh).Evaluate(u);
+            float rawKmh = (up ? upSpeedKmh : downSpeedKmh).Evaluate(u);
+            // Boost serialized scene downhill curve once descending / after brake failure so needle slams dramatically into redline (M-7)
+            float kmh = up
+                ? rawKmh
+                : (state.JeepBrakesFailed
+                    ? Mathf.Min(136f, Mathf.Max(rawKmh, rawKmh * 1.45f + 16f))
+                    : Mathf.Min(92f, Mathf.Max(rawKmh, rawKmh * 1.25f + 8f)));
             // Up: eases in and out and stops. Down: starts gently and ends at 1.6x the average speed.
             float travelled = length * (up ? u * u * (3f - 2f * u) : u * (0.4f + 0.6f * u));
             while (segment < points.Length - 2 && travelled >= distances[segment + 1]) segment++;

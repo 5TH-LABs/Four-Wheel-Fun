@@ -22,8 +22,12 @@ namespace FWF.RoadBack.Tests.PlayMode
     public sealed class RoadBackFullPlaytestCapture
     {
         private const string ScenePath = "Assets/_Project/Scenes/RoadBack_Graybox.unity";
-        private static readonly string OutDir =
-            @"C:\Users\abdul\.gemini\antigravity\brain\e3006c4b-668a-47e2-b000-c0ad913340bb\playtest";
+        private static readonly string OutRoot =
+            Environment.GetEnvironmentVariable("FWF_PLAYTEST_DIR")
+            ?? Path.Combine(Path.GetTempPath(), "FWF_Playtest");
+        private static readonly string OutDir = Path.Combine(OutRoot, "playtest");
+        private static readonly string OutDir3D = Path.Combine(OutRoot, "playtest_3d");
+        private string activeOutDir = OutDir;
 
         private readonly List<string> logLines = new List<string>(64);
         private bool hadSafety;
@@ -40,6 +44,8 @@ namespace FWF.RoadBack.Tests.PlayMode
             hadSafety = PlayerPrefs.HasKey(RoadBackState.SafetyNoticeAcceptedKey);
             safetyVal = PlayerPrefs.GetInt(RoadBackState.SafetyNoticeAcceptedKey);
             Directory.CreateDirectory(OutDir);
+            Directory.CreateDirectory(OutDir3D);
+            activeOutDir = OutDir;
             camRt = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32) { antiAliasing = 1 };
             uiRt = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32) { antiAliasing = 1 };
             camRt.Create();
@@ -452,10 +458,11 @@ namespace FWF.RoadBack.Tests.PlayMode
 
             PlaceLookingAt(player, puzzle.transform.position + Vector3.up * 0.2f, new Vector3(-1.8f, 0.4f, 0.4f));
             puzzle.Flip(0);
-            puzzle.Flip(1);
+            puzzle.Flip(3);
+            puzzle.Flip(4);
             Assert.IsTrue(puzzle.Solved, "Tower relay puzzle should be solved.");
             yield return WaitFrames(8);
-            yield return Capture("31_tower_relays_solved", "Signal Tower 3-Relay Puzzle solved (all 3 lamps lit, beacon ready)");
+            yield return Capture("31_tower_relays_solved", "Signal Tower 5-Relay Puzzle solved (all 5 lamps lit, transmitter ready)");
 
             // 32: Light Beacon -> Mayday -> Coast Guard -> Helicopter -> SIGNAL RECEIVED Ending Card!
             RoadBackVoicePlayer.Instance?.StopAllAndClear();
@@ -471,6 +478,311 @@ namespace FWF.RoadBack.Tests.PlayMode
 
             Log("=== FULL START-TO-END PLAYTEST COMPLETED SUCCESSFULLY ===");
             File.WriteAllLines(Path.Combine(OutDir, "playtest_log.txt"), logLines);
+        }
+
+        [UnityTest]
+        public IEnumerator Capture3DMiniGamesShowcase()
+        {
+            logLines.Clear();
+            activeOutDir = OutDir3D;
+            Log("=== 3D DIEGETIC MINI-GAMES & LABRADOR SHOWCASE CAPTURE STARTED ===");
+
+            // Deterministic crate setup so chalk plates (14, 27, 08) & winning crate are crystal clear
+            CampCrateCoordinator.ForceCorrectIndexForTest = 1;
+            CampCrateCoordinator.ForceCombinationForTest = new[] { 14, 27, 8 };
+
+            try
+            {
+                RoadBackHUD.SkipFrontEnd = true;
+                RoadBackState.LoopCount = 0;
+                RoadBackState.RescueLoopCompleted = false;
+                RoadBackState.WakeOnNextLoad = false;
+
+                yield return EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
+                yield return WaitFrames(12);
+
+                var state = RoadBackState.Instance;
+                var hud = UnityEngine.Object.FindAnyObjectByType<RoadBackHUD>();
+                var player = UnityEngine.Object.FindAnyObjectByType<RoadBackPlayerController>();
+                var kit = player.GetComponent<RoadBackFieldKit>();
+                var tuner = player.GetComponent<WalkieTuner>();
+                var overlay = hud.GetComponent<RoadBackMiniGameOverlay>();
+                var voice = RoadBackVoicePlayer.Instance;
+                Assert.IsNotNull(hud);
+                Assert.IsNotNull(overlay);
+
+                // Ensure torch is ON for crisp atmospheric world shots
+                kit.EquipTorch();
+                voice?.StopAllAndClear();
+
+                // -----------------------------------------------------------------
+                // 01 & 02: ANIMATED LABRADOR OPENING ENCOUNTER (BARRICADE + FOG MIST)
+                // -----------------------------------------------------------------
+                var lab = UnityEngine.Object.FindAnyObjectByType<LabradorEncounterController>();
+                if (lab != null && lab.DogTransform != null)
+                {
+                    // Pass wrecked car first so TriggerPassCarBark fires caption & objective cleanly
+                    player.TeleportTo(new Vector3(25.6f, 2.04f, 27.5f), 0f, true);
+                    Physics.SyncTransforms();
+                    yield return WaitFrames(8);
+
+                    Vector3 dogPos = lab.DogTransform.position;
+                    PlaceLookingAt(player, dogPos + Vector3.up * 0.42f, new Vector3(4.6f, 0.1f, -1.6f));
+                    yield return new WaitForSeconds(0.55f);
+                    yield return Capture("3d_01_labrador_barricade", "Labrador barking at yellow hairpin dead-end barricade");
+
+                    // Showcase Labrador fleeing into sudden dense rolling mist outside the Forestry Yard building
+                    Vector3 fogSpot = new Vector3(46.2f, 2.95f, 52.6f);
+                    lab.DogTransform.position = fogSpot;
+                    lab.DogTransform.rotation = Quaternion.Euler(0f, 35f, 0f);
+                    PlaceLookingAt(player, fogSpot + Vector3.up * 0.55f, new Vector3(-3.8f, 0.2f, -3.6f));
+                    LabradorFogVeil.Spawn(fogSpot + new Vector3(0.6f, 0f, 0.6f), player.transform.position, 4.4f, null);
+                    yield return new WaitForSeconds(0.65f);
+                    yield return Capture("3d_02_labrador_fog_mist", "Labrador disappearing into sudden rolling mist outside Forestry Yard");
+                }
+
+                // Enter camp yard cleanly
+                typeof(RoadBackFieldKit).GetProperty("Entered")?.SetValue(kit, true);
+                kit.TakeHandset();
+                voice?.StopAllAndClear();
+                yield return WaitFrames(6);
+
+                // -----------------------------------------------------------------
+                // 03, 04, 05: MINI-GAME 1 — 3-STAGE CAMP CRATES (WORLD, PADLOCK, PRY BAR)
+                // -----------------------------------------------------------------
+                var crates = UnityEngine.Object.FindObjectsByType<CampCrateInteractable>(FindObjectsInactive.Include)
+                    .OrderBy(c => c.transform.position.x).ToArray();
+                var rightCrate = crates.FirstOrDefault(c => c.IsCorrectCrate) ?? crates.FirstOrDefault();
+                if (rightCrate != null)
+                {
+                    kit.EquipTorch();
+                    PlaceLookingAt(player, rightCrate.transform.position + Vector3.up * 0.28f, new Vector3(0.15f, 0.25f, -1.75f));
+                    rightCrate.Knock(player);
+                    yield return WaitFrames(6);
+                    yield return Capture("3d_03_crate_world_knock", "Camp crates with mounted 3D rotary padlocks & knock test");
+
+                    // Stage 2: 3D RotaryPadlock close-up workbench (dial rotated to 14 — first tumbler!)
+                    rightCrate.LockLogic.Turn(14);
+                    hud.OpenCratePuzzle(rightCrate);
+                    yield return WaitFrames(10);
+                    yield return Capture("3d_04_crate_3d_padlock", "3D Workbench: Weathered RotaryPadlock (0-39 engraved brass dial)");
+
+                    // Stage 3: 3D RustedPryBar close-up workbench (padlock popped, crowbar levering swollen lid)
+                    overlay.Close();
+                    rightCrate.LockLogic.ForceUnlockForTest();
+                    rightCrate.LockLogic.TickPry(true, 1.35f);
+                    hud.OpenCratePuzzle(rightCrate);
+                    yield return WaitFrames(10);
+                    yield return Capture("3d_05_crate_3d_prybar", "3D Workbench: RustedPryBar levering swollen timber crate lid");
+                    overlay.Close();
+                    yield return WaitFrames(4);
+                }
+
+                // -----------------------------------------------------------------
+                // 06 & 07: MINI-GAME 2 — 3D WALKIE-TALKIE DIAL (REAL AMBER vs MIMIC GREEN)
+                // -----------------------------------------------------------------
+                voice?.StopAllAndClear();
+                kit.ToggleWalkie();
+                tuner.SetFrequency(147.3f);
+                tuner.Tick(true, 0.1f, Time.time);
+                yield return WaitFrames(8);
+                yield return Capture("3d_06_walkie_3d_real", "Held Walkie-Talkie 3D Dial: 147.300 MHz Real Static (Amber LEDs)");
+
+                tuner.SetFrequency(148.85f);
+                tuner.Tick(true, 0.1f, Time.time);
+                yield return WaitFrames(8);
+                yield return Capture("3d_07_walkie_3d_mimic", "Held Walkie-Talkie 3D Dial: 148.850 MHz Clean Mimic Hijack (Green LEDs)");
+                kit.ToggleWalkie();
+                yield return WaitFrames(4);
+
+                // -----------------------------------------------------------------
+                // 08: MINI-GAME 3 — UPRIGHT FPS HELD AXE + GLOWING 3D CRACKED CHAIN LINK
+                // -----------------------------------------------------------------
+                kit.TakeAxe();
+                kit.EquipAxe();
+                var chain = UnityEngine.Object.FindAnyObjectByType<YardChainInteractable>();
+                if (chain != null)
+                {
+                    Vector3 eyeSide = chain.transform.forward;
+                    if (eyeSide.sqrMagnitude < 0.01f) eyeSide = Vector3.forward;
+                    PlaceLookingAt(player, chain.transform.position + Vector3.up * 0.05f, eyeSide.normalized * 1.45f + Vector3.up * 0.15f);
+                    chain.SetTimingPosForTest(0.50f);
+                    chain.Strike(true); // Snap link 1 so link 2 glows molten amber right in the sweet spot!
+                    chain.SetTimingPosForTest(0.50f);
+                    yield return WaitFrames(8);
+                    yield return Capture("3d_08_axe_and_3d_chain", "Upright FPS HeldAxe aimed at glowing 3D CrackedChainLink (1/3 snapped)");
+                }
+                kit.EquipTorch();
+                state.CollectFuse();
+                yield return WaitFrames(4);
+
+                // -----------------------------------------------------------------
+                // 09: MINI-GAME 4 — CABLE SHED 3D SPRING BELL CRANK & 3D TIN TAG TWINE
+                // -----------------------------------------------------------------
+                var bell = UnityEngine.Object.FindAnyObjectByType<DelayedShedBell>();
+                var tinTag = UnityEngine.Object.FindAnyObjectByType<HangingTinTag>();
+                if (tinTag != null && bell != null)
+                {
+                    tinTag.BeginTie();
+                    tinTag.TickTie(true, 1.25f); // show 3D twine wraps tightening around the plate
+                    bell.BeginWind();
+                    bell.TickWind(true, 1.3f);   // coil 3D brass spring & spin crank visibly
+                    Vector3 mid = (bell.transform.position + tinTag.transform.position) * 0.5f;
+                    PlaceLookingAt(player, mid, new Vector3(-0.95f, 0.05f, -1.25f));
+                    yield return WaitFrames(8);
+                    yield return Capture("3d_09_shed_3d_bell_and_tag", "Cable Shed: 3D SpringBellCrank winding & 3D TinTagTwine wraps");
+                    bell.TickWind(false, 0.02f);
+                    tinTag.TickTie(true, 0.5f);
+                }
+                state.CollectCable();
+                yield return WaitFrames(4);
+
+                // -----------------------------------------------------------------
+                // 10: MINI-GAME 5 — WIND GATE 3D HEAVY TIMBER WEDGE & PLACEMENT GHOST
+                // -----------------------------------------------------------------
+                var wedge = UnityEngine.Object.FindAnyObjectByType<WindGateWedgeInteractable>();
+                var windGate = UnityEngine.Object.FindAnyObjectByType<WindGateController>();
+                if (wedge != null && windGate != null)
+                {
+                    PlaceLookingAt(player, wedge.transform.position + Vector3.up * 0.25f, new Vector3(-1.45f, 0.35f, -1.25f));
+                    yield return WaitFrames(8);
+                    yield return Capture("3d_10_wind_gate_3d_wedge", "Wind Gate: 3D HeavyTimberWedge & amber hinge placement ghost");
+                    windGate.LockOpenWithWedge();
+                }
+
+                // -----------------------------------------------------------------
+                // 11: MINI-GAME 6 — 3D GENERATOR BREAKER CABINET (12A BALANCED)
+                // -----------------------------------------------------------------
+                state.InstallFuse();
+                state.InstallCable();
+                var gen = UnityEngine.Object.FindAnyObjectByType<GeneratorPanelController>();
+                if (gen != null)
+                {
+                    PlaceLookingAt(player, gen.transform.position + Vector3.up * 0.9f, new Vector3(0f, 0.2f, 2.3f));
+                    gen.ToggleCircuit(GeneratorInteractKind.YardBreaker);
+                    gen.ToggleCircuit(GeneratorInteractKind.RouteSelector);
+                    gen.ToggleLoadBreaker(0); // 2A
+                    gen.ToggleLoadBreaker(1); // 3A
+                    gen.ToggleLoadBreaker(4); // 7A -> 12A Green Zone!
+                    hud.OpenGeneratorBreakerPanel(gen);
+                    yield return WaitFrames(14);
+                    yield return Capture("3d_11_generator_3d_breakers", "3D Workbench: GeneratorBreakerBox balanced at 12A (2A+3A+7A, red 5A avoided)");
+                    overlay.Close();
+                    gen.TryPullLever();
+                    state.LatchRadioRoom();
+                    yield return WaitFrames(6);
+                }
+
+                // -----------------------------------------------------------------
+                // 12: MINI-GAME 7 — 3D TORN-NOTE PAPER ALIGNMENT WORKBENCH
+                // -----------------------------------------------------------------
+                overlay.OpenTornNoteMatch(() => { });
+                yield return WaitFrames(10);
+                yield return Capture("3d_12_journal_3d_torn_notes", "3D Workbench: Physical TornNoteHalves jagged tear & green arrow alignment");
+                overlay.Close();
+                yield return WaitFrames(4);
+
+                // -----------------------------------------------------------------
+                // 13: MINI-GAME 8 — 3D DISPATCH SHORTWAVE TRANSCEIVER (151.625 MHz LOCKED)
+                // -----------------------------------------------------------------
+                state.TryTakeJeepBattery();
+                state.TryFitJeepBattery();
+                state.SetJeepDriving(true);
+                state.NotifyJeepParked();
+                state.TryRemoveJeepRadio(kit);
+                state.TryInstallJeepRadio();
+                var desk = UnityEngine.Object.FindAnyObjectByType<RadioDeskInteractable>();
+                if (desk != null)
+                {
+                    PlaceLookingAt(player, desk.transform.position + Vector3.up * 0.4f, new Vector3(0f, 0.2f, -1.6f));
+                    desk.SetFrequency(RadioStations.RescueFrequency);
+                    desk.SetGain(0.65f);
+                    desk.Tick(RadioDeskInteractable.LockSeconds + 0.3f, 0f);
+                    hud.OpenRadioPanel(desk);
+                    desk.SetFrequency(RadioStations.RescueFrequency);
+                    desk.SetGain(desk.TargetGain);
+                    desk.Tick(RadioDeskInteractable.LockSeconds + 0.3f, Time.unscaledTime);
+                    yield return WaitFrames(12);
+                    yield return Capture("3d_13_dispatch_3d_shortwave", "3D Workbench: DispatchShortwaveRadio locked on 151.625 MHz (Dual knobs + VU meter)");
+                    hud.CloseRadioPanel();
+                    yield return WaitFrames(4);
+                }
+
+                // -----------------------------------------------------------------
+                // 14 & 15: MINI-GAME 9 — 3D JEEP BATTERY CLAMPS & 3D CAB RADIO BOLTS + WRENCH
+                // -----------------------------------------------------------------
+                var wreck = UnityEngine.Object.FindAnyObjectByType<WreckAmbience>();
+                Vector3 jeepPos = wreck != null ? wreck.transform.position : player.transform.position;
+                PlaceLookingAt(player, jeepPos + Vector3.up * 0.8f, new Vector3(-4.5f, 0.2f, -2.0f));
+
+                hud.OpenJeepBatteryWiring(jeepPos, () => { });
+                yield return WaitFrames(12);
+                yield return Capture("3d_14_jeep_3d_battery_clamps", "3D Workbench: CarBatteryAndClamps polarity wiring (+ Red -> - Black -> Isolator)");
+                overlay.Close();
+                yield return WaitFrames(4);
+
+                hud.OpenJeepRadioBolts(jeepPos, () => { });
+                yield return WaitFrames(12);
+                yield return Capture("3d_15_jeep_3d_radio_bolts", "3D Workbench: JeepDashRadioAndBolts with SteelBoxWrench ratcheting 3 bolts");
+                overlay.Close();
+                yield return WaitFrames(4);
+
+                // -----------------------------------------------------------------
+                // 16: MINI-GAME 10 — LOOP 2 5-SWITCH COUPLED TOWER RELAYS + GUARDED TRANSMITTER
+                // -----------------------------------------------------------------
+                RoadBackHUD.SkipFrontEnd = true;
+                RoadBackState.LoopCount = 1;
+                RoadBackState.RescueLoopCompleted = true;
+                RoadBackState.WakeOnNextLoad = false;
+                yield return EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
+                yield return WaitFrames(14);
+
+                player = UnityEngine.Object.FindAnyObjectByType<RoadBackPlayerController>();
+                kit = player.GetComponent<RoadBackFieldKit>();
+                kit.EquipTorch();
+                RoadBackVoicePlayer.Instance?.StopAllAndClear();
+
+                var puzzle = UnityEngine.Object.FindAnyObjectByType<TowerRelayPuzzle>();
+                Assert.IsNotNull(puzzle, "Loop 2 5-switch TowerRelayPuzzle missing.");
+
+                // Stand cleanly on the tower platform facing all 5 3D RelaySwitchBoxes + MainlandTransmitterUnit
+                Vector3 rackCenter = puzzle.transform.position + puzzle.transform.right * 0.22f + Vector3.up * 0.22f;
+                Vector3 camStand = rackCenter - puzzle.transform.forward * 1.45f + Vector3.up * 0.15f;
+                // Check which side of the rack has the open walkway (closer to BeaconInteractable)
+                var beacon = UnityEngine.Object.FindAnyObjectByType<BeaconInteractable>();
+                if (beacon != null)
+                {
+                    Vector3 sidePos = rackCenter + puzzle.transform.forward * 1.45f;
+                    Vector3 sideNeg = rackCenter - puzzle.transform.forward * 1.45f;
+                    camStand = Vector3.Distance(sidePos, beacon.transform.position) < Vector3.Distance(sideNeg, beacon.transform.position)
+                        ? sidePos
+                        : sideNeg;
+                }
+                Vector3 dirToRack = rackCenter - camStand;
+                float rackYaw = Mathf.Atan2(dirToRack.x, dirToRack.z) * Mathf.Rad2Deg;
+                // Place at exact platform floor height (beacon Y) so we never snap off the tower!
+                float deckY = beacon != null ? beacon.transform.position.y - 0.95f : puzzle.transform.position.y - 1.15f;
+                if (Physics.Raycast(new Vector3(camStand.x, puzzle.transform.position.y + 0.8f, camStand.z), Vector3.down, out RaycastHit deckHit, 3.5f))
+                    deckY = deckHit.point.y + 0.05f;
+                player.TeleportTo(new Vector3(camStand.x, deckY, camStand.z), rackYaw, true);
+                Physics.SyncTransforms();
+
+                // Solve unique 3-move GF(2) solution: Relays 1, 4, 5 (indices 0, 3, 4)!
+                puzzle.Flip(0);
+                puzzle.Flip(3);
+                puzzle.Flip(4);
+                Assert.IsTrue(puzzle.Solved, "5-switch TowerRelayPuzzle must solve on flips 0, 3, 4.");
+                yield return new WaitForSeconds(0.55f); // let flip-up red safety guard & analog meter animate open!
+                yield return Capture("3d_16_tower_5_relays_transmitter", "Loop 2 Tower: 5-Switch 3D RelaySwitchBox Rack + Guarded MainlandTransmitterUnit (Solved)");
+
+                Log("=== 3D DIEGETIC MINI-GAMES SHOWCASE COMPLETED SUCCESSFULLY ===");
+                File.WriteAllLines(Path.Combine(OutDir3D, "playtest_3d_log.txt"), logLines);
+            }
+            finally
+            {
+                CampCrateCoordinator.ForceCorrectIndexForTest = null;
+                CampCrateCoordinator.ForceCombinationForTest = null;
+            }
         }
 
         private IEnumerator Capture(string name, string note)
@@ -559,7 +871,7 @@ namespace FWF.RoadBack.Tests.PlayMode
             outTex.SetPixels32(merged);
             outTex.Apply(false);
 
-            string path = Path.Combine(OutDir, name + ".png");
+            string path = Path.Combine(activeOutDir, name + ".png");
             File.WriteAllBytes(path, outTex.EncodeToPNG());
 
             var st = RoadBackState.Instance;

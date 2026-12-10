@@ -125,16 +125,29 @@ namespace FWF.RoadBack
             var chain = FindAnyObjectByType<YardChainInteractable>();
             Vector3 spot3 = chain != null ? chain.transform.position + new Vector3(0.95f, 0.15f, 0.25f) : center + new Vector3(0f, 1.2f, -4.5f);
 
-            SpawnStencil("YardCode_I", $"I: {Combination[0]:00}", spot1);
-            SpawnStencil("YardCode_II", $"II: {Combination[1]:00}", spot2);
-            SpawnStencil("YardCode_III", $"III: {Combination[2]:00}", spot3);
+            // Compute interior yard focus point so every chalk plaque & TextMesh faces inward toward the player
+            Vector3 yardInterior = (center + spot1 + spot2) / 3f;
+            if (chain != null) yardInterior = (yardInterior * 2f + chain.transform.position + chain.transform.forward * 4f) / 3f;
+
+            SpawnStencil("YardCode_I", $"I: {Combination[0]:00}", spot1, yardInterior);
+            SpawnStencil("YardCode_II", $"II: {Combination[1]:00}", spot2, yardInterior);
+            SpawnStencil("YardCode_III", $"III: {Combination[2]:00}", spot3, yardInterior);
         }
 
-        private void SpawnStencil(string labelName, string text, Vector3 position)
+        private void SpawnStencil(string labelName, string text, Vector3 position, Vector3 viewerTarget)
         {
             var go = new GameObject(labelName);
             go.transform.SetParent(transform, false);
             go.transform.position = position;
+
+            // Unity TextMesh reads left-to-right from its -Z side, with YardChalkPlate mounted behind it at +Z.
+            // Point +Z away from viewerTarget so the readable face (-Z) always faces cleanly toward the yard interior.
+            Vector3 toViewer = viewerTarget - position;
+            toViewer.y = 0f;
+            if (toViewer.sqrMagnitude > 0.001f)
+            {
+                go.transform.rotation = Quaternion.LookRotation(-toViewer.normalized, Vector3.up);
+            }
 
             // Mount the weathered 3D YardChalkPlate.fbx behind the chalked Roman numeral code
             var plaquePrefab = RoadBackPropVisuals.LoadPropPrefab("YardChalkPlate");

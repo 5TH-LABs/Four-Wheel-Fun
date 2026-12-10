@@ -10,7 +10,7 @@ namespace FWF.RoadBack
     public class TowerRelayPuzzle : MonoBehaviour
     {
         public const int RelayCount = 5;
-        public const float StormSurgeInterval = 18f;
+        public const float StormSurgeInterval = 28f;
 
         // Full-rank 5x5 cyclic coupling matrix over GF(2)
         public static readonly int[][] SwitchFlips =

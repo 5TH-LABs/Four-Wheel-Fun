@@ -14,6 +14,20 @@ namespace FWF.RoadBack
     public sealed class LabradorFogVeil : MonoBehaviour
     {
         private static Texture2D cachedMistTexture;
+        private static Material cachedMistMaterial;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticCache()
+        {
+            cachedMistTexture = null;
+            cachedMistMaterial = null;
+        }
+
+        /// <summary>Builds & caches the procedural mist texture and URP particle material ahead of gameplay (M-8).</summary>
+        public static void Prewarm()
+        {
+            _ = GetSharedMistMaterial();
+        }
 
         private ParticleSystem coreMist;
         private ParticleSystem veilMist;
@@ -38,7 +52,7 @@ namespace FWF.RoadBack
 
         private void StartSequence(Vector3 center, Vector3 viewerPosition, float radius, Action onFullyHidden, Action onCleared)
         {
-            mistMaterial = CreateMistMaterial();
+            mistMaterial = GetSharedMistMaterial();
 
             // Sample existing scene fog tint so this localized bank blends seamlessly with future area fog
             Color baseTint = RenderSettings.fog
@@ -186,10 +200,11 @@ namespace FWF.RoadBack
             e.rateOverTime = rate;
         }
 
-        private static Material CreateMistMaterial()
+        private static Material GetSharedMistMaterial()
         {
+            if (cachedMistMaterial != null) return cachedMistMaterial;
             var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Sprites/Default");
-            var mat = new Material(shader);
+            var mat = new Material(shader) { name = "FWF_LabradorMistShared" };
             mat.SetTexture("_BaseMap", GetMistTexture());
             mat.SetColor("_BaseColor", Color.white);
             if (mat.HasProperty("_Surface")) mat.SetFloat("_Surface", 1f);
@@ -199,6 +214,7 @@ namespace FWF.RoadBack
             if (mat.HasProperty("_ZWrite")) mat.SetFloat("_ZWrite", 0f);
             mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             mat.renderQueue = (int)RenderQueue.Transparent + 12;
+            cachedMistMaterial = mat;
             return mat;
         }
 
@@ -237,7 +253,6 @@ namespace FWF.RoadBack
 
         private void OnDestroy()
         {
-            if (mistMaterial != null) Destroy(mistMaterial);
             finished = true;
         }
 

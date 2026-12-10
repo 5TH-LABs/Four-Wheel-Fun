@@ -26,6 +26,11 @@ namespace FWF.RoadBack
         private Transform worldYardBreaker;
         private Transform worldDispatchBreaker;
         private readonly Transform[] worldLoadBreakers = new Transform[5];
+        private Quaternion worldAmmeterBaseRot = Quaternion.identity;
+        private Quaternion worldYardBaseRot = Quaternion.identity;
+        private Quaternion worldDispatchBaseRot = Quaternion.identity;
+        private readonly Quaternion[] worldLoadBaseRots = new Quaternion[5];
+        private Quaternion worldStartBaseRot = Quaternion.identity;
         private readonly Renderer[] worldLoadLamps = new Renderer[5];
         private Renderer worldYardLamp;
         private Renderer worldDispatchLamp;
@@ -45,7 +50,37 @@ namespace FWF.RoadBack
             AddControl(installedFuseVisual, GeneratorInteractKind.YardBreaker, "YARD FAULT");
             AddControl(installedCableVisual, GeneratorInteractKind.RouteSelector, "DISPATCH FEED");
             AddControl(installedFuseVisual, GeneratorInteractKind.BreakerBoard, "LOAD 12A", new Vector3(0.45f, 0.86f, 0.05f));
+            FixCircuitPlateWorldLabel();
             Mount3DBreakerCabinet();
+        }
+
+        /// <summary>Orients the scene's CIRCUIT PLATE label so it reads left-to-right from the +Z pump yard and adds an opaque backplate (M-9).</summary>
+        private static void FixCircuitPlateWorldLabel()
+        {
+            foreach (var tm in FindObjectsByType<TextMesh>(FindObjectsInactive.Include))
+            {
+                if (tm == null || string.IsNullOrEmpty(tm.text)) continue;
+                if (string.Equals(tm.text.Trim(), "CIRCUIT PLATE", System.StringComparison.OrdinalIgnoreCase))
+                {
+                    if (Vector3.Dot(-tm.transform.forward, Vector3.forward) < 0.5f)
+                        tm.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+                    AttachLabelBackplate(tm.transform, new Vector3(1.10f, 0.20f, 0.015f));
+                }
+            }
+        }
+
+        private static void AttachLabelBackplate(Transform labelTransform, Vector3 size)
+        {
+            if (labelTransform == null || labelTransform.Find("OpaqueBackplate") != null) return;
+            var back = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            back.name = "OpaqueBackplate";
+            Destroy(back.GetComponent<Collider>());
+            back.transform.SetParent(labelTransform, false);
+            back.transform.localPosition = new Vector3(0f, 0f, 0.014f);
+            back.transform.localRotation = Quaternion.identity;
+            back.transform.localScale = size;
+            var r = back.GetComponent<Renderer>();
+            if (r != null) r.sharedMaterial = RoadBackPropVisuals.DarkMetalMat;
         }
 
         private void Mount3DBreakerCabinet()
@@ -69,10 +104,16 @@ namespace FWF.RoadBack
             worldDispatchLamp = RoadBackPropVisuals.FindChildDeep(worldBreakerBox.transform, "Lamp_DispatchRoute")?.GetComponent<Renderer>();
             worldStartLever = RoadBackPropVisuals.FindChildDeep(worldBreakerBox.transform, "Start_Lever_Handle");
 
+            if (worldAmmeterNeedle != null) worldAmmeterBaseRot = worldAmmeterNeedle.localRotation;
+            if (worldYardBreaker != null) worldYardBaseRot = worldYardBreaker.localRotation;
+            if (worldDispatchBreaker != null) worldDispatchBaseRot = worldDispatchBreaker.localRotation;
+            if (worldStartLever != null) worldStartBaseRot = worldStartLever.localRotation;
+
             string[] loadNames = { "Load_2A", "Load_3A", "Load_4A", "Load_5A", "Load_7A" };
             for (int i = 0; i < loadNames.Length; i++)
             {
                 worldLoadBreakers[i] = RoadBackPropVisuals.FindChildDeep(worldBreakerBox.transform, "Breaker_" + loadNames[i]);
+                worldLoadBaseRots[i] = worldLoadBreakers[i] != null ? worldLoadBreakers[i].localRotation : Quaternion.identity;
                 worldLoadLamps[i] = RoadBackPropVisuals.FindChildDeep(worldBreakerBox.transform, "Lamp_" + loadNames[i])?.GetComponent<Renderer>();
             }
             SyncWorldBreakerBox(instant: true);
@@ -83,23 +124,23 @@ namespace FWF.RoadBack
             if (worldBreakerBox == null) return;
             float targetDeg = Mathf.Lerp(56f, -56f, Mathf.Clamp(Breakers.CurrentAmps, 0, 20) / 20f);
             worldAmmeterDeg = instant ? targetDeg : Mathf.Lerp(worldAmmeterDeg, targetDeg, Time.deltaTime * 10f);
-            if (worldAmmeterNeedle != null) worldAmmeterNeedle.localRotation = Quaternion.Euler(0f, 0f, worldAmmeterDeg);
+            if (worldAmmeterNeedle != null) worldAmmeterNeedle.localRotation = Quaternion.Euler(0f, 0f, worldAmmeterDeg) * worldAmmeterBaseRot;
 
-            ApplyWorldToggle(worldYardBreaker, worldYardLamp, YardOpen, false);
-            ApplyWorldToggle(worldDispatchBreaker, worldDispatchLamp, DispatchSelected, false);
+            ApplyWorldToggle(worldYardBreaker, worldYardBaseRot, worldYardLamp, YardOpen, false);
+            ApplyWorldToggle(worldDispatchBreaker, worldDispatchBaseRot, worldDispatchLamp, DispatchSelected, false);
             for (int i = 0; i < worldLoadBreakers.Length && i < Breakers.Count; i++)
             {
-                ApplyWorldToggle(worldLoadBreakers[i], worldLoadLamps[i], Breakers.IsOn(i), Breakers.Spec(i).IsShorted);
+                ApplyWorldToggle(worldLoadBreakers[i], worldLoadBaseRots[i], worldLoadLamps[i], Breakers.IsOn(i), Breakers.Spec(i).IsShorted);
             }
             if (worldStartLever != null)
             {
-                worldStartLever.localRotation = Quaternion.Euler(leverPulled ? 52f : 0f, 0f, 0f);
+                worldStartLever.localRotation = Quaternion.Euler(leverPulled ? 52f : 0f, 0f, 0f) * worldStartBaseRot;
             }
         }
 
-        private static void ApplyWorldToggle(Transform lever, Renderer lamp, bool on, bool isShorted)
+        private static void ApplyWorldToggle(Transform lever, Quaternion baseRot, Renderer lamp, bool on, bool isShorted)
         {
-            if (lever != null) lever.localRotation = Quaternion.Euler(on ? -34f : 34f, 0f, 0f);
+            if (lever != null) lever.localRotation = Quaternion.Euler(on ? -34f : 34f, 0f, 0f) * baseRot;
             if (lamp != null)
             {
                 if (isShorted)
@@ -121,14 +162,15 @@ namespace FWF.RoadBack
             var plate = new GameObject(label).AddComponent<TextMesh>();
             plate.transform.SetParent(transform, false);
             plate.transform.position = control.transform.position + new Vector3(0f, 0.24f, 0.12f);
-            // The panel face, its slots and the player all sit on the +Z side, so the
-            // label must face +Z (TextMesh default) rather than into the housing.
-            plate.transform.rotation = Quaternion.identity;
+            // Unity TextMesh reads left-to-right from its -Z side, so rotate 180 deg Y so -forward faces +Z (pump yard player side)
+            // and mount an opaque dark steel backplate behind it so reverse text never bleeds through (M-9).
+            plate.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
             plate.text = label.Replace(" ", "\n");
             plate.anchor = TextAnchor.MiddleCenter;
             plate.characterSize = 0.025f;
             plate.fontSize = 32;
             plate.alignment = TextAlignment.Center;
+            AttachLabelBackplate(plate.transform, new Vector3(0.46f, 0.22f, 0.014f));
         }
 
         public void OpenBreakerBoard()

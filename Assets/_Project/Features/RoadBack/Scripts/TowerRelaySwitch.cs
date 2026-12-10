@@ -8,6 +8,7 @@ namespace FWF.RoadBack
         private TowerRelayPuzzle puzzle;
         private int index;
         private Transform leverVisual;
+        private Quaternion leverBaseRot = Quaternion.identity;
         private bool thrownUp;
         private float currentLeverDeg = 46f;
 
@@ -16,6 +17,7 @@ namespace FWF.RoadBack
             puzzle = owner;
             index = switchIndex;
             leverVisual = lever;
+            if (leverVisual != null) leverBaseRot = leverVisual.localRotation;
             int[] linked = TowerRelayPuzzle.SwitchFlips[switchIndex];
             string circuit = $"{linked[0] + 1}-{linked[1] + 1}-{linked[2] + 1}";
             SetPrompt($"Throw knife-switch {switchIndex + 1} (coupled lamps {circuit})");
@@ -49,7 +51,7 @@ namespace FWF.RoadBack
         {
             if (leverVisual != null)
             {
-                leverVisual.localRotation = Quaternion.Euler(currentLeverDeg, 0f, 0f);
+                leverVisual.localRotation = Quaternion.Euler(currentLeverDeg, 0f, 0f) * leverBaseRot;
             }
             else
             {

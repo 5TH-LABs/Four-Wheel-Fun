@@ -12,7 +12,7 @@ namespace FWF.RoadBack.Tests.EditMode
             "vo_plr_05_ownvoice", "vo_plr_06_crate_hit", "vo_plr_07_fuse", "vo_plr_08_spotted",
             "vo_plr_09_generator", "vo_plr_10_latch", "vo_plr_11_gutted", "vo_plr_12_jeep_up",
             "vo_plr_13_brake_fail", "vo_plr_14_journal", "vo_plr_15_loop2_wake", "vo_plr_16_relays",
-            "vo_plr_mayday",
+            "vo_plr_mayday", "vo_plr_lab_01", "vo_plr_lab_02",
             "vo_call_01a", "vo_call_01b", "vo_call_01c",
             "vo_call_02a", "vo_call_02b",
             "vo_call_03a", "vo_call_03b",

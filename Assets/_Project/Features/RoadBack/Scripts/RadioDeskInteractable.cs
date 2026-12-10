@@ -46,6 +46,9 @@ namespace FWF.RoadBack
         private Transform worldVuNeedle;
         private Transform worldFreqKnob;
         private Transform worldGainKnob;
+        private Quaternion worldVuBaseRot = Quaternion.identity;
+        private Quaternion worldFreqBaseRot = Quaternion.identity;
+        private Quaternion worldGainBaseRot = Quaternion.identity;
         private Renderer worldAmberLamp;
         private Renderer worldGreenLamp;
         private Vector3 worldNeedleBasePos;
@@ -102,6 +105,9 @@ namespace FWF.RoadBack
             worldAmberLamp = RoadBackPropVisuals.FindChildDeep(worldRadioModel.transform, "Lamp_RescueAmber")?.GetComponent<Renderer>();
             worldGreenLamp = RoadBackPropVisuals.FindChildDeep(worldRadioModel.transform, "Lamp_MimicGreen")?.GetComponent<Renderer>();
             if (worldDialNeedle != null) worldNeedleBasePos = worldDialNeedle.localPosition;
+            if (worldVuNeedle != null) worldVuBaseRot = worldVuNeedle.localRotation;
+            if (worldFreqKnob != null) worldFreqBaseRot = worldFreqKnob.localRotation;
+            if (worldGainKnob != null) worldGainBaseRot = worldGainKnob.localRotation;
         }
 
         private void SyncWorldDispatchRadio()
@@ -110,11 +116,11 @@ namespace FWF.RoadBack
             if (worldDialNeedle != null)
                 worldDialNeedle.localPosition = worldNeedleBasePos + new Vector3(Mathf.Lerp(-0.155f, 0.155f, Dial01), 0f, 0f);
             if (worldFreqKnob != null)
-                worldFreqKnob.localRotation = Quaternion.Euler(0f, 0f, -Dial01 * 540f);
+                worldFreqKnob.localRotation = Quaternion.Euler(0f, 0f, -Dial01 * 540f) * worldFreqBaseRot;
             if (worldGainKnob != null)
-                worldGainKnob.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(135f, -135f, Gain));
+                worldGainKnob.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(135f, -135f, Gain)) * worldGainBaseRot;
             if (worldVuNeedle != null)
-                worldVuNeedle.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(42f, -36f, Mathf.Clamp01(Clarity * 0.65f + Lock01 * 0.35f)));
+                worldVuNeedle.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(42f, -36f, Mathf.Clamp01(Clarity * 0.65f + Lock01 * 0.35f))) * worldVuBaseRot;
 
             var state = RoadBackState.Instance;
             bool powered = state != null && state.GeneratorRunning;
@@ -361,7 +367,7 @@ namespace FWF.RoadBack
             {
                 hud.CloseRadioPanel();
                 hud.ShowToast(RoadBackState.IsLastSignalLoop
-                    ? "The tower gate has power. Climb the tower and route all three relays."
+                    ? "The tower gate has power. Climb the tower and route all five relays."
                     : "Go back to the Jeep. Drive down to the shore.", 5.0f);
             }
         }

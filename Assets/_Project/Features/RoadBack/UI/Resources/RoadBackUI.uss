@@ -107,7 +107,7 @@ Label { white-space: normal; color: var(--ink); margin: 0; padding: 0; }
 /* Radio: a device faceplate */
 .tune { width: 210px; }
 .lock { width: 700px; margin-bottom: 12px; }
-.walkie-band { bottom: 200px; }
+.walkie-band { bottom: 268px; }
 .dial {
     width: 700px; height: 58px; margin: 16px 20px 16px 0;
     background-image: url("Textures/ui_well.png");
@@ -137,7 +137,7 @@ Label { white-space: normal; color: var(--ink); margin: 0; padding: 0; }
 .fade { background-color: black; }
 .fade-text { font-size: 30px; -unity-text-align: middle-center; max-width: 1100px; }
 
-.voice-band { bottom: 110px; }
+.voice-band { bottom: 192px; }
 .voice {
     max-width: 920px; padding: 18px 28px 6px 28px;
     background-image: url("Textures/ui_card.png");
