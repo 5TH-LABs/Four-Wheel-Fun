@@ -203,7 +203,10 @@ namespace FWF.RoadBack
         private static Material GetSharedMistMaterial()
         {
             if (cachedMistMaterial != null) return cachedMistMaterial;
-            var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Sprites/Default");
+            var shader = Resources.Load<Shader>("RoadBack/FogCurtain")
+                ?? Shader.Find("Universal Render Pipeline/Road Back/Fog Curtain")
+                ?? Shader.Find("Universal Render Pipeline/Particles/Unlit")
+                ?? Shader.Find("Sprites/Default");
             var mat = new Material(shader) { name = "FWF_LabradorMistShared" };
             mat.SetTexture("_BaseMap", GetMistTexture());
             mat.SetColor("_BaseColor", Color.white);

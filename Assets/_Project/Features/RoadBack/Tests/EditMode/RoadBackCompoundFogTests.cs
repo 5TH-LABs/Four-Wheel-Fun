@@ -104,6 +104,28 @@ namespace FWF.RoadBack.Tests.EditMode
             finally { Object.DestroyImmediate(go); }
         }
 
+        [Test]
+        public void FogCurtainShader_LoadsFromResourcesWithoutStrippableTransparentFeature()
+        {
+            var shader = Resources.Load<Shader>("RoadBack/FogCurtain");
+            Assert.IsNotNull(shader, "RoadBack/FogCurtain shader must live in Resources so standalone builds never strip it.");
+            Assert.AreEqual("Universal Render Pipeline/Road Back/Fog Curtain", shader.name);
+
+            var go = new GameObject("ShaderCheckFog");
+            try
+            {
+                var fog = go.AddComponent<RoadBackCompoundFog>();
+                fog.Conceal();
+                var curtain = fog.GetCurtain(0);
+                Assert.IsNotNull(curtain);
+                var renderer = curtain.GetComponent<Renderer>();
+                Assert.IsNotNull(renderer);
+                Assert.AreEqual(shader, renderer.sharedMaterial.shader,
+                    "Fog curtains must use the strip-proof RoadBack/FogCurtain shader rather than URP/Unlit.");
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
         private static Vector3[] Corners(Bounds b)
         {
             var min = b.min; var max = b.max;
