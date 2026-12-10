@@ -45,6 +45,9 @@ namespace FWF.RoadBack
         /// <summary>The density this applies while concealing. The floor other fog may raise.</summary>
         public float ConcealedDensity => concealedDensity;
 
+        /// <summary>The scene's authored gameplay fog density captured before start concealment.</summary>
+        public float AuthoredDensity => authoredCaptured ? authoredDensity : 0.042f;
+
         /// <summary>Fraction of an object's own colour that survives the fog at this distance.</summary>
         public static float VisibilityAt(float metres)
         {
