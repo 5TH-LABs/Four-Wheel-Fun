@@ -322,6 +322,7 @@ namespace FWF.RoadBack
             // A new system auto-plays; its duration can only be set while stopped.
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = ps.main;
+            main.playOnAwake = false;
             main.duration = 0.25f;
             main.loop = false;
             main.startLifetime = new ParticleSystem.MinMaxCurve(0.18f, 0.48f);
