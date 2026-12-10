@@ -47,6 +47,7 @@ namespace FWF.RoadBack
         private GameObject padlockModel;
         private Transform padlockDial;
         private Transform padlockShackle;
+        private Quaternion padlockDialBaseRot = Quaternion.identity;
         private Quaternion shackleClosedRot;
         private Vector3 shackleClosedPos;
         private float padlockDialAngle;
@@ -65,6 +66,11 @@ namespace FWF.RoadBack
         private Transform genYardBreaker;
         private Transform genDispatchBreaker;
         private readonly Transform[] genLoadBreakers = new Transform[5];
+        private Quaternion genAmmeterBaseRot = Quaternion.identity;
+        private Quaternion genYardBaseRot = Quaternion.identity;
+        private Quaternion genDispatchBaseRot = Quaternion.identity;
+        private readonly Quaternion[] genLoadBaseRots = new Quaternion[5];
+        private Quaternion genStartBaseRot = Quaternion.identity;
         private readonly Renderer[] genLoadLamps = new Renderer[5];
         private Renderer genYardLamp;
         private Renderer genDispatchLamp;
@@ -77,6 +83,9 @@ namespace FWF.RoadBack
         private Transform radioVuNeedle;
         private Transform radioFreqKnob;
         private Transform radioGainKnob;
+        private Quaternion radioVuBaseRot = Quaternion.identity;
+        private Quaternion radioFreqBaseRot = Quaternion.identity;
+        private Quaternion radioGainBaseRot = Quaternion.identity;
         private Transform radioPttKey;
         private Renderer radioAmberLamp;
         private Renderer radioGreenLamp;
@@ -91,6 +100,7 @@ namespace FWF.RoadBack
         private Transform noteLeftHalf;
         private Transform noteRightHalf;
         private Vector3 noteRightBasePos;
+        private Quaternion noteRightBaseRot = Quaternion.identity;
         private float noteOffsetY = 0.036f;
         private float noteTiltDeg = -14f;
         private bool noteMatched;
@@ -113,6 +123,7 @@ namespace FWF.RoadBack
         private JeepRadioBoltsLogic boltsLogic;
         private readonly Transform[] jeepBolts = new Transform[JeepRadioBoltsLogic.BoltCount];
         private readonly Vector3[] jeepBoltBasePos = new Vector3[JeepRadioBoltsLogic.BoltCount];
+        private readonly Quaternion[] jeepBoltBaseRot = new Quaternion[JeepRadioBoltsLogic.BoltCount];
         private Transform jeepCabRadioBody;
         private Vector3 jeepCabRadioBasePos;
         private Transform steelWrench;
@@ -283,9 +294,9 @@ namespace FWF.RoadBack
             propRoot = new GameObject("PropPivot");
             propRoot.transform.SetParent(stageRoot.transform, false);
 
-            // Warm inspection flashlight + cool storm rim light so PBR rust, scratches & brass shine in dark rain
-            AddStageLight("WorkbenchTorchKey", new Vector3(-0.22f, 0.24f, -0.34f), new Color(1.0f, 0.86f, 0.68f), 2.4f, 1.5f);
-            AddStageLight("WorkbenchStormRim", new Vector3(0.28f, 0.16f, -0.18f), new Color(0.55f, 0.75f, 1.0f), 1.0f, 1.4f);
+            // Warm inspection flashlight + cool storm rim light so PBR rust, scratches & brass shine without blowing out dials/paper
+            AddStageLight("WorkbenchTorchKey", new Vector3(-0.22f, 0.24f, -0.34f), new Color(1.0f, 0.86f, 0.68f), 1.45f, 1.5f);
+            AddStageLight("WorkbenchStormRim", new Vector3(0.28f, 0.16f, -0.18f), new Color(0.55f, 0.75f, 1.0f), 0.85f, 1.4f);
 
             RoadBackState.Instance?.SetModalPanelOpen(true);
         }
@@ -379,6 +390,7 @@ namespace FWF.RoadBack
                 }
                 if (padlockDial != null)
                 {
+                    padlockDialBaseRot = padlockDial.localRotation;
                     MakeClickable(padlockDial, "padlock-dial", 0, "Scroll / [A][D] to Turn 0-39 Dial");
                 }
             }
@@ -573,7 +585,7 @@ namespace FWF.RoadBack
             float targetAngle = (logic.Dial / (float)CampCrateLockLogic.DialSize) * 360f;
             padlockDialAngle = instant ? targetAngle : Mathf.LerpAngle(padlockDialAngle, targetAngle, Time.unscaledDeltaTime * 20f);
             if (padlockDial != null)
-                padlockDial.localRotation = Quaternion.Euler(0f, 0f, padlockDialAngle);
+                padlockDial.localRotation = Quaternion.Euler(0f, 0f, padlockDialAngle) * padlockDialBaseRot;
 
             if (shackleJiggleTimer > 0f) shackleJiggleTimer -= Time.unscaledDeltaTime;
 
@@ -630,6 +642,11 @@ namespace FWF.RoadBack
             genDispatchLamp = RoadBackPropVisuals.FindChildDeep(box.transform, "Lamp_DispatchRoute")?.GetComponent<Renderer>();
             genStartLever = RoadBackPropVisuals.FindChildDeep(box.transform, "Start_Lever_Handle");
 
+            if (genAmmeterNeedle != null) genAmmeterBaseRot = genAmmeterNeedle.localRotation;
+            if (genYardBreaker != null) genYardBaseRot = genYardBreaker.localRotation;
+            if (genDispatchBreaker != null) genDispatchBaseRot = genDispatchBreaker.localRotation;
+            if (genStartLever != null) genStartBaseRot = genStartLever.localRotation;
+
             MakeClickable(genYardBreaker, "gen-yard", 0, "Click: Toggle YARD FAULT Breaker");
             MakeClickable(genDispatchBreaker, "gen-dispatch", 0, "Click: Toggle DISPATCH ROUTE Selector");
             MakeClickable(genStartLever, "gen-start", 0, "Click: Pull Red START Lever (Requires 12A + Fault Open + Dispatch)");
@@ -638,6 +655,7 @@ namespace FWF.RoadBack
             for (int i = 0; i < loadNames.Length; i++)
             {
                 genLoadBreakers[i] = RoadBackPropVisuals.FindChildDeep(box.transform, "Breaker_" + loadNames[i]);
+                genLoadBaseRots[i] = genLoadBreakers[i] != null ? genLoadBreakers[i].localRotation : Quaternion.identity;
                 genLoadLamps[i] = RoadBackPropVisuals.FindChildDeep(box.transform, "Lamp_" + loadNames[i])?.GetComponent<Renderer>();
                 var spec = activeGenerator.Breakers.Spec(i);
                 MakeClickable(genLoadBreakers[i], "gen-load", i, $"Click [{i + 1}]: {spec.Label} ({spec.Amps}A)");
@@ -689,29 +707,29 @@ namespace FWF.RoadBack
             float targetDeg = Mathf.Lerp(56f, -56f, Mathf.Clamp(b.CurrentAmps, 0, 20) / 20f);
             genAmmeterCurrentDeg = instant ? targetDeg : Mathf.Lerp(genAmmeterCurrentDeg, targetDeg, Time.unscaledDeltaTime * 11f);
             if (genAmmeterNeedle != null)
-                genAmmeterNeedle.localRotation = Quaternion.Euler(0f, 0f, genAmmeterCurrentDeg);
+                genAmmeterNeedle.localRotation = Quaternion.Euler(0f, 0f, genAmmeterCurrentDeg) * genAmmeterBaseRot;
 
-            SetToggleVisual(genYardBreaker, genYardLamp, activeGenerator.YardOpen, false, instant);
-            SetToggleVisual(genDispatchBreaker, genDispatchLamp, activeGenerator.DispatchSelected, false, instant);
+            SetToggleVisual(genYardBreaker, genYardBaseRot, genYardLamp, activeGenerator.YardOpen, false, instant);
+            SetToggleVisual(genDispatchBreaker, genDispatchBaseRot, genDispatchLamp, activeGenerator.DispatchSelected, false, instant);
 
             for (int i = 0; i < genLoadBreakers.Length && i < b.Count; i++)
             {
                 bool isShorted = b.Spec(i).IsShorted;
-                SetToggleVisual(genLoadBreakers[i], genLoadLamps[i], b.IsOn(i), isShorted, instant);
+                SetToggleVisual(genLoadBreakers[i], genLoadBaseRots[i], genLoadLamps[i], b.IsOn(i), isShorted, instant);
             }
 
             if (genStartLever != null)
             {
                 float leverDeg = activeGenerator.IsRunning ? 52f : 0f;
-                genStartLever.localRotation = Quaternion.Euler(leverDeg, 0f, 0f);
+                genStartLever.localRotation = Quaternion.Euler(leverDeg, 0f, 0f) * genStartBaseRot;
             }
         }
 
-        private static void SetToggleVisual(Transform lever, Renderer lamp, bool isOn, bool isRedShort, bool instant)
+        private static void SetToggleVisual(Transform lever, Quaternion baseRot, Renderer lamp, bool isOn, bool isRedShort, bool instant)
         {
             if (lever != null)
             {
-                Quaternion target = Quaternion.Euler(isOn ? -34f : 34f, 0f, 0f);
+                Quaternion target = Quaternion.Euler(isOn ? -34f : 34f, 0f, 0f) * baseRot;
                 lever.localRotation = instant ? target : Quaternion.Slerp(lever.localRotation, target, Time.unscaledDeltaTime * 18f);
             }
             if (lamp != null)
@@ -749,6 +767,9 @@ namespace FWF.RoadBack
             radioGreenLamp = RoadBackPropVisuals.FindChildDeep(radio.transform, "Lamp_MimicGreen")?.GetComponent<Renderer>();
 
             if (radioDialNeedle != null) radioNeedleBasePos = radioDialNeedle.localPosition;
+            if (radioVuNeedle != null) radioVuBaseRot = radioVuNeedle.localRotation;
+            if (radioFreqKnob != null) radioFreqBaseRot = radioFreqKnob.localRotation;
+            if (radioGainKnob != null) radioGainBaseRot = radioGainKnob.localRotation;
             if (radioPttKey != null) radioPttBasePos = radioPttKey.localPosition;
 
             MakeClickable(radioFreqKnob, "radio-freq", 0, "Drag Left/Right or [A/D / Scroll] to Tune 150-153 MHz");
@@ -800,18 +821,18 @@ namespace FWF.RoadBack
                 radioDialNeedle.localPosition = instant ? targetPos : Vector3.Lerp(radioDialNeedle.localPosition, targetPos, Time.unscaledDeltaTime * 16f);
             }
 
-            // Rotate fluted Frequency & Gain bakelite knobs continuously
+            // Rotate fluted Frequency & Gain bakelite knobs continuously around parent Z while preserving FBX base rotation
             if (radioFreqKnob != null)
-                radioFreqKnob.localRotation = Quaternion.Euler(0f, 0f, -activeRadioDesk.Dial01 * 540f);
+                radioFreqKnob.localRotation = Quaternion.Euler(0f, 0f, -activeRadioDesk.Dial01 * 540f) * radioFreqBaseRot;
             if (radioGainKnob != null)
-                radioGainKnob.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(135f, -135f, activeRadioDesk.Gain));
+                radioGainKnob.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(135f, -135f, activeRadioDesk.Gain)) * radioGainBaseRot;
 
             // Swing analog VU meter needle (+42 deg left idle -> -36 deg green LOCK zone)
             float vuFill = Mathf.Clamp01(activeRadioDesk.Clarity * 0.65f + activeRadioDesk.Lock01 * 0.35f);
             float targetVu = Mathf.Lerp(42f, -36f, vuFill);
             radioVuAngle = instant ? targetVu : Mathf.Lerp(radioVuAngle, targetVu, Time.unscaledDeltaTime * 10f);
             if (radioVuNeedle != null)
-                radioVuNeedle.localRotation = Quaternion.Euler(0f, 0f, radioVuAngle);
+                radioVuNeedle.localRotation = Quaternion.Euler(0f, 0f, radioVuAngle) * radioVuBaseRot;
 
             // Physical chassis lamps: warm flickering amber = real static voice, eerie solid green = mimic bleed-in!
             bool isRescue = activeRadioDesk.Station != null && activeRadioDesk.Station.Kind == StationKind.Rescue && activeRadioDesk.Clarity > 0.25f;
@@ -851,6 +872,7 @@ namespace FWF.RoadBack
             if (noteRightHalf != null)
             {
                 noteRightBasePos = noteRightHalf.localPosition;
+                noteRightBaseRot = noteRightHalf.localRotation;
                 MakeClickable(noteRightHalf, "note-confirm", 0, "Align Torn Teeth ([W/S] Slide, [A/D] Tilt) then Click / [Space] to Confirm");
             }
         }
@@ -905,7 +927,7 @@ namespace FWF.RoadBack
             float effY = aligned ? 0f : noteOffsetY;
             float effTilt = aligned ? 0f : noteTiltDeg;
             noteRightHalf.localPosition = noteRightBasePos + new Vector3(gapX, effY, 0f);
-            noteRightHalf.localRotation = Quaternion.Euler(0f, 0f, effTilt);
+            noteRightHalf.localRotation = Quaternion.Euler(0f, 0f, effTilt) * noteRightBaseRot;
         }
 
         private void ConfirmTornNoteMatch()
@@ -948,6 +970,28 @@ namespace FWF.RoadBack
             batteryIsolatorLamp = iso.GetComponent<Renderer>();
             if (batteryIsolatorLamp != null) batteryIsolatorLamp.sharedMaterial = RoadBackPropVisuals.LampOffMat;
             MakeClickable(iso.transform, "bat-isolator", 0, "Click [E]: Throw Isolator Switch ON (after both clamps connected)");
+
+            // Add crisp diegetic (+) RED and (-) BLACK polarity stencils on the battery front face (M-2)
+            if (terminalPos != null)
+                AddBatteryPolarityLabel(bat.transform, "BatteryPolarityPos", "+", new Vector3(terminalPos.localPosition.x, 0.045f, -0.095f), new Color(1.0f, 0.24f, 0.18f));
+            if (terminalNeg != null)
+                AddBatteryPolarityLabel(bat.transform, "BatteryPolarityNeg", "-", new Vector3(terminalNeg.localPosition.x, 0.045f, -0.095f), new Color(0.90f, 0.93f, 0.98f));
+        }
+
+        private static void AddBatteryPolarityLabel(Transform parent, string name, string glyph, Vector3 localPos, Color color)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localRotation = Quaternion.identity;
+            var tm = go.AddComponent<TextMesh>();
+            tm.text = glyph;
+            tm.characterSize = 0.022f;
+            tm.fontSize = 48;
+            tm.fontStyle = FontStyle.Bold;
+            tm.anchor = TextAnchor.MiddleCenter;
+            tm.alignment = TextAlignment.Center;
+            tm.color = color;
         }
 
         private void UpdateJeepBatteryMode(Keyboard kb)
@@ -1062,6 +1106,7 @@ namespace FWF.RoadBack
                 if (jeepBolts[i] != null)
                 {
                     jeepBoltBasePos[i] = jeepBolts[i].localPosition;
+                    jeepBoltBaseRot[i] = jeepBolts[i].localRotation;
                     MakeClickable(jeepBolts[i], "jeep-bolt", i, "Click to Seat Wrench on " + boltLabels[i], new Vector3(0.048f, 0.048f, 0.048f));
                 }
             }
@@ -1157,7 +1202,7 @@ namespace FWF.RoadBack
                 {
                     float p = boltsLogic.ProgressAt(i);
                     bolt.localPosition = jeepBoltBasePos[i] + new Vector3(0f, 0f, -0.028f * p);
-                    bolt.localRotation = Quaternion.Euler(0f, 0f, p * 720f);
+                    bolt.localRotation = Quaternion.Euler(0f, 0f, p * 720f) * jeepBoltBaseRot[i];
                 }
             }
 

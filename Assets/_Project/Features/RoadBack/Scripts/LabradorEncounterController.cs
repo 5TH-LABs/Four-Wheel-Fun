@@ -138,6 +138,9 @@ namespace FWF.RoadBack
 
         private IEnumerator Start()
         {
+            // Prewarm mist texture & URP particle material once on load to prevent first-frame shader hitch (M-8)
+            LabradorFogVeil.Prewarm();
+
             // Wait one frame so RoadBackLastSignalLoop and scene references initialize cleanly.
             yield return null;
             state = RoadBackState.Instance;
@@ -484,6 +487,7 @@ namespace FWF.RoadBack
             if (state != null && !state.EndingPlayed)
             {
                 state.AddCaption("You \u00b7 \"What is that barking sound? Maybe I should go and check.\"", 4.8f);
+                RoadBackVoicePlayer.Instance?.TriggerLabradorBarkHeard();
                 if (!state.WashoutReached && !state.RoadReturned && !state.FuseCollected && !RoadBackState.IsLastSignalLoop)
                 {
                     state.SetObjective("Follow the barking sound up the road toward the yellow barricade.");
@@ -556,6 +560,7 @@ namespace FWF.RoadBack
 
             // 4. Player shouts as the dog gallops dynamically around them back toward the wreck!
             state.AddCaption("You \u00b7 \"Wait\u2014where are you going?!\"", 4.0f);
+            RoadBackVoicePlayer.Instance?.TriggerLabradorFleeCall();
             if (!state.RoadReturned && !state.FuseCollected && !RoadBackState.IsLastSignalLoop)
             {
                 state.SetObjective("Follow the dog back toward the wreck.");

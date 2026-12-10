@@ -246,10 +246,16 @@ namespace FWF.RoadBack
             EnqueueCaptionLine("vo_plr_14_journal", "You  ·  \"The tear fits... that's my handwriting. I sent this to myself.\"", oncePerRun: true);
 
         public void TriggerRelaysSolved() =>
-            EnqueueCaptionLine("vo_plr_16_relays", "You  ·  \"All three relays green. Reach the mainland... please!\"", oncePerRun: true);
+            EnqueueCaptionLine("vo_plr_16_relays", "You  ·  \"All five relays green. Reach the mainland... please!\"", oncePerRun: true);
 
         public void TriggerMayday() =>
             EnqueueCaptionLine("vo_plr_mayday", "You  ·  \"Mayday. Station Three. Small boat off the north reef. Don't let it steer for the cliff lights.\"", oncePerRun: true);
+
+        public void TriggerLabradorBarkHeard() =>
+            EnqueueCaptionLine("vo_plr_lab_01", null, oncePerRun: true);
+
+        public void TriggerLabradorFleeCall() =>
+            EnqueueCaptionLine("vo_plr_lab_02", null, oncePerRun: true);
 
         public void TriggerDeskMimicTrap() =>
             EnqueueCaptionLine("vo_desk_mimic_trap", "Voice (radio)  ·  \"Thank you. Now we know exactly where you are.\"", cooldownSeconds: 6f);

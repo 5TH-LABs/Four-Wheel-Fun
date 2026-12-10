@@ -13,7 +13,7 @@ namespace FWF.RoadBack
     public class RoadBackLastSignalLoop : MonoBehaviour
     {
         [SerializeField] private Vector3 relayRowOffset = new Vector3(1.25f, 0.35f, -0.9f);
-        [SerializeField] private float relayRowYaw = -90f;
+        [SerializeField] private float relayRowYaw = 90f;
         [SerializeField] private float relaySpacing = 0.36f;
 
         public TowerRelayPuzzle Puzzle { get; private set; }
@@ -122,6 +122,31 @@ namespace FWF.RoadBack
                 box.GetComponent<Renderer>().sharedMaterial = RoadBackPropVisuals.OliveMetalMat;
                 box.AddComponent<TowerRelayTransmitter>().Configure(Puzzle);
             }
+
+            // Mount a diegetic weathered coupling legend plaque on the rack front so first-time players can deduce the 5-switch matrix (M-5)
+            MountRelayWiringPlaque(root.transform, layer);
+        }
+
+        private static void MountRelayWiringPlaque(Transform root, int layer)
+        {
+            var holder = new GameObject("RelayWiringPlaque");
+            holder.layer = layer;
+            holder.transform.SetParent(root, false);
+            holder.transform.localPosition = new Vector3(0.28f, -0.14f, -0.11f);
+            holder.transform.localRotation = Quaternion.identity;
+
+            var backplate = Part(holder.transform, PrimitiveType.Cube, "PlaqueBackplate",
+                new Vector3(0f, 0f, 0.012f), new Vector3(1.36f, 0.20f, 0.016f), layer);
+            Destroy(backplate.GetComponent<Collider>());
+            backplate.GetComponent<Renderer>().sharedMaterial = RoadBackPropVisuals.DarkMetalMat;
+
+            var tm = holder.AddComponent<TextMesh>();
+            tm.text = "BUS COUPLING\nS1:1-2-3  S2:2-3-4  S3:3-4-5  S4:1-4-5  S5:1-2-5";
+            tm.characterSize = 0.0085f;
+            tm.fontSize = 36;
+            tm.anchor = TextAnchor.MiddleCenter;
+            tm.alignment = TextAlignment.Center;
+            tm.color = new Color(0.95f, 0.84f, 0.56f, 0.95f);
         }
 
         private static GameObject Part(Transform parent, PrimitiveType type, string name, Vector3 localPos, Vector3 scale, int layer)

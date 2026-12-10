@@ -4,6 +4,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.UIElements;
 
 namespace FWF.RoadBack.Tests.PlayMode
 {
@@ -43,8 +44,25 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.IsNotNull(coord);
             Assert.IsNotNull(RoadBackPropVisuals.FindChildDeep(coord.transform, "YardCode_I_Plaque3D"), "Camp yard must mount 3D YardChalkPlate plaques.");
 
+            // C-1 regression: every yard chalk plate's readable face (-transform.forward) must face inward toward the camp yard!
+            Vector3 crateCenter = Vector3.zero;
             var crates = Object.FindObjectsByType<CampCrateInteractable>(FindObjectsInactive.Exclude);
             Assert.GreaterOrEqual(crates.Length, 3);
+            foreach (var c in crates) crateCenter += c.transform.position;
+            crateCenter /= crates.Length;
+            foreach (string codeName in new[] { "YardCode_I", "YardCode_II", "YardCode_III" })
+            {
+                var plate = coord.transform.Find(codeName);
+                Assert.IsNotNull(plate, $"Missing {codeName}.");
+                Vector3 toInterior = crateCenter - plate.position;
+                toInterior.y = 0f;
+                if (toInterior.sqrMagnitude > 0.25f)
+                {
+                    float facingDot = Vector3.Dot(-plate.forward, toInterior.normalized);
+                    Assert.Greater(facingDot, 0.2f, $"{codeName} readable side (-forward) must face into the camp yard, not mirrored outward.");
+                }
+            }
+
             foreach (var c in crates)
             {
                 var pad = c.CrateRoot != null ? c.CrateRoot.Find("CratePadlock") : c.transform.Find("CratePadlock");
@@ -97,10 +115,29 @@ namespace FWF.RoadBack.Tests.PlayMode
             yield return null;
             Assert.IsTrue(wb.IsOpen);
             Assert.AreEqual(RoadBack3DWorkbench.Mode.Crate, wb.ActiveMode);
-            Assert.IsNotNull(GameObject.Find("RotaryPadlock_Workbench"));
+            var padStage = GameObject.Find("RotaryPadlock_Workbench");
+            Assert.IsNotNull(padStage);
+
+            // C-4 regression: workbench cue strip must hide bottom-left hotkeys and lift captions cleanly above the bar
+            var bottomLeft = hud.Root.Q(className: "bottom-left");
+            var captionBand = hud.Root.Q(className: "caption-band");
+            Assert.AreEqual(DisplayStyle.None, bottomLeft.style.display.value, "Bottom-left hotkeys must hide while 3D workbench is open.");
+            Assert.GreaterOrEqual(captionBand.style.bottom.value.value, 100f, "Caption band must lift above 3D workbench cue strip.");
+
+            // C-3 dial regression: Padlock_Dial must stay face-on (not flipped 90 deg edge-on) after turning
+            var padBody = RoadBackPropVisuals.FindChildDeep(padStage.transform, "Padlock_Body");
+            var padDial = RoadBackPropVisuals.FindChildDeep(padStage.transform, "Padlock_Dial");
+            if (padBody != null && padDial != null)
+            {
+                crate.LockLogic.Turn(10);
+                yield return null;
+                Assert.Greater(Mathf.Abs(Vector3.Dot(padBody.up, padDial.up)), 0.9f, "Padlock_Dial must stay coplanar with Padlock_Body when rotated.");
+            }
+
             wb.Close();
             yield return null;
             Assert.IsFalse(wb.IsOpen);
+            Assert.AreEqual(DisplayStyle.Flex, bottomLeft.style.display.value, "Bottom-left hotkeys must restore when 3D workbench closes.");
             Assert.AreEqual(originalNearClip, Camera.main.nearClipPlane, 0.001f);
 
             // 2. Generator Breaker Cabinet
@@ -129,7 +166,15 @@ namespace FWF.RoadBack.Tests.PlayMode
             overlay.OpenTornNoteMatch(() => { });
             yield return null;
             Assert.AreEqual(RoadBack3DWorkbench.Mode.TornNote, wb.ActiveMode);
-            Assert.IsNotNull(GameObject.Find("TornNoteHalves_Workbench"));
+            var noteStage = GameObject.Find("TornNoteHalves_Workbench");
+            Assert.IsNotNull(noteStage);
+            // C-3 regression: Note_RightHalf must remain coplanar with Note_LeftHalf (never flipped edge-on!)
+            var noteL = RoadBackPropVisuals.FindChildDeep(noteStage.transform, "Note_LeftHalf");
+            var noteR = RoadBackPropVisuals.FindChildDeep(noteStage.transform, "Note_RightHalf");
+            Assert.IsNotNull(noteL);
+            Assert.IsNotNull(noteR);
+            Assert.Greater(Mathf.Abs(Vector3.Dot(noteL.up, noteR.up)), 0.95f,
+                "Note_RightHalf must stay flat/coplanar with Note_LeftHalf when tilted (preserving FBX base rotation).");
             wb.Close();
             yield return null;
 
@@ -175,6 +220,33 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.IsNotNull(RoadBackPropVisuals.FindChildDeep(tx.transform, "Meter_Needle"),
                 "Mainland transmitter must include animated analog Meter_Needle.");
             AssertUrpLitRenderers(tx.gameObject);
+
+            // C-2 regression: RelaySwitchBoxes & MainlandTransmitterUnit face -localZ in Blender FBX; verify -root.forward points inward toward the tower beacon deck!
+            var beacon = Object.FindAnyObjectByType<BeaconInteractable>();
+            Assert.IsNotNull(beacon);
+            Vector3 toDeck = beacon.transform.position - root.position;
+            toDeck.y = 0f;
+            Assert.Greater(Vector3.Dot(-root.forward, toDeck.normalized), 0.35f,
+                "Tower 5-relay rack & transmitter front face (-forward) must face inward toward the walkable tower deck.");
+
+            // C-5 regression: solving all 5 relays must play the updated five-relays caption/voice (never 'three relays')
+            var state = RoadBackState.Instance;
+            RoadBackVoicePlayer.Instance?.StopAllAndClear();
+            loop.Puzzle.Flip(0);
+            loop.Puzzle.Flip(3);
+            loop.Puzzle.Flip(4);
+            Assert.IsTrue(loop.Puzzle.Solved);
+            yield return null;
+            yield return null;
+            bool sawFive = false;
+            bool sawThree = false;
+            foreach (var cap in state.Captions)
+            {
+                if (cap.Text.Contains("five relays")) sawFive = true;
+                if (cap.Text.Contains("three relays")) sawThree = true;
+            }
+            Assert.IsTrue(sawFive, "Solved 5-relay tower must display 'five relays' caption.");
+            Assert.IsFalse(sawThree, "Solved 5-relay tower must never display stale 'three relays' caption.");
         }
 
         private static void AssertUrpLitRenderers(GameObject root)

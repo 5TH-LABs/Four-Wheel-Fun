@@ -161,13 +161,13 @@ namespace FWF.RoadBack.Tests.PlayMode
 
             var gen = Object.FindAnyObjectByType<GeneratorPanelController>();
 
-            // The two circuit labels must face the yard side the player reads them from.
+            // The two circuit labels must face the yard side (+Z) with their readable TextMesh normal (-transform.forward).
             var labels = gen.GetComponentsInChildren<TextMesh>()
                 .Where(t => t.name == "YARD FAULT" || t.name == "DISPATCH FEED").ToArray();
             Assert.AreEqual(2, labels.Length, "Expected a label per circuit control.");
             foreach (var label in labels)
-                Assert.Greater(Vector3.Dot(label.transform.forward, Vector3.forward), 0.9f,
-                    $"{label.name} must face +Z, not into the panel housing.");
+                Assert.Greater(Vector3.Dot(-label.transform.forward, Vector3.forward), 0.9f,
+                    $"{label.name} readable face (-forward) must face +Z toward the pump yard, not mirrored.");
 
             // Either order sets the circuit: breaker first here, selector first in the full run, plus 12A load balance.
             gen.ToggleCircuit(GeneratorInteractKind.YardBreaker);

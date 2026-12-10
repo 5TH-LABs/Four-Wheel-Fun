@@ -22,6 +22,7 @@ namespace FWF.RoadBack
         private RoadBackFieldKit fieldKit;
         private GameObject padlockInstance;
         private Transform padlockDial;
+        private Quaternion padlockDialBaseRot = Quaternion.identity;
         private float knockCooldown;
         private float lidRattleTimer;
 
@@ -129,13 +130,14 @@ namespace FWF.RoadBack
             RoadBackPropVisuals.ApplyPbrMaterials(padlockInstance);
             padlockDial = RoadBackPropVisuals.FindChildDeep(padlockInstance.transform, "Padlock_Dial")
                           ?? padlockInstance.transform.Find("PadlockDial");
+            if (padlockDial != null) padlockDialBaseRot = padlockDial.localRotation;
         }
 
         public void SyncPadlockDialVisual()
         {
             if (padlockDial == null || LockLogic == null) return;
             float angle = (LockLogic.Dial / (float)CampCrateLockLogic.DialSize) * 360f;
-            padlockDial.localRotation = Quaternion.Euler(0f, 0f, angle);
+            padlockDial.localRotation = Quaternion.Euler(0f, 0f, angle) * padlockDialBaseRot;
         }
 
         public override string Prompt => $"Open the crate ({symbolName})  [Q: Knock]";

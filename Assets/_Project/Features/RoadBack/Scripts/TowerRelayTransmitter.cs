@@ -12,6 +12,8 @@ namespace FWF.RoadBack
         private Transform guardCover;
         private Transform meterNeedle;
         private Transform transmitButton;
+        private Quaternion guardBaseRot = Quaternion.identity;
+        private Quaternion needleBaseRot = Quaternion.identity;
         private Renderer buttonRenderer;
         private Vector3 buttonBasePos;
         private float guardOpenDeg;
@@ -28,6 +30,8 @@ namespace FWF.RoadBack
             guardCover = flipGuard;
             meterNeedle = powerNeedle;
             transmitButton = button;
+            if (guardCover != null) guardBaseRot = guardCover.localRotation;
+            if (meterNeedle != null) needleBaseRot = meterNeedle.localRotation;
             if (transmitButton != null)
             {
                 buttonBasePos = transmitButton.localPosition;
@@ -66,7 +70,7 @@ namespace FWF.RoadBack
             {
                 float targetGuard = armed ? -76f : 0f;
                 guardOpenDeg = Mathf.MoveTowards(guardOpenDeg, targetGuard, Time.deltaTime * 220f);
-                guardCover.localRotation = Quaternion.Euler(guardOpenDeg, 0f, 0f);
+                guardCover.localRotation = Quaternion.Euler(guardOpenDeg, 0f, 0f) * guardBaseRot;
             }
 
             if (meterNeedle != null)
@@ -77,7 +81,7 @@ namespace FWF.RoadBack
                 float fill = armed ? 1f : (lit / (float)Mathf.Max(1, puzzle.LampCount)) * 0.68f;
                 float targetNeedle = Mathf.Lerp(42f, -34f, fill);
                 needleDeg = Mathf.Lerp(needleDeg, targetNeedle, Time.deltaTime * 8f);
-                meterNeedle.localRotation = Quaternion.Euler(0f, 0f, needleDeg);
+                meterNeedle.localRotation = Quaternion.Euler(0f, 0f, needleDeg) * needleBaseRot;
             }
 
             if (buttonRenderer != null)

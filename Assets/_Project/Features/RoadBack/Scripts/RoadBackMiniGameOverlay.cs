@@ -14,9 +14,13 @@ namespace FWF.RoadBack
     {
         private RoadBack3DWorkbench workbench;
         private VisualElement cueStrip;
+        private VisualElement bottomLeftBar;
+        private VisualElement captionBand;
+        private VisualElement voiceBand;
         private Label primaryLabel;
         private Label statusLabel;
         private Label hoverLabel;
+        private bool hudShiftedForWorkbench;
 
         public bool IsOpen => workbench != null && workbench.IsOpen;
         public RoadBack3DWorkbench Workbench => workbench;
@@ -25,6 +29,9 @@ namespace FWF.RoadBack
         {
             workbench = GetComponent<RoadBack3DWorkbench>();
             if (workbench == null) workbench = gameObject.AddComponent<RoadBack3DWorkbench>();
+            bottomLeftBar = hudElement?.Q(className: "bottom-left");
+            captionBand = hudElement?.Q(className: "caption-band");
+            voiceBand = hudElement?.Q(className: "voice-band");
             BuildMinimalCueBar(rootElement);
         }
 
@@ -44,7 +51,7 @@ namespace FWF.RoadBack
             cueStrip.style.paddingRight = 18;
             cueStrip.style.paddingTop = 10;
             cueStrip.style.paddingBottom = 10;
-            cueStrip.style.backgroundColor = new Color(0.03f, 0.04f, 0.05f, 0.72f);
+            cueStrip.style.backgroundColor = new Color(0.03f, 0.04f, 0.05f, 0.88f);
             cueStrip.style.borderTopWidth = 1;
             cueStrip.style.borderBottomWidth = 1;
             cueStrip.style.borderLeftWidth = 1;
@@ -97,6 +104,27 @@ namespace FWF.RoadBack
         {
             workbench?.Close();
             if (cueStrip != null) cueStrip.style.display = DisplayStyle.None;
+            ApplyHudClearance(false);
+        }
+
+        private void OnDestroy()
+        {
+            ApplyHudClearance(false);
+        }
+
+        private void ApplyHudClearance(bool open)
+        {
+            if (hudShiftedForWorkbench == open) return;
+            hudShiftedForWorkbench = open;
+
+            if (bottomLeftBar != null)
+                bottomLeftBar.style.display = open ? DisplayStyle.None : DisplayStyle.Flex;
+
+            if (captionBand != null)
+                captionBand.style.bottom = open ? new StyleLength(118f) : StyleKeyword.Null;
+
+            if (voiceBand != null)
+                voiceBand.style.bottom = open ? new StyleLength(272f) : StyleKeyword.Null;
         }
 
         private void Update()
@@ -104,6 +132,7 @@ namespace FWF.RoadBack
             if (cueStrip == null || workbench == null) return;
             bool open = workbench.IsOpen;
             cueStrip.style.display = open ? DisplayStyle.Flex : DisplayStyle.None;
+            ApplyHudClearance(open);
             if (!open) return;
 
             if (primaryLabel != null) primaryLabel.text = workbench.PrimaryHint;
