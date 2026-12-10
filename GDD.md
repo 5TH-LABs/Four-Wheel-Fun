@@ -80,8 +80,9 @@ to the road and the Jeep wreck. 2. The road bends back to the wreck. 3. Locked g
 sign; climb the ladder. 4. Camp: walkie-talkie, deduce the right crate, fuse; the axe can cut open the main gate. 5. Cross the ravine,
 take the cable. 6. Station: fuse + cable, start the generator, run, latch the door. 7. The desk radio is gutted and
 needs a car radio. A battery sits at the station; taking it opens the way out and keeps the Butcher away for the
-errand. 8. Walk back to the wreck (the only Jeep), fit the battery, get in. A scripted third-person drive climbs a
-forest track and parks short of the station. 9. Pull the Jeep radio, fit it into the desk, tune and send. A mimic
+errand. 8. Walk back to the wreck (the only Jeep), fit the battery, get in. A scripted third-person drive follows the
+coast road and parks at the foot of the switchback below the station; the station's east door opens, so you walk up
+(D-053). 9. Pull the Jeep radio, fit it into the desk, tune and send. A mimic
 voice answers: "Come to the shore." Nothing else happens yet, and nothing points at the tower. 10. Drive down: the
 speedometer replaces the gameplay widgets and captions stay visible. Mid-drive the brakes fail (Space bottoms the
 pedal out, BRAKES appears, speed keeps rising); the Jeep hits the barrier and stops exactly where the wreck was
@@ -218,6 +219,7 @@ Windows build on a clean PC · full run to the ending and into loop 2 · 5-minut
 | D-050 | 12-10 | Remove all 58 ElevenLabs TTS voice clips and replace spoken audio with a prominent, Genshin-inspired lower-third typewriter subtitle banner (unified warm-gold nameplate, thin centered divider, `27px` ivory text, smooth fade-in, strictly sequential non-overlapping queue) across gameplay dialogue, opening comic cards, and walkie intercepts. Real vs. Mimic lines share identical spoiler-free subtitle colors and neutral speaker tags; audio cues (crackling storm static + squelch clicks + organic cadence for real signals vs. abrupt dead-clean silence + glassy carrier hum + uniform cadence for Mimic) and the 3D hardware LEDs (flickering amber vs. steady green, hinted in Handset Call 1) carry the distinction | ElevenLabs clips sounded unnatural and robotic; stylized typewriter subtitles with grounded radio SFX feel more atmospheric, shrink the audio footprint, and keep dialogue unmistakably noticeable without spoiling the Mimic twist | approved |
 | D-051 | 12-10 | A looping heartbeat fades in while the Butcher chases and fades out when he loses the player, driven by the HUD's existing chase state | the chase had music and captions but nothing bodily; the player could not tell by ear alone that they had been seen, and a one-shot sting would not carry a chase that lasts | approved |
 | D-052 | 12-10 | The handset rings on a looping tone until the call is answered, on its own audio source, falling back to the shipped clip when no ring is set on the component | the ring slot had been left empty since it was added, so a waiting call announced itself only with a blinking LED and a line of text | approved |
+| D-053 | 12-10 | In both loops the Jeep follows Old through road and a new link to RescueRoad and parks at the foot of the switchback descent; parking opens the station's east door and checkpoint barrier. The station log explains how to hold the desk carrier, and one-time prompts teach R (walkie) on pickup and M (phone) at the wreck | playtest: the two roads looked broken, and the radio and keys were never explained | approved |
 
 ### The Road Back playable branch — forestry yard and handset
 

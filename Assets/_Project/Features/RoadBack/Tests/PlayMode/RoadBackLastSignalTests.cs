@@ -60,6 +60,7 @@ namespace FWF.RoadBack.Tests.PlayMode
             log.Interact(null);
             var clue = RoadBackState.Instance.DiscoveredClues.Single(record => record.Id == "station_handwriting_reveal");
             StringAssert.Contains("A spare car battery is kept in the radio room.", clue.Body);
+            StringAssert.Contains("until the lock is full", clue.Body, "The log says how to work the desk radio.");
         }
 
         [UnityTest]

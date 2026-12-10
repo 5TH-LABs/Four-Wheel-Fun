@@ -18,13 +18,10 @@ namespace FWF.RoadBack.EditorTools
         public const string RootName = "FWF_JeepDrive";
         public const string ParkedName = "FWF_JeepParked";
 
-        // Along the coast road (x), then the forest track (x, z). The Jeep's pivot rides at the wreck's own height.
+        // Along the coast road, then the link road to the foot of the switchback descent (both by x).
+        // The Jeep's pivot rides at the wreck's own height.
         private static readonly float[] RoadX = { 40f, 56f, 70f, 84f, 96f };
-        private static readonly Vector2[] Track =
-        {
-            new Vector2(100f, 19f), new Vector2(101f, 23f), new Vector2(106f, 32f), new Vector2(108f, 41f),
-            new Vector2(113f, 46f), new Vector2(119f, 49f), new Vector2(124f, 53f)
-        };
+        private static readonly float[] LinkX = { 105f, 115f, 125f, 135f, 145f, 153f };
         private const int BrakeFailPoint = 3;
         private const float TrackHalfWidth = 3.4f;
         private const float ParkingPadRadius = 4.5f;
@@ -69,8 +66,8 @@ namespace FWF.RoadBack.EditorTools
             var route = new List<Transform> { Waypoint(root, 0, vehicle.position) };
             foreach (var x in RoadX)
                 route.Add(Waypoint(root, route.Count, new Vector3(x, RoadBackScenicHighway.Grade(x) + ride, RoadBackScenicHighway.Center(x))));
-            foreach (var p in Track)
-                route.Add(Waypoint(root, route.Count, new Vector3(p.x, terrain.SampleHeight(new Vector3(p.x, 0f, p.y)) + terrain.transform.position.y + ride, p.y)));
+            foreach (var x in LinkX)
+                route.Add(Waypoint(root, route.Count, new Vector3(x, RoadBackRoadLink.Grade(x) + ride, RoadBackRoadLink.Center(x))));
             int parkIndex = route.Count - 1;
 
             // Where the Jeep ends up, and the solid body, radio and door that appear there.
@@ -85,7 +82,9 @@ namespace FWF.RoadBack.EditorTools
             exit.SetParent(root.transform);
             Vector3 left = Quaternion.Euler(0f, -90f, 0f) * heading;
             Vector3 exitPos = park + left * 3.0f;
-            exitPos.y = terrain.SampleHeight(new Vector3(exitPos.x, 0f, exitPos.z)) + terrain.transform.position.y + 0.05f;
+            // The road's surface sits a little above the terrain here.
+            exitPos.y = Mathf.Max(terrain.SampleHeight(new Vector3(exitPos.x, 0f, exitPos.z)) + terrain.transform.position.y,
+                RoadBackRoadLink.Grade(exitPos.x)) + 0.05f;
             exit.position = exitPos;
             exit.rotation = Quaternion.LookRotation(Quaternion.Euler(0f, 35f, 0f) * (-left));
 
@@ -103,7 +102,7 @@ namespace FWF.RoadBack.EditorTools
             if (ignition != null) away.Add(ignition.gameObject);
 
             var drive = root.AddComponent<JeepRailDrive>();
-            drive.Configure(vehicle, route.ToArray(), BrakeFailPoint, 11f, 0.6f, hide.ToArray(), 17f);
+            drive.Configure(vehicle, route.ToArray(), BrakeFailPoint, 14f, 0.6f, hide.ToArray(), 21f);
             drive.ConfigureStops(exit, parked, away.ToArray());
             SetNose(drive, nose);
 

@@ -645,7 +645,7 @@ namespace FWF.RoadBack.Tests.PlayMode
             radio.Transmit();
             yield return new WaitForSeconds(3.2f);
             Assert.IsTrue(state.SosAcknowledged, "A voice answers: come to the shore.");
-            Assert.IsFalse(latch.IsEastUnlocked, "Loop one never sends you up the tower.");
+            Assert.IsFalse(RoadBackState.Instance.TowerOpen, "Loop one never sends you up the tower.");
 
             // 11. Drive down: the brakes fail and the crash ends the loop, once.
             var truck = Object.FindAnyObjectByType<RescueTruckInteractable>();

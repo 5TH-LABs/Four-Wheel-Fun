@@ -18,6 +18,11 @@ namespace FWF.Jeep
         [SerializeField] private GameObject powerIndicator;
         [SerializeField] private RoadBackFieldKit fieldKit;
 
+        public const string BatteryModelName = "CarBatteryModel";
+        public const string BatteryGlowName = "BatteryGlow";
+        private const float BatteryWidth = 0.46f;
+        private const float TarpPeek = 0.42f;
+
         private RoadBackState state;
         private Light hoodCueLight;
         public PartAction Action => action;
@@ -30,6 +35,7 @@ namespace FWF.Jeep
         private void Start()
         {
             state = RoadBackState.Instance;
+            MountBatteryModel();
             if (fieldKit == null && action == PartAction.RemoveRadio)
                 fieldKit = FindAnyObjectByType<RoadBackFieldKit>();
 
@@ -97,6 +103,77 @@ namespace FWF.Jeep
             hoodCueLight.range = 4.2f;
             hoodCueLight.shadows = LightShadows.None;
             hoodCueLight.enabled = false;
+        }
+
+        // The prefabs hold a plain box where a battery lies: swap its mesh for the workbench's battery model.
+        private void MountBatteryModel()
+        {
+            if (action == PartAction.RemoveRadio || partVisual == null) return;
+            var box = partVisual.GetComponent<MeshRenderer>();
+            var prefab = RoadBackPropVisuals.LoadPropPrefab("CarBatteryAndClamps");
+            if (box == null || prefab == null) return;
+
+            // The mount cancels the box's uneven scale, so the model keeps its proportions.
+            var mount = new GameObject(BatteryModelName).transform;
+            mount.SetParent(partVisual.transform, false);
+            Vector3 size = partVisual.transform.localScale;
+            mount.localScale = new Vector3(1f / size.x, 1f / size.y, 1f / size.z);
+
+            var model = Instantiate(prefab, mount);
+            RoadBackPropVisuals.ApplyPbrMaterials(model);
+            // The workbench case is near black, which vanishes on wet road at night: paint the pickup yellow.
+            var paint = RoadBackPropVisuals.GetEmissiveMaterial("PickupBatteryCase",
+                new Color(0.80f, 0.58f, 0.08f), new Color(0.22f, 0.15f, 0.01f), 0.45f);
+            foreach (var part in model.GetComponentsInChildren<Renderer>(true))
+                if (part.name.Contains("Battery_Case")) part.sharedMaterial = paint;
+
+            // Measured from the meshes, because the box may still be inactive (renderer bounds are empty then).
+            var bounds = MeshBounds(mount, model);
+            float scale = BatteryWidth / Mathf.Max(bounds.size.x, bounds.size.z, 0.001f);
+            model.transform.localScale *= scale;
+            model.transform.localPosition *= scale;
+            bounds = MeshBounds(mount, model);
+            // Centred where the box was, resting on the same surface.
+            model.transform.localPosition -= new Vector3(bounds.center.x, bounds.min.y + size.y * 0.5f, bounds.center.z);
+            box.enabled = false;
+
+            // A small warm glint so the pickup reads from across the room. It hides with the battery.
+            var glow = new GameObject(BatteryGlowName).AddComponent<Light>();
+            glow.transform.SetParent(mount, false);
+            glow.transform.localPosition = new Vector3(0f, 0.45f, 0f);
+            glow.type = LightType.Point;
+            glow.color = new Color(1f, 0.74f, 0.32f);
+            glow.range = 1.6f;
+            glow.intensity = 0.9f;
+
+            // Only the shore battery was left under a tarp: slide it out far enough to be seen.
+            if (loops == LoopFilter.LastSignalOnly)
+                mount.localPosition = new Vector3(0f, 0f, -TarpPeek / size.z);
+            // In the radio room the tarp would just hide it.
+            if (loops != LoopFilter.FirstLoopOnly) return;
+            foreach (var part in GetComponentsInChildren<Renderer>(true))
+                if (part.name.StartsWith("Tarp")) part.enabled = false;
+        }
+
+        private static Bounds MeshBounds(Transform space, GameObject model)
+        {
+            var bounds = new Bounds();
+            bool first = true;
+            foreach (var filter in model.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (filter.sharedMesh == null) continue;
+                var mesh = filter.sharedMesh.bounds;
+                var matrix = space.worldToLocalMatrix * filter.transform.localToWorldMatrix;
+                for (int i = 0; i < 8; i++)
+                {
+                    var corner = mesh.center + Vector3.Scale(mesh.extents,
+                        new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                    var point = matrix.MultiplyPoint3x4(corner);
+                    if (first) { bounds = new Bounds(point, Vector3.zero); first = false; }
+                    else bounds.Encapsulate(point);
+                }
+            }
+            return bounds;
         }
 
         private void OnDestroy()

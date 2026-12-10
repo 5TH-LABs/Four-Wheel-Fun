@@ -978,7 +978,7 @@ namespace FWF.RoadBack.EditorTools
                 "STATION THREE LOG (Last Entry):\n\n" +
                 "\"Took the warning back to camp. If I wake up in the car again, start there.\"\n\n" +
                 "The jagged tear fits the camp warning line for line. You left the warning for yourself during an earlier attempt." +
-                RoadBackRadioPass.BandNote);
+                RoadBackRadioPass.BandNote + RoadBackRadioPass.SendNote);
 
             var copySlip = BoxAtGround("FreshWarningSlip", new Vector3(147.1f, 8.86f, 78.65f), new Vector3(0.45f, 0.05f, 0.35f), mats["Paper"], propsRoot);
             copySlip.AddComponent<RoadBackNoteInteractable>().Configure(

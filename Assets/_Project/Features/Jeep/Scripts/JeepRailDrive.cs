@@ -226,6 +226,9 @@ namespace FWF.Jeep
             var player = FindAnyObjectByType<RoadBackPlayerController>();
             if (player != null && playerExit != null) player.TeleportTo(playerExit.position, playerExit.eulerAngles.y, true);
             state.NotifyJeepParked();
+            // The Jeep stops at the foot of the switchback, so the station's east side has to be open.
+            var latch = FindAnyObjectByType<RadioRoomDoorLatch>();
+            if (latch != null) latch.UnlockEastExitAndCheckpoint();
             yield return fx.Fade(1f, 0f, startFadeSeconds);
             parking = false;
         }
