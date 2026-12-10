@@ -108,7 +108,7 @@ namespace FWF.RoadBack
         /// <summary>
         /// How many times the run may end inside one loop before the loop itself restarts.
         /// Three hits end a run and send the player back to the last checkpoint; three of those
-        /// and everything goes dark and the next loop begins (D-045).
+        /// and everything goes dark and the next loop begins (D-049).
         /// </summary>
         public const int MaxRunsPerLoop = 3;
 
