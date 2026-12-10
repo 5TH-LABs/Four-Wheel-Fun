@@ -35,6 +35,32 @@ namespace FWF.RoadBack.Tests.PlayMode
         public void Restore() => RoadBackState.SkipStartFlowOnNextLoad = false;
 
         [UnityTest]
+        public IEnumerator DyingInsideAMiniGame_ClosesItAndRestartsTheRun()
+        {
+            yield return Load();
+            var state = RoadBackState.Instance;
+            var hud = Object.FindAnyObjectByType<RoadBackHUD>();
+            hud.OpenJeepBatteryWiring(Camera.main.transform.position + Camera.main.transform.forward, () => { });
+            yield return null;
+            var overlay = hud.GetComponent<RoadBackMiniGameOverlay>();
+            Assert.IsTrue(overlay.IsOpen, "The battery mini-game should be up.");
+
+            state.TakeDamage();
+            yield return null;
+            yield return null;
+            Assert.AreEqual(28f, hud.Root.Q<UnityEngine.UIElements.Label>("health").style.fontSize.value.value,
+                "The hurt effect still finds the health readout inside the new gauge.");
+
+            while (state.TakeDamage()) { }
+            yield return new WaitForSecondsRealtime(4f);
+
+            Assert.IsFalse(overlay.IsOpen, "The mini-game must not survive the restart.");
+            Assert.IsFalse(state.IsInModalPanel, "The player must be able to move again.");
+            Assert.IsFalse(state.IsTransitioning);
+            Assert.AreEqual(RoadBackState.MaxHealth, state.Health);
+        }
+
+        [UnityTest]
         public IEnumerator FourPacks_AreLaidOutWithOneBesideTheWreck()
         {
             yield return Load();
