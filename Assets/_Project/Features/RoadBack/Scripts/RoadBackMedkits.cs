@@ -37,14 +37,25 @@ namespace FWF.RoadBack
         /// A pack sits at each checkpoint, a couple of steps from where the player stands when a
         /// run begins there. The checkpoints are the only spots in the scene that are known to be
         /// standable, so anchoring to them is what keeps a pack out of a rock or the sea.
+        ///
+        /// A spot whose <c>Pinned</c> is not <see cref="NotPinned"/> was chosen by hand in the
+        /// editor instead: it is placed exactly there and is not re-derived, so retuning a
+        /// checkpoint can never drag a hand-placed pack off the spot someone picked for it.
         /// </summary>
-        public static readonly (RoadBackCheckpoint At, float Forward, float Side)[] Spots =
+        public static readonly (RoadBackCheckpoint At, float Forward, float Side, Vector3 Pinned, float PinnedYaw)[] Spots =
         {
-            (RoadBackCheckpoint.Wreck, 2.2f, 1.4f),      // beside the Jeep, where the player starts
-            (RoadBackCheckpoint.Camp, 2.4f, -1.6f),      // the camp, by the crates
-            (RoadBackCheckpoint.CableShed, 2.0f, 1.8f),  // outside the cable shed
-            (RoadBackCheckpoint.Generator, 2.4f, -1.5f), // the station, by the generator
+            // Beside the Jeep, where the player starts.
+            (RoadBackCheckpoint.Wreck, 2.2f, 1.4f, NotPinned, 0f),
+            // The camp, by the crates. Placed by hand in the editor.
+            (RoadBackCheckpoint.Camp, 2.4f, -1.6f, new Vector3(49.5657f, 2.998f, 61.8284f), 195f),
+            // Outside the cable shed.
+            (RoadBackCheckpoint.CableShed, 2.0f, 1.8f, NotPinned, 0f),
+            // The station, by the generator.
+            (RoadBackCheckpoint.Generator, 2.4f, -1.5f, NotPinned, 0f),
         };
+
+        /// <summary>The <c>Pinned</c> value meaning "work this spot out from the checkpoint".</summary>
+        public static readonly Vector3 NotPinned = Vector3.zero;
 
         private readonly List<MedkitPickupInteractable> packs = new List<MedkitPickupInteractable>();
 
@@ -88,21 +99,42 @@ namespace FWF.RoadBack
                 return;
             }
 
-            foreach (var (at, forward, side) in Spots)
+            foreach (var spot in Spots)
             {
-                state.GetCheckpointSpawn(at, out Vector3 spawn, out float yaw);
-                var facing = Quaternion.Euler(0f, yaw, 0f);
-                Vector3 spot = spawn + facing * new Vector3(side, 0f, forward);
-                // Turned a little off the player's facing, so it reads as dropped, not placed.
-                packs.Add(Build(model, "Medkit_" + at, spot, yaw + 150f));
+                PlacementFor(state, spot, out Vector3 at, out float facing, out bool ground);
+                packs.Add(Build(model, "Medkit_" + spot.At, at, facing, ground));
             }
         }
 
-        private MedkitPickupInteractable Build(GameObject model, string packName, Vector3 spot, float yaw)
+        /// <summary>
+        /// Where one pack goes: the spot someone pinned by hand, or one worked out from the
+        /// checkpoint it belongs to. A pinned spot is already standing on the ground, so it is
+        /// not dropped again.
+        /// </summary>
+        public static void PlacementFor(RoadBackState state,
+            (RoadBackCheckpoint At, float Forward, float Side, Vector3 Pinned, float PinnedYaw) spot,
+            out Vector3 at, out float facing, out bool ground)
+        {
+            if (spot.Pinned != NotPinned)
+            {
+                at = spot.Pinned;
+                facing = spot.PinnedYaw;
+                ground = false;
+                return;
+            }
+
+            state.GetCheckpointSpawn(spot.At, out Vector3 spawn, out float yaw);
+            at = spawn + Quaternion.Euler(0f, yaw, 0f) * new Vector3(spot.Side, 0f, spot.Forward);
+            // Turned a little off the player's facing, so it reads as dropped, not placed.
+            facing = yaw + 150f;
+            ground = true;
+        }
+
+        private MedkitPickupInteractable Build(GameObject model, string packName, Vector3 spot, float yaw, bool ground)
         {
             var holder = new GameObject(packName);
             holder.transform.SetParent(transform, false);
-            holder.transform.SetPositionAndRotation(Ground(spot), Quaternion.Euler(0f, yaw, 0f));
+            holder.transform.SetPositionAndRotation(ground ? Ground(spot) : spot, Quaternion.Euler(0f, yaw, 0f));
 
             var art = Instantiate(model, holder.transform);
             art.name = "Art";

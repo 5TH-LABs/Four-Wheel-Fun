@@ -16,8 +16,12 @@ namespace FWF.RoadBack
         private const string SceneName = "RoadBack_Graybox";
         private const string ClipResource = "RoadBack/Mix/Heartbeat";
 
-        /// <summary>How loud the heartbeat gets at a full chase, before the player's SFX setting.</summary>
-        public const float ChaseVolume = 0.55f;
+        /// <summary>
+        /// How loud the heartbeat gets at a full chase, before the player's SFX setting. It has
+        /// to carry over the rain and the Butcher's own track, which is what it is competing
+        /// with every time it plays, so it sits high rather than politely under them.
+        /// </summary>
+        public const float ChaseVolume = 0.9f;
 
         /// <summary>
         /// Seconds to reach full volume once the chase starts, and to fall silent once it ends.
