@@ -129,13 +129,18 @@ namespace FWF.RoadBack
         int activeCallIndex = -1;
         Vector3 insideLanding;
         bool awaitingDescent;
-        float ringCooldown;
+        /// <summary>Where the shipped ringing tone lives, used when no clip is set on the component.</summary>
+        const string RingResource = "RoadBack/Mix/Ringtone";
+
+        /// <summary>How loud the ring is before the player's SFX setting.</summary>
+        public const float RingVolume = 0.55f;
         CharacterController motor;
         RoadBackPlayerController driver;
         RoadBackPhoneMap phoneMap;
         StalkerController stalker;
         bool stalkerSearched;
         AudioSource handsetAudio;
+        AudioSource ringAudio;
         Coroutine activeCallRoutine;
         GameObject shelfHandsetObject;
         CheckpointSnapshot snapshot;
@@ -165,6 +170,16 @@ namespace FWF.RoadBack
             handsetAudio = gameObject.AddComponent<AudioSource>();
             handsetAudio.spatialBlend = 0f;
             handsetAudio.playOnAwake = false;
+
+            // The ring gets its own source so it can hold a loop while the handset is free to
+            // play the call itself.
+            ringAudio = gameObject.AddComponent<AudioSource>();
+            ringAudio.spatialBlend = 0f;
+            ringAudio.playOnAwake = false;
+            ringAudio.loop = true;
+            // An unassigned slot falls back to the shipped tone; a clip set in the Inspector wins.
+            if (ringClip == null) ringClip = Resources.Load<AudioClip>(RingResource);
+            ringAudio.clip = ringClip;
         }
 
         void Start()
@@ -285,6 +300,28 @@ namespace FWF.RoadBack
             };
         }
 
+        /// <summary>
+        /// Whether the handset should be ringing this frame: a call is waiting and nothing has
+        /// taken the player's attention away from it.
+        /// </summary>
+        public static bool ShouldRing(bool canAlert, RoadBackState state) =>
+            canAlert && state != null && !state.IsPaused && !state.IsInModalPanel;
+
+        /// <summary>Starts or stops the ringing loop, and keeps it under the player's SFX volume.</summary>
+        void UpdateRing(bool ringing)
+        {
+            if (ringAudio == null || ringAudio.clip == null) return;
+            if (ringing)
+            {
+                ringAudio.volume = RingVolume * RoadBackGraphicsSettings.CurrentSfxVolume;
+                if (!ringAudio.isPlaying) ringAudio.Play();
+            }
+            else if (ringAudio.isPlaying)
+            {
+                ringAudio.Stop();
+            }
+        }
+
         public void RestoreCheckpointSnapshot()
         {
             if (activeCallRoutine != null)
@@ -293,6 +330,7 @@ namespace FWF.RoadBack
                 activeCallRoutine = null;
             }
             if (handsetAudio && handsetAudio.isPlaying) handsetAudio.Stop();
+            UpdateRing(false);
             speaking = false;
             activeCallIndex = -1;
             Climbing = false;
@@ -385,20 +423,9 @@ namespace FWF.RoadBack
                 receiveLed.enabled = Pending && (State.ReduceCameraMotion || Mathf.Repeat(Time.unscaledTime, 1.5f) < 0.65f);
             }
 
-            // Optional ring audio slot (safely skipped when ringClip is unassigned)
-            if (canAlert && ringClip != null && handsetAudio != null && !State.IsPaused && !State.IsInModalPanel)
-            {
-                ringCooldown -= Time.unscaledDeltaTime;
-                if (ringCooldown <= 0f)
-                {
-                    handsetAudio.PlayOneShot(ringClip, 0.55f);
-                    ringCooldown = 4.5f;
-                }
-            }
-            else if (!canAlert)
-            {
-                ringCooldown = 0.5f;
-            }
+            // The handset rings for as long as the call is waiting, and stops the moment it is
+            // answered. The clip carries its own pauses between rings, so it simply loops.
+            UpdateRing(ShouldRing(canAlert, State));
 
             // Handle landing inside the yard OR recovering cleanly if player drops back outside!
             if (awaitingDescent && motor && motor.isGrounded)
