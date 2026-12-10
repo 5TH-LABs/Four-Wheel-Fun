@@ -664,12 +664,12 @@ namespace FWF.RoadBack
                 audio.PlayAtPoint(audio.BranchSnapClip, behindSoundPos, 0.88f, 26f, 0.92f);
                 audio.PlayAtPoint(audio.FootstepSoftClip, behindSoundPos + behindDir * 1.5f, 0.52f, 24f, 0.82f);
             }
-            state.AddCaption("[Something snaps in the dark woods behind you\u2014the dog barks sharply and bolts!]", 3.8f);
+            state.AddCaption("[Something snaps in the dark woods behind you. The dog barks sharply and bolts!]", 3.8f);
 
             yield return WaitUnpaused(0.55f);
 
             // 4. Player shouts as the dog gallops dynamically around them back toward the wreck!
-            state.AddCaption("You \u00b7 \"Wait\u2014where are you going?!\"", 4.0f);
+            state.AddCaption("You \u00b7 \"Wait, where are you going?!\"", 4.0f);
             RoadBackVoicePlayer.Instance?.TriggerLabradorFleeCall();
             if (!state.RoadReturned && !state.FuseCollected && !RoadBackState.IsLastSignalLoop)
             {
