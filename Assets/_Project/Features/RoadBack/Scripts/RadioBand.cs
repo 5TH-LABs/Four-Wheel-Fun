@@ -45,6 +45,8 @@ namespace FWF.RoadBack
     public sealed class RadioBand
     {
         public const float DriftPeriod = 10f;
+        /// <summary>Both dials only ever stop on multiples of 5 kHz.</summary>
+        public const float DialStep = 0.005f;
 
         public readonly float Min, Max, Plateau, Width;
         public readonly IReadOnlyList<RadioStation> Stations;
@@ -59,6 +61,20 @@ namespace FWF.RoadBack
         }
 
         public float Clamp(float frequency) => Mathf.Clamp(frequency, Min, Max);
+
+        public static float Snap(float frequency) => Mathf.Round(frequency * 200f) / 200f; // 200 = 1 / DialStep
+
+        /// <summary>
+        /// Turns a dial by any amount and lands on the nearest step. <paramref name="slack"/> carries the part
+        /// too small to show yet, so a slow drag still adds up instead of being rounded away every frame.
+        /// </summary>
+        public float Turn(float frequency, float delta, ref float slack)
+        {
+            float target = frequency + slack + delta;
+            float snapped = Snap(target);
+            slack = target - snapped;
+            return Clamp(snapped);
+        }
 
         /// <summary>The strongest station at this frequency and how clearly it comes in (0..1). Null off every carrier.</summary>
         public RadioStation Tune(float frequency, float time, RadioProgress progress, out float clarity)
