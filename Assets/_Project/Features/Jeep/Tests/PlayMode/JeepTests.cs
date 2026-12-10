@@ -72,9 +72,18 @@ namespace FWF.Jeep.Tests
             Assert.IsTrue(state.IsTransitioning);
             Assert.IsTrue(hud.Q("hud").ClassListContains("hud-driving"));
             Assert.IsTrue(hud.Q("captions").Children().OfType<Label>().Any(label => label.text == "Engine rising"));
+            var driveHud = hud.Q("jeep-drive-hud");
+            Assert.IsNotNull(driveHud);
+            Assert.IsTrue(driveHud.ClassListContains("jeep-hud"));
+            Assert.IsFalse(driveHud.ClassListContains("card"));
+            Assert.AreEqual("STATION 3 · JEEP", hud.Q<Label>("jeep-header-tab").text);
+            Assert.AreEqual("BRK", hud.Q<Label>("jeep-brk-lamp").text);
 
             controller.ShowBrakeCue();
             Assert.AreEqual("Brake [Space]", hud.Q<Label>("jeep-brake-text").text);
+            Assert.AreEqual("● BRAKE", hud.Q<Label>("jeep-brk-lamp").text);
+            Assert.AreEqual(DisplayStyle.Flex, hud.Q("jeep-space-key").style.display.value);
+            Assert.AreEqual(DisplayStyle.None, hud.Q("jeep-hazard-icon").style.display.value);
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space));
             speed = 116f;
             yield return null;
@@ -82,6 +91,10 @@ namespace FWF.Jeep.Tests
             Assert.IsTrue(controller.BrakeFailed);
             Assert.AreEqual("BRAKES", hud.Q<Label>("jeep-brake-text").text);
             Assert.AreEqual("116", hud.Q<Label>("jeep-speed").text);
+            Assert.AreEqual("FAULT · BRAKES", hud.Q<Label>("jeep-header-tab").text);
+            Assert.AreEqual("! BRK ERR", hud.Q<Label>("jeep-brk-lamp").text);
+            Assert.AreEqual(DisplayStyle.Flex, hud.Q("jeep-hazard-icon").style.display.value);
+            Assert.AreEqual(DisplayStyle.None, hud.Q("jeep-space-key").style.display.value);
 
             state.NotifyCheckpointRestored();
             yield return null;

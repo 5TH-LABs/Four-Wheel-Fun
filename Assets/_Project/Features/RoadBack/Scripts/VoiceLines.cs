@@ -13,6 +13,20 @@ namespace FWF.RoadBack
             return "VOICE";
         }
 
+        public static string[] ClipIdsFor(string key, int loop, bool lastSignal = false)
+        {
+            if (!lastSignal) return null;
+            switch (key)
+            {
+                case "SosAcknowledged":
+                    return new[] { "vo_l2_tower_01", "vo_l2_tower_02" };
+                case "SignalReceived":
+                    return new[] { "vo_cg_rescue_01", "vo_cg_rescue_02" };
+                default:
+                    return null;
+            }
+        }
+
         public static string[] For(string key, int loop, bool lastSignal = false)
         {
             if (lastSignal)

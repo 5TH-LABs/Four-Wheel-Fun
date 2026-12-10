@@ -27,12 +27,19 @@ namespace FWF.RoadBack
         static readonly string[] Titles = { "Empty tray", "The far bank", "Pump yard", "Rescue band" };
         static readonly string[] Messages =
         {
-            "I know what you're looking for. The tray was empty when I got here, too.|Find the station fuse. Raise me with R and roll the dial. Someone is still talking about it.|Nothing out here comes through clean. If a voice does, it isn't us.",
-            "When the rain hits the roof, watch the far bank.|He always comes back to the beam. Get to the lookout.",
-            "Take the service gate. The pump yard has the generator.|Get power back to dispatch.",
-            "My log on the desk has the front of the rescue band. The rest is on the air.|Hold the needle on the voice that keeps breaking up. The clean one isn't us."
+            "The tray was empty when I got here, too.|Find the fuse. Press R, roll the dial—someone's still talking.|Nothing comes through clean. If a voice does, it isn't us.",
+            "When rain hits the roof, watch the far bank.|He always comes back to the beam. Get to the lookout.",
+            "Take the service gate. Generator's in the pump yard.|Get power back to dispatch.",
+            "My desk log has the front figures. The rest is on the air.|Hold the voice that breaks up. The clean one isn't us."
         };
-        const string RescueDirectionsText = "Station Three, we hear you. Climb the relay tower past Checkpoint 3 and light the beacon.";
+        static readonly string[][] CallLineClipIds =
+        {
+            new[] { "vo_call_01a", "vo_call_01b", "vo_call_01c" },
+            new[] { "vo_call_02a", "vo_call_02b" },
+            new[] { "vo_call_03a", "vo_call_03b" },
+            new[] { "vo_call_04a", "vo_call_04b" }
+        };
+        const string RescueDirectionsText = "Station Three, we hear you. Route the relays and light the beacon.";
 
         struct CheckpointSnapshot
         {
@@ -310,6 +317,7 @@ namespace FWF.RoadBack
             if (!State || !State.RoadReturned || Entered) return;
             GateChecked = true;
             State.AddCaption("[The chain draws tight. The padlock holds.]");
+            RoadBackVoicePlayer.Instance?.TriggerGateInspect();
             State.SetObjective("Find another way inside");
         }
 
@@ -639,19 +647,43 @@ namespace FWF.RoadBack
             if (RoadBackAudio.Instance)
                 RoadBackAudio.Instance.PlayUi(RoadBackAudio.Instance.RadioClickClip, 0.55f);
 
-            // Optional recorded voice clip slot (empty by default; safe when null!)
-            if (callVoiceClips != null && index >= 0 && index < callVoiceClips.Length && callVoiceClips[index] != null && handsetAudio != null)
+            var lines = Messages[index].Split('|');
+            var lineIds = index >= 0 && index < CallLineClipIds.Length ? CallLineClipIds[index] : null;
+            var voicePlayer = RoadBackVoicePlayer.Instance;
+            bool hasCustomSingleClip = callVoiceClips != null && index >= 0 && index < callVoiceClips.Length && callVoiceClips[index] != null;
+
+            if (hasCustomSingleClip && handsetAudio != null)
             {
                 handsetAudio.clip = callVoiceClips[index];
                 handsetAudio.Play();
             }
 
-            foreach (var line in Messages[index].Split('|'))
+            for (int lineIdx = 0; lineIdx < lines.Length; lineIdx++)
             {
                 while (State != null && (State.IsTransitioning || State.IsInModalPanel || State.IsPaused || IsThreatActive || Climbing))
                     yield return null;
                 if (!State) yield break;
-                State.AddCaption("Your voice (handset)  ·  " + line, 5.0f);
+
+                string captionText = "Your voice (handset)  ·  " + lines[lineIdx];
+                string clipId = !hasCustomSingleClip && lineIds != null && lineIdx < lineIds.Length ? lineIds[lineIdx] : null;
+
+                if (voicePlayer != null && !string.IsNullOrEmpty(clipId))
+                {
+                    // Route strictly through RoadBackVoicePlayer so every line finishes completely before the next begins.
+                    bool lineDone = false;
+                    bool enqueued = voicePlayer.EnqueueCaptionLine(clipId, captionText, onCompleted: () => lineDone = true);
+                    if (enqueued)
+                    {
+                        while (!lineDone)
+                        {
+                            if (!State) yield break;
+                            yield return null;
+                        }
+                        continue;
+                    }
+                }
+
+                State.AddCaption(captionText, 5.0f);
                 float elapsed = 0f;
                 while (elapsed < 4.4f)
                 {
@@ -663,8 +695,12 @@ namespace FWF.RoadBack
 
             if (!isReplay && State != null)
             {
-                if (index == 0 && !State.FuseCollected)
-                    State.SetObjective("Find the right camp crate for the fuse: the torn tag and the walkie.");
+                if (index == 0)
+                {
+                    if (!State.FuseCollected)
+                        State.SetObjective("Find the right camp crate for the fuse: the torn tag and the walkie.");
+                    voicePlayer?.TriggerOwnVoiceRealization();
+                }
                 else if (index == 1 && !State.CableCollected)
                     State.SetObjective("Observe the far bank from the lookout. Reach the cable store.");
                 else if (index == 2 && !State.GeneratorRunning && !State.CableInstalled)

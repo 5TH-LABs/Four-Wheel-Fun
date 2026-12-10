@@ -222,7 +222,13 @@ namespace FWF.RoadBack
                     actions.Clear();
                     string directions = RoadBackState.IsLastSignalLoop ? RadioDeskInteractable.LastSignalDirections : RescueDirectionsText;
                     Detail("Rescue operator  ·  emergency channel", directions);
-                    Action("Repeat", () => { State.AddCaption("Rescue operator  ·  " + directions, 4.8f); Close(); });
+                    Action("Repeat", () =>
+                    {
+                        var vp = RoadBackVoicePlayer.Instance;
+                        if (vp != null) vp.TriggerSosReply(RoadBackState.IsLastSignalLoop, "Rescue operator  ·  " + directions);
+                        else State.AddCaption("Rescue operator  ·  " + directions, 4.8f);
+                        Close();
+                    });
                 });
             if (list.childCount == 0) Detail("Calls", "No calls answered yet.");
         }

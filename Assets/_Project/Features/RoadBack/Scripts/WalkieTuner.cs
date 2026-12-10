@@ -24,6 +24,9 @@ namespace FWF.RoadBack
         private AudioSource hiss, voice;
         private float onTrap, lineClock;
         private int lineIndex, shownLine = -1, shownBucket = -1;
+        private int playedLine = -1;
+        private string playedStationId;
+        private float activeLineSeconds = LineSeconds;
         private float shownFrequency = -1f;
         private string shownStationId;
         private bool hijackWarned;
@@ -175,6 +178,8 @@ namespace FWF.RoadBack
             if (!held)
             {
                 onTrap = 0f;
+                playedLine = -1;
+                playedStationId = null;
                 if (hiss.isPlaying) hiss.Stop();
                 if (voice.isPlaying) voice.Stop();
                 return;
@@ -185,9 +190,9 @@ namespace FWF.RoadBack
             ApplyMimicHijack(state, progress, deltaTime);
             Station = band.Tune(Frequency, time, progress, out float clarity);
             Clarity = clarity;
+            UpdateText(deltaTime);
             PlaySound();
             UpdateWalkieDial3D(time);
-            UpdateText(deltaTime);
             UpdateTrap(state, deltaTime);
         }
 
@@ -234,14 +239,32 @@ namespace FWF.RoadBack
             }
             hiss.volume = Mathf.Lerp(0.45f, clean ? 0.03f : 0.18f, Clarity) * RoadBackGraphicsSettings.CurrentSfxVolume;
 
-            var clip = RadioSignals.For(Station);
-            if (voice.clip != clip)
+            // Never overlap a queued story/handset/player voice line with tunable walkie audio.
+            if (RoadBackVoicePlayer.IsAnyVoicePlaying || Station == null || Clarity < 0.12f)
+            {
+                if (voice.isPlaying) voice.Stop();
+                playedLine = -1;
+                if (Station == null) playedStationId = null;
+                return;
+            }
+
+            var clip = RadioSignals.ForLine(Station, lineIndex, out bool isRecorded);
+            activeLineSeconds = isRecorded && clip != null ? Mathf.Max(LineSeconds, clip.length + 0.65f) : LineSeconds;
+            bool lineChanged = Station.Id != playedStationId || lineIndex != playedLine || voice.clip != clip;
+            if (lineChanged)
             {
                 voice.Stop();
                 voice.clip = clip;
+                voice.loop = !isRecorded;
+                playedStationId = Station.Id;
+                playedLine = lineIndex;
+                if (clip != null) voice.Play();
             }
-            if (clip && !voice.isPlaying) voice.Play();
-            voice.volume = Clarity * 0.55f * RoadBackGraphicsSettings.CurrentSfxVolume;
+            else if (!isRecorded && clip != null && !voice.isPlaying)
+            {
+                voice.Play();
+            }
+            voice.volume = Clarity * 0.85f * RoadBackGraphicsSettings.CurrentSfxVolume;
         }
 
         private void UpdateText(float deltaTime)
@@ -252,9 +275,11 @@ namespace FWF.RoadBack
                 lineIndex = 0;
                 lineClock = 0f;
                 shownLine = -1;
+                activeLineSeconds = LineSeconds;
             }
-            lineClock += deltaTime;
-            if (Station != null && lineClock >= LineSeconds)
+            // Hold line progression while another voice line is speaking so lines never race ahead silently.
+            if (!RoadBackVoicePlayer.IsAnyVoicePlaying) lineClock += deltaTime;
+            if (Station != null && lineClock >= activeLineSeconds)
             {
                 lineClock = 0f;
                 lineIndex = (lineIndex + 1) % Station.Lines.Length;

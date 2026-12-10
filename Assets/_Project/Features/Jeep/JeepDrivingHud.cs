@@ -32,7 +32,7 @@ namespace FWF.Jeep
             if (state == null || roadBackHud == null || speedKmh == null || !isActiveAndEnabled) return;
 
             view ??= new JeepSpeedometer();
-            view.SetBrake(false, false, 0f);
+            view.SetBrake(false, false, 0f, state.ReduceCameraMotion);
             view.SetSpeed(speedKmh(), true);
             roadBackHud.AttachJeepDriveOverlay(view);
             readSpeedKmh = speedKmh;
@@ -66,7 +66,7 @@ namespace FWF.Jeep
         {
             if (!IsDriving || brakeCue || brakeFailed) return;
             brakeCue = true;
-            view.SetBrake(true, false, 0f);
+            view.SetBrake(true, false, 0f, state != null && state.ReduceCameraMotion);
         }
 
         public void EndDrive()
@@ -103,7 +103,7 @@ namespace FWF.Jeep
             {
                 brakeCueTime += Time.deltaTime;
                 float pedal = state.ReduceCameraMotion ? 1f : Mathf.Clamp01(brakeCueTime / 0.15f);
-                view.SetBrake(false, true, pedal);
+                view.SetBrake(false, true, pedal, state.ReduceCameraMotion);
             }
 
             view.SetSpeed(readSpeedKmh(), state.ReduceCameraMotion);

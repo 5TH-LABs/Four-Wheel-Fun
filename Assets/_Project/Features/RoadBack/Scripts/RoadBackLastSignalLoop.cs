@@ -7,7 +7,7 @@ namespace FWF.RoadBack
     /// Loop 2, "the last signal". Only acts after the full first loop (RoadBackState.RescueLoopCompleted).
     /// The player wakes at the shore and recovers the Jeep radio before continuing to the station.
     /// At the tower the beacon stays dark; a weathered 3D 5-relay knife-switch rack with copper bus
-    /// jumpers and storm-surge beacons routes the mayday to the mainland instead (the escape).
+    /// jumpers, storm-surge beacons, and a guarded 3D MainlandTransmitterUnit routes the mayday instead.
     /// Added to the RoadBackState object at runtime, so the scene file is untouched.
     /// </summary>
     public class RoadBackLastSignalLoop : MonoBehaviour
@@ -92,6 +92,36 @@ namespace FWF.RoadBack
             busBar.GetComponent<Renderer>().sharedMaterial = RoadBackPropVisuals.CopperMat;
 
             Puzzle.Setup(lamps, surgeBeacons);
+
+            // Mount the weathered 3D MainlandTransmitterUnit.fbx with flip-up red safety guard & analog meter!
+            Vector3 txPos = new Vector3((halfSpan + 1.32f) * relaySpacing, 0.14f, 0f);
+            GameObject txPrefab = RoadBackPropVisuals.LoadPropPrefab("MainlandTransmitterUnit");
+            if (txPrefab != null)
+            {
+                var txUnit = Instantiate(txPrefab, root.transform);
+                txUnit.name = "Mainland transmitter";
+                txUnit.layer = layer;
+                txUnit.transform.localPosition = txPos;
+                txUnit.transform.localRotation = Quaternion.identity;
+                txUnit.transform.localScale = Vector3.one * 1.05f;
+                foreach (Transform child in txUnit.GetComponentsInChildren<Transform>(true))
+                    child.gameObject.layer = layer;
+
+                RoadBackPropVisuals.ApplyPbrMaterials(txUnit);
+                var col = txUnit.AddComponent<BoxCollider>();
+                col.size = new Vector3(0.42f, 0.48f, 0.32f);
+
+                Transform guard = RoadBackPropVisuals.FindChildDeep(txUnit.transform, "Guard_FlipCover");
+                Transform meterNeedle = RoadBackPropVisuals.FindChildDeep(txUnit.transform, "Meter_Needle");
+                Transform button = RoadBackPropVisuals.FindChildDeep(txUnit.transform, "Button_Transmit");
+                txUnit.AddComponent<TowerRelayTransmitter>().Configure(Puzzle, guard, meterNeedle, button);
+            }
+            else
+            {
+                var box = Part(root.transform, PrimitiveType.Cube, "Mainland transmitter", txPos, new Vector3(0.38f, 0.45f, 0.28f), layer);
+                box.GetComponent<Renderer>().sharedMaterial = RoadBackPropVisuals.OliveMetalMat;
+                box.AddComponent<TowerRelayTransmitter>().Configure(Puzzle);
+            }
         }
 
         private static GameObject Part(Transform parent, PrimitiveType type, string name, Vector3 localPos, Vector3 scale, int layer)

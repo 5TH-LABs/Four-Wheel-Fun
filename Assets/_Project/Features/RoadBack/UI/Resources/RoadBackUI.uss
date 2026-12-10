@@ -303,3 +303,111 @@ Label { white-space: normal; color: var(--ink); margin: 0; padding: 0; }
 .hud-driving > .card, .hud-driving > .top-right, .hud-driving > .bottom-left,
 .hud-driving > .prompt-band, .hud-driving > .toast-band, .hud-driving > .crosshair,
 .hud-driving > .walkie-band, .hud-driving > .debug { display: none; }
+
+/* Jeep driving HUD: bolted salvaged-steel instrument cluster matching Road Back's UI plates.
+   Uses dedicated .jeep-* classes so .hud-driving never hides it. */
+.jeep-hud {
+    position: absolute; left: 32px; bottom: 32px; width: 612px; height: 324px;
+}
+.jeep-pod {
+    position: absolute; left: 0; top: 24px; width: 294px; height: 300px;
+    background-image: url("Textures/ui_card.png");
+    -unity-slice-left: 24; -unity-slice-right: 24; -unity-slice-top: 24; -unity-slice-bottom: 24;
+}
+.jeep-pod-fault {
+    -unity-background-image-tint-color: rgb(255, 198, 188);
+}
+.jeep-tab {
+    position: absolute; left: 12px; top: 6px; width: 248px; height: 36px;
+    -unity-font: url("Fonts/BlackOpsOne-Regular.ttf"); font-size: 18px; letter-spacing: 1px;
+    color: var(--black-ink); -unity-text-align: middle-center; white-space: nowrap;
+    background-image: url("Textures/ui_tab.png");
+    -unity-slice-left: 24; -unity-slice-right: 24; -unity-slice-top: 10; -unity-slice-bottom: 10;
+}
+.jeep-tab-fault {
+    background-image: url("Textures/ui_tab_fault.png");
+    color: rgb(255, 236, 226); text-shadow: 1px 2px 0 rgb(30, 6, 4);
+}
+.jeep-dial {
+    position: absolute; left: 27px; top: 18px; width: 240px; height: 240px;
+    background-image: url("Textures/ui_jeep_dial.png");
+    -unity-background-scale-mode: scale-to-fit;
+}
+.jeep-tick-num {
+    position: absolute; font-size: 18px; -unity-font-style: bold;
+    -unity-text-align: middle-center; white-space: nowrap;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+.jeep-odo-well {
+    position: absolute; left: 84px; top: 146px; width: 72px; height: 54px;
+    background-image: url("Textures/ui_well.png");
+    -unity-slice-left: 6; -unity-slice-right: 6; -unity-slice-top: 6; -unity-slice-bottom: 6;
+    border-width: 1px; border-color: rgba(110, 106, 96, 0.6);
+    align-items: center; justify-content: center;
+}
+.jeep-odo-well-red { border-color: rgba(255, 104, 86, 0.85); }
+.jeep-speed {
+    -unity-font: url("Fonts/BlackOpsOne-Regular.ttf"); font-size: 27px; color: var(--ink);
+    -unity-text-align: middle-center; white-space: nowrap; margin-top: 1px;
+    text-shadow: 1px 2px 0 rgba(0, 0, 0, 0.9);
+}
+.jeep-unit {
+    font-size: 18px; -unity-font-style: bold; color: var(--muted);
+    -unity-text-align: middle-center; margin-top: -5px;
+}
+.jeep-lamp-row {
+    position: absolute; left: 24px; right: 24px; bottom: 14px; height: 28px;
+    flex-direction: row; justify-content: space-between; align-items: center;
+}
+.jeep-lamp {
+    width: 112px; height: 28px; font-size: 18px; -unity-font-style: bold;
+    -unity-text-align: middle-center; white-space: nowrap; color: rgba(176, 168, 150, 0.55);
+    background-image: url("Textures/ui_well.png");
+    -unity-slice-left: 5; -unity-slice-right: 5; -unity-slice-top: 5; -unity-slice-bottom: 5;
+    border-width: 1px; border-color: rgba(80, 84, 82, 0.45);
+}
+.jeep-lamp-bat { color: var(--amber); border-color: rgba(240, 150, 30, 0.5); }
+.jeep-lamp-cue { color: var(--amber); background-color: rgba(120, 72, 12, 0.55); border-color: var(--amber); }
+.jeep-lamp-fault { color: rgb(255, 228, 220); background-color: rgba(150, 24, 18, 0.78); border-color: rgb(255, 104, 86); }
+.jeep-brake {
+    position: absolute; left: 306px; bottom: 0; width: 306px; height: 96px;
+    background-image: url("Textures/ui_plate.png");
+    -unity-slice-left: 12; -unity-slice-right: 12; -unity-slice-top: 12; -unity-slice-bottom: 12;
+    border-top-width: 4px; border-top-color: var(--amber);
+}
+.jeep-brake-fault {
+    border-top-color: rgb(255, 104, 86);
+    -unity-background-image-tint-color: rgb(255, 170, 156);
+}
+.jeep-pedal-well {
+    position: absolute; left: 14px; top: 14px; width: 44px; height: 66px;
+    background-image: url("Textures/ui_well.png");
+    -unity-slice-left: 6; -unity-slice-right: 6; -unity-slice-top: 6; -unity-slice-bottom: 6;
+}
+.jeep-pedal-well-fault { background-color: rgba(120, 18, 14, 0.55); }
+.jeep-brake-body {
+    position: absolute; left: 68px; top: 10px; right: 24px; bottom: 8px;
+    justify-content: space-between;
+}
+.jeep-brake-top { flex-direction: row; align-items: center; }
+.jeep-brake-bottom { flex-direction: row; align-items: center; }
+.jeep-hazard-tri { width: 28px; height: 26px; margin-right: 8px; flex-shrink: 0; }
+.jeep-brake-text {
+    -unity-font: url("Fonts/BlackOpsOne-Regular.ttf"); font-size: 22px; color: var(--amber);
+    white-space: nowrap; -unity-text-align: middle-left;
+    text-shadow: 1px 2px 0 rgba(0, 0, 0, 0.9);
+}
+.jeep-brake-text-fault { font-size: 28px; color: rgb(255, 104, 86); }
+.jeep-keycap {
+    min-width: 72px; height: 30px; margin-right: 8px; padding: 0 8px 3px 8px;
+    font-size: 18px; -unity-font-style: bold; color: var(--ink);
+    -unity-text-align: middle-center; white-space: nowrap;
+    background-image: url("Textures/ui_key.png");
+    -unity-slice-left: 10; -unity-slice-right: 10; -unity-slice-top: 8; -unity-slice-bottom: 10;
+}
+.jeep-brake-sub {
+    font-size: 18px; -unity-font-style: bold; color: var(--muted);
+    white-space: nowrap; -unity-text-align: middle-left;
+}
+.jeep-brake-sub-fault { color: var(--ink); }
+.jeep-stripe-edge { position: absolute; right: 6px; top: 8px; bottom: 8px; width: 14px; }

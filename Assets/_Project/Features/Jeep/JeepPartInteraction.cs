@@ -104,7 +104,7 @@ namespace FWF.Jeep
             if (state != null && state.TryFitJeepBattery())
             {
                 RoadBackAudio.Instance?.PlayEquipmentPlacement(transform.position);
-                state.AddCaption("[The cab lights come on. The dash glows.]");
+                state.AddCaption("[The cab lights come on. The radio crackles to life.]");
             }
         }
 
@@ -113,7 +113,7 @@ namespace FWF.Jeep
             if (state != null && state.TryRemoveJeepRadio(fieldKit))
             {
                 RoadBackAudio.Instance?.PlayEquipmentPlacement(transform.position);
-                state.AddCaption("[Jeep radio pulled out of the dash.]");
+                state.AddCaption("[Jeep radio recovered. It can receive the handset calls.]");
             }
         }
 

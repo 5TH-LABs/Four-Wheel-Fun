@@ -12,30 +12,30 @@ namespace FWF.RoadBack
             {
                 Id = "camp-truth", Frequency = 147.3f, Kind = StationKind.Clue, Drift = 0.045f,
                 OnAir = p => !p.FuseCollected,
-                Lines = new[] { "...camp, if you can hear this... the spare fuse...", "...it is under a blue strap. Blue.", "...read the tag too. Do not force the wrong lid, they are rotten." }
+                Lines = new[] { "...camp, if you hear this... the spare fuse...", "...it's under a blue strap. Blue.", "...read the tag. Don't force the wrong lid." }
             },
             new RadioStation
             {
                 Id = "camp-mimic", Frequency = 148.85f, Kind = StationKind.Mimic,
                 OnAir = p => !p.FuseCollected,
-                Lines = new[] { "It's me. The fuse is under the red strap.", "The tag is right. Ring broken at the top, red strap.", "Why are you waiting? Open it." }
+                Lines = new[] { "It's me. The fuse is under the red strap.", "Ring broken at the top, red strap.", "Why are you waiting? Open it." }
             },
             new RadioStation
             {
                 Id = "intercept", Frequency = 149.7f, Kind = StationKind.Intercept,
-                Lines = new[] { "...the Butcher walks to the loudest thing...", "...a radio left on a clean voice will scream for it...", "...crouch, and let the rain cover your steps..." }
+                Lines = new[] { "...the Butcher walks to the loudest thing...", "...a radio left on a clean voice screams for it...", "...crouch. Let the rain cover your steps..." }
             },
             new RadioStation
             {
                 Id = "figures", Frequency = 154.25f, Kind = StationKind.Clue, Drift = 0.055f,
                 OnAir = p => p.CableCollected && !p.SosAcknowledged,
-                Lines = new[] { "...dispatch, last two figures of the rescue band...", "...two... five. I say again: two, five...", "...the front figures are in the station log..." }
+                Lines = new[] { "...dispatch... last two figures of the rescue band...", "...two... five. Say again: two, five...", "...front figures are in the station log..." }
             },
             new RadioStation
             {
                 Id = "lure", Frequency = 156.6f, Kind = StationKind.Lure,
                 OnAir = p => p.FuseCollected,
-                Lines = new[] { "Help me. I'm right here.", "Please. Turn it up. I can almost hear you.", "Come back for me." }
+                Lines = new[] { "Help me... I'm right here.", "Please, turn it up. I can almost hear you.", "Come back for me." }
             }
         });
 
@@ -54,7 +54,7 @@ namespace FWF.RoadBack
             new RadioStation
             {
                 Id = "rescue", Frequency = RescueFrequency, Kind = StationKind.Rescue, Drift = 0.045f,
-                Lines = new[] { "...any station... this is rescue control... say again your...", "...weather is breaking us up... hold your carrier steady..." }
+                Lines = new[] { "...any station... rescue control... say again...", "...weather's breaking us up... hold your carrier steady..." }
             }
         });
     }
