@@ -155,10 +155,34 @@ namespace FWF.RoadBack
         private void AddControl(GameObject slot, GeneratorInteractKind kind, string label, Vector3? customOffset = null)
         {
             var offset = customOffset ?? new Vector3(0f, 0.44f, 0.05f);
+            // RB-13: Distinct dark industrial switch housing + protruding metallic toggle stalk + circular indicator lamp
+            // so players can tell controls from status lights at a glance!
             var control = EncounterFixture.Part(transform, label, PrimitiveType.Cube,
-                slot.transform.position + offset, new Vector3(0.36f, 0.25f, 0.18f),
-                slot.GetComponent<Renderer>().sharedMaterial, true);
+                slot.transform.position + offset, new Vector3(0.36f, 0.24f, 0.14f),
+                RoadBackPropVisuals.DarkMetalMat, true);
             control.AddComponent<GeneratorSlotInteractable>().Configure(this, kind);
+
+            // Protruding metallic toggle switch stalk on the front (+Z) face
+            var stalk = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            stalk.name = label + "_ToggleStalk";
+            Destroy(stalk.GetComponent<Collider>());
+            stalk.transform.SetParent(control.transform, false);
+            stalk.transform.localPosition = new Vector3(0f, -0.08f, 0.72f);
+            stalk.transform.localRotation = Quaternion.Euler(58f, 0f, 0f);
+            stalk.transform.localScale = new Vector3(0.14f, 0.52f, 0.24f);
+            var sr = stalk.GetComponent<Renderer>();
+            if (sr != null) sr.sharedMaterial = RoadBackPropVisuals.BrassMat;
+
+            // Circular indicator lens recessed above the stalk (visually distinct from rectangular housing)
+            var lamp = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            lamp.name = label + "_IndicatorLens";
+            Destroy(lamp.GetComponent<Collider>());
+            lamp.transform.SetParent(control.transform, false);
+            lamp.transform.localPosition = new Vector3(0f, 0.30f, 0.56f);
+            lamp.transform.localScale = new Vector3(0.18f, 0.24f, 0.18f);
+            var lr = lamp.GetComponent<Renderer>();
+            if (lr != null) lr.sharedMaterial = slot.GetComponent<Renderer>().sharedMaterial;
+
             var plate = new GameObject(label).AddComponent<TextMesh>();
             plate.transform.SetParent(transform, false);
             plate.transform.position = control.transform.position + new Vector3(0f, 0.24f, 0.12f);
@@ -205,9 +229,10 @@ namespace FWF.RoadBack
             {
                 if (audio != null) audio.PlayAtPoint(audio.DoorLatchClip, transform.position, 0.55f, 10f, result == BreakerToggleResult.Ready ? 1.25f : 0.95f);
                 if (result == BreakerToggleResult.Ready)
-                    state?.AddCaption("[Load balanced at 12A — dispatch bus ready!]", 3.0f);
+                    state?.AddCaption("[Load balanced at 12A. Dispatch bus ready!]", 3.0f);
             }
             UpdateStatusLamp(state);
+            SyncGeneratorObjective(state);
             return result;
         }
 
@@ -219,6 +244,22 @@ namespace FWF.RoadBack
             else if (kind == GeneratorInteractKind.RouteSelector) DispatchSelected = !DispatchSelected;
             state.AddCaption(CircuitStatus);
             UpdateStatusLamp(state);
+            SyncGeneratorObjective(state);
+        }
+
+        private void SyncGeneratorObjective(RoadBackState state)
+        {
+            if (state == null || state.GeneratorRunning || state.RadioRoomLatched || RoadBackState.IsLastSignalLoop) return;
+            if (!state.FuseInstalled || !state.CableInstalled) return;
+            // RB-12: Clear step-by-step generator progression instead of one vague broad line.
+            if (!YardOpen)
+                state.SetObjective("Generator: open Yard Fault breaker.");
+            else if (!DispatchSelected)
+                state.SetObjective("Generator: switch feed to Dispatch.");
+            else if (!Breakers.IsBalanced)
+                state.SetObjective($"Generator: balance load to {GeneratorBreakerLogic.TargetAmps}A ({Breakers.CurrentAmps}A).");
+            else
+                state.SetObjective("Generator ready! Pull the start lever.");
         }
 
         public bool IsRunning => leverPulled;
@@ -287,7 +328,7 @@ namespace FWF.RoadBack
 
             if (!state.CableCollected)
             {
-                if (hud != null) hud.ShowToast("Missing Power Cable — collect the reel at the Cable Shed across the ravine.");
+                if (hud != null) hud.ShowToast("Missing Power Cable. Collect the reel at the Cable Shed across the ravine.");
                 return;
             }
 
@@ -348,7 +389,7 @@ namespace FWF.RoadBack
                 }
             }
 
-            state.AddCaption("[Generator roaring — radio door lit! Footsteps approaching from the west!]");
+            state.AddCaption("[Generator roaring! Radio door lit, footsteps approaching from the west.]");
             // Noise event (isGeneratorEvent: true) triggers StalkerController.BeginStationChaseApproach once cleanly.
             state.EmitNoise(transform.position, 60f, "Station generator startup", true);
         }

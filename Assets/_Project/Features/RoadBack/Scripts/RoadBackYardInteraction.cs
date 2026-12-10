@@ -59,7 +59,7 @@ namespace FWF.RoadBack
                 return action switch
                 {
                     YardAction.Gate => !kit.Entered,
-                    YardAction.Ladder => kit.GateChecked && !kit.Entered && !kit.Climbing && !kit.AwaitingDescent,
+                    YardAction.Ladder => !RoadBackState.IsLastSignalLoop && kit.GateChecked && !kit.Entered && !kit.Climbing && !kit.AwaitingDescent,
                     YardAction.Handset => kit.Entered && !kit.HasHandset && !RoadBackState.IsLastSignalLoop,
                     YardAction.Exit => !exitOpened && kit.Entered,
                     _ => true
@@ -91,7 +91,7 @@ namespace FWF.RoadBack
                     if (RoadBackAudio.Instance)
                         RoadBackAudio.Instance.PlayAtPoint(RoadBackAudio.Instance.HazardClickClip, transform.position, 0.65f, 8f, 0.55f);
                     if (state.CanDriveJeep(JeepLeg.Up) && state.RequestJeepDrive()) break;
-                    state.AddCaption("[A weak starter click. The engine stays silent — dead battery.]");
+                    state.AddCaption("[A weak starter click. The engine stays silent. Dead battery.]");
                     if (!state.RoadReturned && !state.WashoutReached && state.JeepParts == JeepPartsStage.NoBattery)
                         state.SetObjective("Find a starter battery. Follow the road to the forestry yard.");
                     break;
@@ -100,9 +100,15 @@ namespace FWF.RoadBack
                     if (RoadBackAudio.Instance)
                         RoadBackAudio.Instance.PlayAtPoint(RoadBackAudio.Instance.TinTagRattleClip, transform.position, 0.4f, 10f, 0.7f);
                     if (hardware && rattle == null) rattle = StartCoroutine(Rattle());
-                    if (!state.RoadReturned)
+                    if (RoadBackState.IsLastSignalLoop)
                     {
-                        state.AddCaption("[The chain draws tight. Check the road ahead past the wreck first.]");
+                        RoadBackVoicePlayer.Instance?.EnqueueDialogue("vo_l2_gate_skip", "YOU",
+                            "No reason to go back into the camp. Grab the spare battery under the tarp by the wreck.",
+                            DialogueAudioTone.PlayerThought, cooldownSeconds: 8f);
+                    }
+                    else if (!state.RoadReturned)
+                    {
+                        state.AddCaption("[Chained shut. Check the road past the wreck first.]");
                     }
                     else
                     {
@@ -130,7 +136,7 @@ namespace FWF.RoadBack
                     {
                         if (RoadBackAudio.Instance)
                             RoadBackAudio.Instance.PlayAtPoint(RoadBackAudio.Instance.TinTagRattleClip, transform.position, 0.35f, 8f, 0.8f);
-                        state.AddCaption("[Don't leave empty-handed — recover the station fuse from the camp crates first.]");
+                        state.AddCaption("[Don't leave empty-handed. Recover the station fuse from the camp crates first.]");
                         return;
                     }
                     OpenServiceExit(state);

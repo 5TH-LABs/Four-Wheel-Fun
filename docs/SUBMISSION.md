@@ -73,7 +73,7 @@ rate is low, choose a lower graphics preset under **Settings**.
   radio tuning and tower relays.
 - **Weather:** a rain cycle that affects stealth, a lightning storm, fog, and a custom URP Render Graph pass
   that splashes rain on the player's eyes until wiped.
-- **Voice and sound:** 58 voice lines with captions on by default; music follows the story and chases.
+- **Dialogue and sound:** prominent lower-third typewriter subtitles with sequential queueing, procedural radio static vs. dead-clean Mimic audio cues, and ambient captions on by default; music follows the story and chases.
 - **Interface:** UI Toolkit screens, a phone map with no signal, a field kit and a journal.
 - **Accessibility and safety:** photosensitivity notice, reduce effects, reduce camera motion, captions,
   field of view, mouse sensitivity and separate volume settings.
@@ -180,8 +180,6 @@ The full per-file register is in the project at `docs/ASSETS.md`.
 
 - **Code and documents:** AI coding assistants wrote and changed a significant share of the code, tests,
   Blender scripts and documents (including this one) under the team's direction.
-- **Voices:** all 58 spoken lines were generated with **ElevenLabs** (Eleven Multilingual v2, voices
-  Callum and Daniel) and processed with ffmpeg.
 - **Images:** the safety-notice background was generated with **Google Gemini**.
 - **Pre-existing work:** the repository was set up on November 15, before the build window, with project
   configuration, editor tools, tests and the third-party Modular First Person Controller. The submitted

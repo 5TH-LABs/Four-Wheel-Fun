@@ -10,7 +10,7 @@ namespace FWF.RoadBack
     {
         [SerializeField] private Vector3 dryReturnPosition = new Vector3(58f, 3f, 66f);
         [SerializeField] private float dryReturnYaw = 90f;
-        [SerializeField] private string captionMessage = "Swept off footing — returning to the dry bank.";
+        [SerializeField] private string captionMessage = "Swept off footing. Returning to the dry bank.";
 
         private bool busy;
 

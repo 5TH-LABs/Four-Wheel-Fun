@@ -20,6 +20,9 @@ namespace FWF.RoadBack
         public int WinningCrateIndex { get; private set; } = 1;
 
         private bool initialized;
+        private readonly Vector3[] codePositions = new Vector3[3];
+        private readonly bool[] codeLogged = new bool[3];
+        private RoadBackPlayerController cachedPlayer;
 
         public static CampCrateCoordinator EnsureInitialized()
         {
@@ -132,6 +135,32 @@ namespace FWF.RoadBack
             SpawnStencil("YardCode_I", $"I: {Combination[0]:00}", spot1, yardInterior);
             SpawnStencil("YardCode_II", $"II: {Combination[1]:00}", spot2, yardInterior);
             SpawnStencil("YardCode_III", $"III: {Combination[2]:00}", spot3, yardInterior);
+            codePositions[0] = spot1;
+            codePositions[1] = spot2;
+            codePositions[2] = spot3;
+        }
+
+        private void Update()
+        {
+            if (!initialized || RoadBackState.Instance == null || RoadBackState.IsLastSignalLoop) return;
+            if (cachedPlayer == null) cachedPlayer = FindAnyObjectByType<RoadBackPlayerController>();
+            if (cachedPlayer == null) return;
+
+            Vector3 p = cachedPlayer.transform.position;
+            string[] labels = { "I (Axe Stump)", "II (Maintenance Bench)", "III (Yard Gate)" };
+            for (int i = 0; i < 3; i++)
+            {
+                if (codeLogged[i]) continue;
+                if ((p - codePositions[i]).sqrMagnitude <= 3.2f * 3.2f)
+                {
+                    codeLogged[i] = true;
+                    // RB-06: Auto-log discovered yard chalk numbers into Field Kit -> Notes / Journal!
+                    RoadBackState.Instance.RecordClue(
+                        $"camp_code_{i}",
+                        $"Camp Chalk Code {labels[i]}",
+                        $"Scratched onto the yard plaque near {labels[i]}:\nDigit {i + 1}: {Combination[i]:00}");
+                }
+            }
         }
 
         private void SpawnStencil(string labelName, string text, Vector3 position, Vector3 viewerTarget)
@@ -179,7 +208,7 @@ namespace FWF.RoadBack
                 {
                     note.AppendPadlockHint(
                         "\n\nScratched below the tear: \"Three tumblers (CW / CCW / CW). " +
-                        "Numbers I, II, III are chalked by the axe stump, bench, and yard gate — or listen for the heavy drop. " +
+                        "Numbers I, II, III are chalked by the axe stump, bench, and yard gate, or listen for the heavy drop. " +
                         "Press Q to knock before forcing a rotten lid.\"");
                 }
             }

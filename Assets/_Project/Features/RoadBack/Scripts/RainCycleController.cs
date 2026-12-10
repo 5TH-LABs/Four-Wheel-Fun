@@ -178,7 +178,7 @@ namespace FWF.RoadBack
             lastPhase = RainPhase.Drizzle;
             if (RoadBackState.Instance != null)
             {
-                RoadBackState.Instance.AddCaption("[Drizzle on tin roof — listen for heavy rain]");
+                RoadBackState.Instance.AddCaption("[Drizzle on tin roof. Listen for heavy rain.]");
             }
         }
 

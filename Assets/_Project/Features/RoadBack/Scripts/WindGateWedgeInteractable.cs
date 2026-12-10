@@ -114,7 +114,7 @@ namespace FWF.RoadBack
 
         public override string Prompt => IsSafeWindow
             ? "Jam 3D timber wedge under hinge [OPEN WINDOW]"
-            : "Wind gate rattling/moving — wait for open window!";
+            : "Wind gate moving. Wait for open window!";
 
         public override void Interact(RoadBackPlayerController player)
         {
@@ -128,7 +128,7 @@ namespace FWF.RoadBack
                     RoadBackAudio.Instance.PlayAtPoint(RoadBackAudio.Instance.GateSlamClip, transform.position, 0.78f, 20f, 1.1f);
                 }
                 RoadBackState.Instance?.EmitNoise(transform.position, 16f, "Wind gate wedge fumble");
-                RoadBackState.Instance?.AddCaption("[The slamming gate knocks the timber wedge back — wait for it to swing open!]", 2.8f);
+                RoadBackState.Instance?.AddCaption("[The slamming gate knocks the wedge back. Wait for it to open!]", 2.8f);
                 var warnHud = FindAnyObjectByType<RoadBackHUD>();
                 if (warnHud != null) warnHud.ShowToast("Wait for the open hold window to jam the wedge!", 2.4f);
                 if (gate != null && gate.Phase == WindGatePhase.Slamming && player != null)

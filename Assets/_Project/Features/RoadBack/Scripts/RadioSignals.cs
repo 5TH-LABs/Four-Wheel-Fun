@@ -1,54 +1,23 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace FWF.RoadBack
 {
     /// <summary>
-    /// Audio behind tunable radio stations. Uses recorded ElevenLabs voice clips under
-    /// Resources/RoadBack/Voices when present, falling back to procedural voice shapes so tests
-    /// and stripped builds never break.
+    /// Procedural audio behind tunable radio stations.
+    /// Real stations carry warm, irregular jittering cadence (plus telemetry pips for the rescue figures)
+    /// that breaks up through storm static; Mimic and Lure stations transmit an eerily clean,
+    /// zero-jitter synthetic carrier tone with no static crackle.
     /// </summary>
     public static class RadioSignals
     {
         const int Rate = 22050;
         static AudioClip human, perfect, pleading, figures;
-        static readonly Dictionary<string, AudioClip> recordedCache = new Dictionary<string, AudioClip>(32);
 
-        static readonly Dictionary<string, string[]> StationClipIds = new Dictionary<string, string[]>
-        {
-            { "camp-truth", new[] { "vo_wk_truth_01", "vo_wk_truth_02", "vo_wk_truth_03" } },
-            { "camp-mimic", new[] { "vo_wk_mimic_01", "vo_wk_mimic_02", "vo_wk_mimic_03" } },
-            { "intercept", new[] { "vo_wk_int_01", "vo_wk_int_02", "vo_wk_int_03" } },
-            { "figures", new[] { "vo_wk_fig_01", "vo_wk_fig_02", "vo_wk_fig_03" } },
-            { "lure", new[] { "vo_wk_lure_01", "vo_wk_lure_02", "vo_wk_lure_03" } },
-            { "desk-mimic", new[] { "vo_desk_mimic_01", "vo_desk_mimic_02" } },
-            { "rescue", new[] { "vo_desk_rescue_01", "vo_desk_rescue_02" } },
-        };
-
-        /// <summary>Returns the recorded spoken line clip for a station & line index, or falls back to procedural audio.</summary>
+        /// <summary>Returns the procedural transmission clip for a station (no external TTS clips).</summary>
         public static AudioClip ForLine(RadioStation station, int lineIndex, out bool isRecordedLine)
         {
             isRecordedLine = false;
-            if (station == null) return null;
-            if (!string.IsNullOrEmpty(station.Id) && StationClipIds.TryGetValue(station.Id, out var ids) && ids.Length > 0)
-            {
-                string id = ids[Mathf.Clamp(lineIndex, 0, ids.Length - 1)];
-                var clip = LoadRecorded(id);
-                if (clip != null)
-                {
-                    isRecordedLine = true;
-                    return clip;
-                }
-            }
             return For(station);
-        }
-
-        static AudioClip LoadRecorded(string clipId)
-        {
-            if (recordedCache.TryGetValue(clipId, out var cached)) return cached;
-            var loaded = Resources.Load<AudioClip>(RoadBackVoicePlayer.ResourcePrefix + clipId);
-            recordedCache[clipId] = loaded;
-            return loaded;
         }
 
         public static AudioClip For(RadioStation station)

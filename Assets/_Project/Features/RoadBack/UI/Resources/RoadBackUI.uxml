@@ -42,15 +42,17 @@
             </ui:VisualElement>
             <ui:VisualElement class="center-band voice-band" picking-mode="Ignore">
                 <ui:VisualElement name="voice" class="voice">
-                    <ui:Label name="voice-speaker" class="eyebrow voice-speaker" />
-                    <ui:Label name="voice-text" class="body" />
+                    <ui:Label name="voice-speaker" class="voice-speaker" />
+                    <ui:VisualElement name="voice-divider" class="voice-divider" />
+                    <ui:Label name="voice-text" class="voice-text" />
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement class="center-band walkie-band" picking-mode="Ignore">
-                <ui:VisualElement name="walkie" class="voice">
-                    <ui:Label name="walkie-readout" class="eyebrow voice-speaker" />
-                    <ui:Label name="walkie-heard" class="body" />
-                    <ui:Label text="Wheel or Z/X: tune (Shift: fast)  |  R: lower" class="hint" />
+                <ui:VisualElement name="walkie" class="voice walkie-card">
+                    <ui:Label name="walkie-readout" class="voice-speaker walkie-speaker" />
+                    <ui:VisualElement class="voice-divider walkie-divider" />
+                    <ui:Label name="walkie-heard" class="voice-text walkie-text" />
+                    <ui:Label text="Wheel or Z/X: tune (Shift: fast)  |  R: lower" class="hint walkie-hint" />
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:Label name="debug" class="card debug" />

@@ -80,11 +80,30 @@ namespace FWF.RoadBack
         private bool captureOrEndingActive;
 
         private float voiceTimer;
+        private float voiceDuration;
+        private float voiceElapsed;
+        private string voiceFullSpeaker = "";
+        private string voiceFullText = "";
+        private int voiceVisibleChars;
+        private float voiceTypeTimer;
+        private int voiceTickCounter;
+        private DialogueAudioTone voiceTone = DialogueAudioTone.PlayerThought;
+
         private VisualElement voice, comic, comicImage;
         private Label voiceSpeaker, voiceText, comicText;
         private int comicPage;
         private float comicTimeRemaining;
+        private string comicFullText = "";
+        private int comicVisibleChars;
+        private float comicTypeTimer;
+        private int comicTickCounter;
         private const float ComicPageSeconds = 3.5f;
+
+        private string walkieLastStationId;
+        private string walkieLastFullText = "";
+        private int walkieVisibleChars;
+        private float walkieTypeTimer;
+        private int walkieTickCounter;
 
         private string toastText;
         private float toastTimer;
@@ -94,6 +113,12 @@ namespace FWF.RoadBack
         public VisualElement Root => root;
         public bool IsNoteOpen => noteOpen;
         public bool IsRadioOpen => radioOpen;
+        public string ActiveVoiceSpeaker => voiceTimer > 0f ? voiceFullSpeaker : "";
+        public string ActiveVoiceFullText => voiceTimer > 0f ? voiceFullText : "";
+        public string ActiveVoiceVisibleText => voiceTimer > 0f && voiceText != null ? voiceText.text : "";
+        public bool IsVoiceTyping => voiceTimer > 0f && !string.IsNullOrEmpty(voiceFullText) && voiceVisibleChars < voiceFullText.Length;
+        public string ActiveComicFullText => comicFullText;
+        public string ActiveComicVisibleText => comicText != null ? comicText.text : "";
         internal bool ScoreMenuVisible { get; private set; }
         internal bool ScoreOpeningCutscene => comicTimeRemaining > 0f;
         internal bool ScoreRescue { get; private set; }
@@ -522,25 +547,99 @@ namespace FWF.RoadBack
         {
             if (page >= ComicCaptions.Length) { StartGame(); return; }
             comicPage = page;
+            string caption = ComicCaptions[page];
             float voiceLength = 0f;
             if (page >= 0 && page < ComicVoiceIds.Length && !string.IsNullOrEmpty(ComicVoiceIds[page]))
-                voiceLength = RoadBackVoicePlayer.Instance != null ? RoadBackVoicePlayer.Instance.PlayIntroLine(ComicVoiceIds[page]) : 0f;
+                voiceLength = RoadBackVoicePlayer.Instance != null ? RoadBackVoicePlayer.Instance.PlayIntroLine(ComicVoiceIds[page], caption) : 0f;
             else
                 RoadBackVoicePlayer.Instance?.StopIntro();
-            comicTimeRemaining = Mathf.Max(ComicPageSeconds, voiceLength > 0f ? voiceLength + 0.7f : ComicPageSeconds);
-            Show(comicText, ComicCaptions[page] != null);
-            comicText.text = ComicCaptions[page];
+            comicTimeRemaining = Mathf.Max(ComicPageSeconds, voiceLength > 0f ? voiceLength + 0.55f : ComicPageSeconds);
+            Show(comicText, caption != null);
+            comicFullText = caption ?? "";
+            comicVisibleChars = 0;
+            comicTypeTimer = 0f;
+            comicTickCounter = 0;
+            comicText.text = string.IsNullOrEmpty(comicFullText) ? "" : comicFullText.Substring(0, 1);
+            if (comicFullText.Length > 0) comicVisibleChars = 1;
             var art = Resources.Load<Texture2D>("Comic/Boat/panel" + (page + 1));
             comicImage.style.backgroundImage = art != null ? new StyleBackground(art) : new StyleBackground(StyleKeyword.None);
             var audio = RoadBackAudio.Instance;
             if (audio != null && page == ReefCard) { audio.PlayUi(audio.GateSlamClip, 0.9f); audio.PlayUi(audio.DoorThudClip, 0.8f); }
         }
 
-        public void ShowVoice(string speaker, string text, float duration)
+        public void ShowVoice(string speaker, string text, float duration) =>
+            ShowVoice(speaker, text, duration, DialogueAudioTone.RealRadio);
+
+        public void ShowVoice(string speaker, string text, float duration, DialogueAudioTone tone)
         {
-            voiceSpeaker.text = speaker + "  (handset)";
-            voiceText.text = text;
-            voiceTimer = duration;
+            voiceFullSpeaker = FormatSpeakerName(speaker, tone);
+            voiceFullText = text ?? "";
+            voiceTone = tone;
+            voiceDuration = Mathf.Max(0.4f, duration);
+            voiceTimer = voiceDuration;
+            voiceElapsed = 0f;
+            voiceVisibleChars = voiceFullText.Length > 0 ? 1 : 0;
+            voiceTypeTimer = 0f;
+            voiceTickCounter = 0;
+            if (voiceSpeaker != null) voiceSpeaker.text = voiceFullSpeaker;
+            if (voiceText != null) voiceText.text = voiceVisibleChars > 0 ? voiceFullText.Substring(0, voiceVisibleChars) : "";
+            if (voice != null)
+            {
+                voice.style.opacity = 0f;
+                bool reduced = RoadBackState.Instance != null && RoadBackState.Instance.ReduceCameraMotion;
+                voice.style.translate = reduced ? new StyleTranslate(new Translate(0f, 0f)) : new StyleTranslate(new Translate(0f, 8f));
+            }
+        }
+
+        public void ClearVoice()
+        {
+            voiceTimer = 0f;
+            voiceDuration = 0f;
+            voiceElapsed = 0f;
+            voiceFullText = "";
+            voiceFullSpeaker = "";
+            voiceVisibleChars = 0;
+            if (voiceText != null) voiceText.text = "";
+            if (voice != null) Show(voice, false);
+        }
+
+        private static string FormatSpeakerName(string speaker, DialogueAudioTone tone)
+        {
+            string s = (speaker ?? "").Trim();
+            if (string.IsNullOrEmpty(s)) return tone == DialogueAudioTone.PlayerThought ? "YOU" : "RADIO";
+            string upper = s.ToUpperInvariant();
+            if (upper == "YOU" || upper.Contains("\u00b7") || upper.Contains("(HANDSET)") || upper == "RADIO")
+                return upper;
+            if (upper.Contains("OWN VOICE") || upper.Contains("YOUR VOICE"))
+                return upper + "  \u00b7  HANDSET";
+            if (upper.Contains("COAST GUARD"))
+                return "COAST GUARD  \u00b7  RADIO";
+            return tone == DialogueAudioTone.PlayerThought ? upper : upper + "  \u00b7  RADIO";
+        }
+
+        private static void PlayTypewriterTick(DialogueAudioTone tone, ref int tickCounter)
+        {
+            tickCounter++;
+            int stride = tone == DialogueAudioTone.MimicRadio ? 3 : 3;
+            if (tickCounter % stride != 1) return;
+            var audio = RoadBackAudio.Instance;
+            if (audio == null) return;
+            switch (tone)
+            {
+                case DialogueAudioTone.RealRadio:
+                    audio.PlayUi(audio.RadioTypeTickClip, 0.24f, UnityEngine.Random.Range(0.90f, 1.10f));
+                    break;
+                case DialogueAudioTone.MimicRadio:
+                    // Uncanny frozen pitch & zero static crackle!
+                    audio.PlayUi(audio.MimicTypeTickClip, 0.22f, 1.0f);
+                    break;
+                case DialogueAudioTone.IntroCard:
+                    audio.PlayUi(audio.DialogueTickClip, 0.16f, UnityEngine.Random.Range(0.95f, 1.04f));
+                    break;
+                default:
+                    audio.PlayUi(audio.DialogueTickClip, 0.18f, UnityEngine.Random.Range(0.93f, 1.06f));
+                    break;
+            }
         }
 
         private void WakeUp()
@@ -713,7 +812,7 @@ namespace FWF.RoadBack
             var match = new Button(() =>
             {
                 const string realization = "The tear fits. The hooked arrow is mine. I sent myself the warning.\n\n" +
-                    "(Margin note on back: Tower relays couple in threes — watch for storm surges.)";
+                    "(Margin note on back: Tower relays couple in threes. Watch for storm surges.)";
                 state.RecordClue("warning_matched", "My warning", realization);
                 RoadBackVoicePlayer.Instance?.TriggerJournalMatched();
                 OpenJournal();
@@ -753,9 +852,9 @@ namespace FWF.RoadBack
                 miniGames?.OpenTornNoteMatch(() =>
                 {
                     const string realization = "The tear fits. The hooked arrow is mine. I sent myself the warning.\n\n" +
-                        "(Margin note on back: Tower relays couple in threes — watch for storm surges.)";
+                        "(Margin note on back: Tower relays couple in threes. Watch for storm surges.)";
                     state.RecordClue("warning_matched", "My warning", realization);
-                    state.AddCaption("[The torn pages lock together — the hooked arrow is your own handwriting!]", 4.5f);
+                    state.AddCaption("[The torn pages lock together. The hooked arrow is your own handwriting!]", 4.5f);
                     OpenJournal();
                 });
             }) { name = "inspect-torn-3d", text = "Hold Torn Pages in 3D Flashlight Beam" };
@@ -799,12 +898,19 @@ namespace FWF.RoadBack
             RefreshEyelids();
             if (comicTimeRemaining > 0f)
             {
+                TickComicTypewriter(Time.unscaledDeltaTime);
                 comicTimeRemaining -= Time.unscaledDeltaTime;
                 if (comicTimeRemaining <= 0f) ShowComicPage(comicPage + 1);
             }
 
             if (toastTimer > 0f) toastTimer -= Time.unscaledDeltaTime;
-            if (voiceTimer > 0f) voiceTimer -= Time.deltaTime;
+            bool pausedNow = RoadBackState.Instance != null && RoadBackState.Instance.IsPaused;
+            if (voiceTimer > 0f && !pausedNow)
+            {
+                voiceTimer -= Time.deltaTime;
+                voiceElapsed += Time.deltaTime;
+                TickVoiceTypewriter(Time.deltaTime);
+            }
             if (graphicsSettings != null && player != null)
                 graphicsSettings.TickDynamicBudgets(player.transform.position, Time.unscaledDeltaTime);
             UpdateFps();
@@ -892,13 +998,28 @@ namespace FWF.RoadBack
             objective.text = state.CurrentObjective;
             Badge(loopBadge, RoadBackState.LoopCount > 0, $"LOOP {RoadBackState.LoopCount + 1}");
             Show(voice, voiceTimer > 0f);
+            if (voiceTimer > 0f && voice != null)
+            {
+                float fadeIn = Mathf.Clamp01(voiceElapsed / 0.18f);
+                float fadeOut = Mathf.Clamp01(voiceTimer / 0.22f);
+                voice.style.opacity = Mathf.Min(fadeIn, fadeOut);
+                bool reduced = state.ReduceCameraMotion;
+                float slideY = reduced ? 0f : Mathf.Lerp(8f, 0f, fadeIn);
+                voice.style.translate = new StyleTranslate(new Translate(0f, slideY));
+            }
             if (tuner == null && player != null) tuner = player.GetComponent<WalkieTuner>();
             bool listening = tuner != null && tuner.Listening;
             Show(walkie, listening);
             if (listening)
             {
                 walkieReadout.text = tuner.Readout;
-                walkieHeard.text = tuner.Heard;
+                TickWalkieTypewriter(tuner.Station, tuner.Heard, Time.deltaTime);
+            }
+            else
+            {
+                walkieLastStationId = null;
+                walkieLastFullText = "";
+                walkieVisibleChars = 0;
             }
             Badge(fuseBadge, state.FuseCollected, state.FuseInstalled ? "FUSE: INSTALLED" : "FUSE: CARRIED");
             Badge(cableBadge, state.CableCollected, state.CableInstalled ? "CABLE: INSTALLED" : "CABLE: CARRIED");
@@ -933,6 +1054,95 @@ namespace FWF.RoadBack
             if (state.ShowStalkerDebug)
                 debug.text = $"F3 debug\nCheckpoint: {state.ActiveCheckpoint}\n" +
                              (stalker != null ? stalker.GetDebugSummary() : "No stalker");
+        }
+
+        private void TickVoiceTypewriter(float dt)
+        {
+            if (string.IsNullOrEmpty(voiceFullText) || voiceVisibleChars >= voiceFullText.Length) return;
+            voiceTypeTimer += dt;
+            int guard = 0;
+            while (voiceVisibleChars < voiceFullText.Length && guard++ < 8)
+            {
+                float needed = RoadBackVoicePlayer.GetCharacterDelay(voiceFullText, voiceVisibleChars - 1, voiceTone);
+                if (voiceTypeTimer < needed) break;
+                voiceTypeTimer -= needed;
+                char next = voiceFullText[voiceVisibleChars];
+                voiceVisibleChars++;
+                if (!char.IsWhiteSpace(next)) PlayTypewriterTick(voiceTone, ref voiceTickCounter);
+            }
+            if (voiceText != null)
+                voiceText.text = voiceFullText.Substring(0, Mathf.Min(voiceVisibleChars, voiceFullText.Length));
+        }
+
+        private void TickComicTypewriter(float dt)
+        {
+            if (string.IsNullOrEmpty(comicFullText) || comicVisibleChars >= comicFullText.Length) return;
+            comicTypeTimer += dt;
+            int guard = 0;
+            while (comicVisibleChars < comicFullText.Length && guard++ < 8)
+            {
+                float needed = RoadBackVoicePlayer.GetCharacterDelay(comicFullText, comicVisibleChars - 1, DialogueAudioTone.IntroCard);
+                if (comicTypeTimer < needed) break;
+                comicTypeTimer -= needed;
+                char next = comicFullText[comicVisibleChars];
+                comicVisibleChars++;
+                if (!char.IsWhiteSpace(next)) PlayTypewriterTick(DialogueAudioTone.IntroCard, ref comicTickCounter);
+            }
+            if (comicText != null)
+                comicText.text = comicFullText.Substring(0, Mathf.Min(comicVisibleChars, comicFullText.Length));
+        }
+
+        private void TickWalkieTypewriter(RadioStation station, string heard, float dt)
+        {
+            string target = heard ?? "";
+            string stationId = station != null ? station.Id : null;
+            bool isStaticOnly = station == null || target.StartsWith("[Static", StringComparison.OrdinalIgnoreCase);
+
+            if (isStaticOnly)
+            {
+                walkieLastStationId = stationId;
+                walkieLastFullText = target;
+                walkieVisibleChars = target.Length;
+                walkieHeard.text = target;
+                return;
+            }
+
+            // Detect a genuinely new line (station changed or length/prefix diverged significantly) vs minor clarity garble refresh.
+            bool stationChanged = stationId != walkieLastStationId;
+            bool lineChanged = stationChanged || Mathf.Abs(target.Length - walkieLastFullText.Length) > 6
+                || (walkieLastFullText.Length == 0 && target.Length > 0);
+            if (lineChanged)
+            {
+                walkieLastStationId = stationId;
+                walkieLastFullText = target;
+                // Jump past the leading "[static]  " tag so only the message text visibly types out!
+                int bracketEnd = target.IndexOf("]  ", StringComparison.Ordinal);
+                walkieVisibleChars = bracketEnd >= 0 ? Mathf.Min(target.Length, bracketEnd + 4) : Mathf.Min(target.Length, 1);
+                walkieTypeTimer = 0f;
+                walkieTickCounter = 0;
+            }
+            else
+            {
+                walkieLastFullText = target;
+            }
+
+            DialogueAudioTone tone = station != null && station.Clean ? DialogueAudioTone.MimicRadio : DialogueAudioTone.RealRadio;
+            if (walkieVisibleChars < target.Length)
+            {
+                walkieTypeTimer += dt;
+                int guard = 0;
+                while (walkieVisibleChars < target.Length && guard++ < 8)
+                {
+                    int prevIdx = Mathf.Max(0, walkieVisibleChars - 1);
+                    float needed = RoadBackVoicePlayer.GetCharacterDelay(target, prevIdx, tone);
+                    if (walkieTypeTimer < needed) break;
+                    walkieTypeTimer -= needed;
+                    char next = target[walkieVisibleChars];
+                    walkieVisibleChars++;
+                    if (!char.IsWhiteSpace(next)) PlayTypewriterTick(tone, ref walkieTickCounter);
+                }
+            }
+            walkieHeard.text = target.Substring(0, Mathf.Min(walkieVisibleChars, target.Length));
         }
 
         private void RefreshRadio()

@@ -230,11 +230,9 @@ namespace FWF.RoadBack
             {
                 loop2UsingTarp = true;
                 lookTarget = tarpObj.transform.position;
-                Vector3 toPlayer = player != null ? (player.transform.position - lookTarget) : Vector3.right;
-                toPlayer.y = 0f;
-                Vector3 side = toPlayer.sqrMagnitude > 0.05f ? toPlayer.normalized : Vector3.right;
-                Vector3 perp = new Vector3(-side.z, 0f, side.x);
-                dogPos = lookTarget + perp * 1.15f + side * 0.55f;
+                // RB-21: Stage the Loop 2 Labrador visibly on the open road shoulder in front of the tarp (toward the Jeep headlamps),
+                // never hidden behind the tarp/guardrail where the player hears ghost barking without seeing a dog.
+                dogPos = new Vector3(lookTarget.x + 1.15f, lookTarget.y, lookTarget.z + 1.55f);
                 return;
             }
 
@@ -451,17 +449,20 @@ namespace FWF.RoadBack
 
             if (Stage == LabradorStage.Loop2WaitingAtTarp)
             {
-                Vector3 lookTarget = dist < 6.5f ? playerPos : loop2AnchorPos;
+                // RB-21: Only bark when the player has climbed up near the road/wreck AND the battery hasn't been picked up yet,
+                // so barking always guides straight to the visibly waiting dog beside the tarp.
+                Vector3 lookTarget = dist < 12f ? playerPos : loop2AnchorPos;
                 FacePoint(lookTarget, 160f);
-                TickPeriodicBark(5.5f, 8.0f, 0.64f, 32f, useDouble: false, pitch: 1.04f);
+                if (state.JeepParts == JeepPartsStage.NoBattery && dist <= 16f && playerPos.x >= 13f)
+                    TickPeriodicBark(5.5f, 8.0f, 0.62f, 24f, useDouble: false, pitch: 1.04f);
 
-                if (!loop2CaptionShown && dist <= 8.5f)
+                if (!loop2CaptionShown && dist <= 9.5f)
                 {
                     loop2CaptionShown = true;
                     state.AddCaption(loop2UsingTarp
-                        ? "[The Labrador is sniffing at the corner of the boat-ramp tarp and looking back at you.]"
-                        : "[The Labrador sits beside the beached boat, sniffing at the shoreline and looking back at you.]",
-                        4.2f);
+                        ? "[The Labrador sits beside the tarp by the wreck, looking at you.]"
+                        : "[The Labrador sits by the shoreline, looking back at you.]",
+                        4.0f);
                 }
 
                 if (dist <= 3.6f || state.JeepParts != JeepPartsStage.NoBattery)
@@ -486,11 +487,13 @@ namespace FWF.RoadBack
 
             if (state != null && !state.EndingPlayed)
             {
-                state.AddCaption("You \u00b7 \"What is that barking sound? Maybe I should go and check.\"", 4.8f);
-                RoadBackVoicePlayer.Instance?.TriggerLabradorBarkHeard();
+                if (RoadBackVoicePlayer.Instance != null)
+                    RoadBackVoicePlayer.Instance.TriggerLabradorBarkHeard();
+                else
+                    state.AddCaption("You \u00b7 \"What is that barking sound? Maybe I should go and check.\"", 4.8f);
                 if (!state.WashoutReached && !state.RoadReturned && !state.FuseCollected && !RoadBackState.IsLastSignalLoop)
                 {
-                    state.SetObjective("Follow the barking sound up the road toward the yellow barricade.");
+                    state.SetObjective("Follow the barking toward the yellow barricade.");
                 }
             }
 
@@ -554,13 +557,15 @@ namespace FWF.RoadBack
                 audio.PlayAtPoint(audio.BranchSnapClip, behindSoundPos, 0.88f, 26f, 0.92f);
                 audio.PlayAtPoint(audio.FootstepSoftClip, behindSoundPos + behindDir * 1.5f, 0.52f, 24f, 0.82f);
             }
-            state.AddCaption("[Something snaps in the dark woods behind you\u2014the dog barks sharply and bolts!]", 3.8f);
+            state.AddCaption("[Something snaps in the dark woods behind you. The dog barks sharply and bolts!]", 3.8f);
 
             yield return WaitUnpaused(0.55f);
 
             // 4. Player shouts as the dog gallops dynamically around them back toward the wreck!
-            state.AddCaption("You \u00b7 \"Wait\u2014where are you going?!\"", 4.0f);
-            RoadBackVoicePlayer.Instance?.TriggerLabradorFleeCall();
+            if (RoadBackVoicePlayer.Instance != null)
+                RoadBackVoicePlayer.Instance.TriggerLabradorFleeCall();
+            else
+                state.AddCaption("You \u00b7 \"Wait, where are you going?!\"", 4.0f);
             if (!state.RoadReturned && !state.FuseCollected && !RoadBackState.IsLastSignalLoop)
             {
                 state.SetObjective("Follow the dog back toward the wreck.");
@@ -645,7 +650,7 @@ namespace FWF.RoadBack
             PlayDogBarkAudio(doubleBark: false, warning: false, volume: 0.36f, maxDistance: 34f, pitch: 0.88f);
             SetDogVisible(false);
 
-            state.AddCaption("[A sudden mist rolls over the forestry building\u2014the dog vanishes inside it, leaving only the rain.]", 4.8f);
+            state.AddCaption("[A sudden mist rolls over the forestry building. The dog vanishes inside it.]", 4.4f);
             Stage = LabradorStage.Completed;
         }
 
@@ -689,10 +694,14 @@ namespace FWF.RoadBack
                 yield return null;
             }
 
-            PlayDogBarkAudio(doubleBark: false, warning: false, volume: 0.28f, maxDistance: 22f, pitch: 0.95f);
+            // RB-21: Do NOT play another unseen bark after disappearing into the mist.
             SetDogVisible(false);
             Stage = LabradorStage.Completed;
         }
+
+        private bool pausedForPlayerCatchup;
+        private float catchupPauseUntil;
+        private bool usedCatchupLookbackThisLeg;
 
         private void BeginRoute(Vector3[] route, float speed, LabradorStage runningStage, LabradorStage arrivalStage)
         {
@@ -702,6 +711,8 @@ namespace FWF.RoadBack
             Stage = runningStage;
             stageAfterRoute = arrivalStage;
             barkAnimEndTime = 0f;
+            pausedForPlayerCatchup = false;
+            usedCatchupLookbackThisLeg = false;
             PlayAnim(speed > 3.6f ? DogAnimState.RunGallop : DogAnimState.Walk);
         }
 
@@ -710,6 +721,7 @@ namespace FWF.RoadBack
             if (activeRoute == null || activeRouteIndex >= activeRoute.Length)
             {
                 activeRoute = null;
+                pausedForPlayerCatchup = false;
                 if (Stage != stageAfterRoute)
                 {
                     Stage = stageAfterRoute;
@@ -720,12 +732,44 @@ namespace FWF.RoadBack
                 return;
             }
 
+            // RB-01: Never bolt completely out of sight at a bend — if the player falls >12.5m behind during Loop 1
+            // guidance, pause for a brief 1.8s look-back bark to show the turn, then finish trotting to the waiting spot.
+            if (!RoadBackState.IsLastSignalLoop && player != null && dogRoot != null &&
+                (Stage == LabradorStage.RunningBackToWreck ||
+                 Stage == LabradorStage.RunningToFallenTree ||
+                 Stage == LabradorStage.RunningToBuildingApproach))
+            {
+                float distToPlayer = FlatDistance(player.transform.position, dogRoot.position);
+                if (!pausedForPlayerCatchup && !usedCatchupLookbackThisLeg && distToPlayer > 12.5f)
+                {
+                    pausedForPlayerCatchup = true;
+                    usedCatchupLookbackThisLeg = true;
+                    catchupPauseUntil = Time.time + 1.8f;
+                    restingAnimAfterBark = DogAnimState.IdleTailWag;
+                    PlayAnim(DogAnimState.IdleTailWag);
+                    PlayBarkWithAnim(doubleBark: false, warning: false, volume: 0.86f, maxDistance: 44f, pitch: 1.05f);
+                }
+                else if (pausedForPlayerCatchup && (distToPlayer <= 9.5f || Time.time >= catchupPauseUntil))
+                {
+                    pausedForPlayerCatchup = false;
+                    barkAnimEndTime = 0f;
+                    PlayAnim(activeMoveSpeed > 3.6f ? DogAnimState.RunGallop : DogAnimState.Walk);
+                }
+
+                if (pausedForPlayerCatchup)
+                {
+                    FacePoint(player.transform.position, 320f);
+                    return;
+                }
+            }
+
             if (StepToward(activeRoute[activeRouteIndex], activeMoveSpeed, Time.deltaTime))
             {
                 activeRouteIndex++;
                 if (activeRouteIndex >= activeRoute.Length)
                 {
                     activeRoute = null;
+                    pausedForPlayerCatchup = false;
                     if (Stage != stageAfterRoute)
                     {
                         Stage = stageAfterRoute;

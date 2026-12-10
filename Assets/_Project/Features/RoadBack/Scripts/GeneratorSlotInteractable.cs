@@ -41,10 +41,10 @@ namespace FWF.RoadBack
                         return state != null && state.CableCollected ? "Connect Power Cable" : "Cable Socket (needs Shed Cable)";
                     case GeneratorInteractKind.YardBreaker:
                         if (panel == null) return "Yard breaker";
-                        return panel.YardOpen ? "Yard breaker OPEN — close" : "Yard FAULT — open breaker";
+                        return panel.YardOpen ? "Yard breaker OPEN (close)" : "Yard FAULT (open breaker)";
                     case GeneratorInteractKind.RouteSelector:
                         if (panel == null) return "Feed selector";
-                        return panel.DispatchSelected ? "Dispatch feed selected — switch to yard" : "Yard feed selected — switch to Dispatch";
+                        return panel.DispatchSelected ? "Dispatch feed active (switch to yard)" : "Yard feed active (switch to Dispatch)";
                     case GeneratorInteractKind.BreakerBoard:
                         if (panel == null) return "Load breaker panel";
                         return panel.Breakers.IsBalanced
@@ -52,7 +52,7 @@ namespace FWF.RoadBack
                             : $"Balance Load Panel ({panel.Breakers.CurrentAmps}A / {GeneratorBreakerLogic.TargetAmps}A)";
                     default:
                         if (state != null && state.GeneratorRunning) return "Generator running";
-                        if (state != null && state.FuseInstalled && state.CableInstalled) return "Pull Lever — Start Generator";
+                        if (state != null && state.FuseInstalled && state.CableInstalled) return "Pull Lever: Start Generator";
                         return "Generator Lever (install Fuse & Cable first)";
                 }
             }

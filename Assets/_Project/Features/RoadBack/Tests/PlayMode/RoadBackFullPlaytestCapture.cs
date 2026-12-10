@@ -785,6 +785,75 @@ namespace FWF.RoadBack.Tests.PlayMode
             }
         }
 
+        [UnityTest]
+        [Explicit("Captures live screenshots of the Genshin-style typewriter subtitles across gameplay, handset, Mimic, and 3D workbench.")]
+        public IEnumerator CaptureGenshinSubtitlesShowcase()
+        {
+            activeOutDir = OutDir3D;
+            Directory.CreateDirectory(activeOutDir);
+            RoadBackHUD.SkipFrontEnd = true;
+            RoadBackState.SkipStartFlowOnNextLoad = true;
+            RoadBackState.LoopCount = 0;
+            RoadBackState.RescueLoopCompleted = false;
+
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(
+                ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
+            yield return WaitFrames(8);
+
+            var state = RoadBackState.Instance;
+            var hud = UnityEngine.Object.FindAnyObjectByType<RoadBackHUD>();
+            var player = UnityEngine.Object.FindAnyObjectByType<RoadBackPlayerController>();
+            var voice = RoadBackVoicePlayer.Instance;
+            Assert.IsNotNull(state);
+            Assert.IsNotNull(hud);
+            Assert.IsNotNull(player);
+            Assert.IsNotNull(voice);
+
+            player.TeleportTo(new Vector3(17.5f, 2.0f, 25.5f), 90f, true);
+            Physics.SyncTransforms();
+
+            // 1. Player thought + ambient SFX caption simultaneously
+            voice.StopAllAndClear();
+            state.AddCaption("[Heavy rain masks your steps]", 6f);
+            voice.TriggerLabradorBarkHeard();
+            yield return new WaitForSeconds(1.8f);
+            yield return Capture("sub_01_player_dialogue", "Genshin Subtitle: Player dialogue (YOU) above ambient SFX caption");
+
+            // 2. Handset Call 1 with the new flickering amber / steady green hardware clue
+            voice.StopAllAndClear();
+            voice.EnqueueDialogue("sub_demo_call1", "YOUR VOICE  \u00b7  HANDSET",
+                "Nothing comes through clean\u2014only broken static and flickering amber. If a voice comes in dead-clear on a steady green light, pull off the dial. That isn't us.",
+                DialogueAudioTone.RealRadio, playRadioClicks: true);
+            yield return new WaitForSeconds(4.2f);
+            yield return Capture("sub_02_handset_call1", "Genshin Subtitle: Handset Call 1 with amber/green hardware clue");
+
+            // 3. Mimic transmission — identical spoiler-free warm-gold styling!
+            voice.StopAllAndClear();
+            voice.TriggerDeskMimicTrap();
+            yield return new WaitForSeconds(1.5f);
+            yield return Capture("sub_03_mimic_radio_neutral", "Genshin Subtitle: Mimic trap using identical neutral RADIO styling");
+
+            // 4. Dialogue banner lifted cleanly above a live 3D Workbench cue bar
+            var crates = UnityEngine.Object.FindObjectsByType<CampCrateInteractable>(FindObjectsSortMode.None);
+            if (crates.Length > 0)
+            {
+                var overlay = UnityEngine.Object.FindAnyObjectByType<RoadBackMiniGameOverlay>();
+                crates[0].LockLogic.Turn(14);
+                hud.OpenCratePuzzle(crates[0]);
+                yield return WaitFrames(8);
+                voice.StopAllAndClear();
+                voice.EnqueueDialogue("sub_demo_wb", "YOU",
+                    "Three chalked numbers around the yard... clockwise, counter-clockwise, clockwise.",
+                    DialogueAudioTone.PlayerThought);
+                yield return new WaitForSeconds(2.2f);
+                yield return Capture("sub_04_workbench_clearance", "Genshin Subtitle: Lifted cleanly above 3D Rotary Padlock workbench");
+                overlay?.Close();
+            }
+
+            RoadBackHUD.SkipFrontEnd = false;
+            RoadBackState.SkipStartFlowOnNextLoad = false;
+        }
+
         private IEnumerator Capture(string name, string note)
         {
             // Render UI Toolkit cleanly into uiRt without using WaitForEndOfFrame (which hangs in -batchmode).

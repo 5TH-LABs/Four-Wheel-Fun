@@ -141,7 +141,7 @@ namespace FWF.RoadBack
         }
 
         public override string Prompt => $"Open the crate ({symbolName})  [Q: Knock]";
-        public override bool CanInteract => base.CanInteract && !opened;
+        public override bool CanInteract => base.CanInteract && !opened && !RoadBackState.IsLastSignalLoop;
 
         /// <summary>Stage 1 risky test: knock on the lid to listen for dense fuse weight vs. hollow rot.</summary>
         public void Knock(RoadBackPlayerController player)
@@ -169,8 +169,8 @@ namespace FWF.RoadBack
             {
                 state.EmitNoise(transform.position, 12f, "Crate knock");
                 state.AddCaption(isCorrectCrate
-                    ? "[Dense muffled thud — something metallic shifted inside.]"
-                    : "[Hollow rattle — rotten boards, nothing heavy inside.]", 3.2f);
+                    ? "[Dense muffled thud. Something metallic shifted inside.]"
+                    : "[Hollow rattle. Rotten boards, nothing heavy inside.]", 3.2f);
             }
         }
 

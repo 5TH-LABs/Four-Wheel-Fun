@@ -40,7 +40,7 @@ namespace FWF.RoadBack
         public float WindNormalized => Mathf.Clamp01((woundDelay - MinWindDelay) / (OverwindSnapThreshold - MinWindDelay));
         public bool InOverwindDanger => winding && woundDelay >= MaxWindDelay;
         public override string Prompt => Armed ? $"Spring alarm ticking ({remaining:0.0}s)"
-            : winding ? $"Winding spring ({woundDelay:0.0}s — release E to set!)"
+            : winding ? $"Winding spring ({woundDelay:0.0}s, release E to set!)"
             : "Hold E to wind fence bell (3-8s, don't overwind)";
 
         /// <summary>
@@ -178,7 +178,7 @@ namespace FWF.RoadBack
             // Released cleanly: arm the countdown!
             winding = false;
             remaining = Mathf.Clamp(woundDelay, MinWindDelay, MaxWindDelay);
-            game.AddCaption($"[Spring alarm set for {remaining:0.0} seconds — move away!]", 2.8f);
+            game.AddCaption($"[Spring alarm set for {remaining:0.0} seconds. Move away!]", 2.8f);
             TickSound();
         }
 

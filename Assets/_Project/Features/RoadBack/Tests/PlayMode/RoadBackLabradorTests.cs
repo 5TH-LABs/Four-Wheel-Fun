@@ -77,8 +77,9 @@ namespace FWF.RoadBack.Tests.PlayMode
             yield return new WaitForSeconds(0.85f);
             Assert.AreEqual(LabradorStage.BarkingAtBarricade, dog.Stage);
             Assert.IsTrue(
-                state.Captions.Any(c => c.Text.Contains("What is that barking sound")),
-                "Expected player caption reacting to the dog bark when passing the car.");
+                (RoadBackVoicePlayer.Instance != null && RoadBackVoicePlayer.Instance.HasSpokenOrQueuedContaining("What is that barking sound"))
+                || state.Captions.Any(c => c.Text.Contains("What is that barking sound")),
+                "Expected player subtitle reacting to the dog bark when passing the car.");
             StringAssert.Contains("yellow barricade", state.CurrentObjective.ToLowerInvariant());
 
             // 2. Rounding the hairpin into view of the yellow barricade makes the dog step forward barking
@@ -98,8 +99,9 @@ namespace FWF.RoadBack.Tests.PlayMode
                 dog.Stage == LabradorStage.RunningBackToWreck || dog.Stage == LabradorStage.WaitingOnReturnBend,
                 $"Expected Labrador to gallop back toward the wreck, actual stage: {dog.Stage}");
             Assert.IsTrue(
-                state.Captions.Any(c => c.Text.Contains("where are you going")),
-                "Expected player caption shouting after the fleeing dog.");
+                (RoadBackVoicePlayer.Instance != null && RoadBackVoicePlayer.Instance.HasSpokenOrQueuedContaining("where are you going"))
+                || state.Captions.Any(c => c.Text.Contains("where are you going")),
+                "Expected player subtitle shouting after the fleeing dog.");
 
             // 4. Returning to the wreck unlocks RoadReturned -> dog leads down the forestry trail to the building mist
             state.MarkRoadReturned();

@@ -13,11 +13,11 @@ namespace FWF.RoadBack
         public const float CoarseStep = 0.25f;
         const float LineSeconds = 3.5f;
         const float HeardClarity = 0.6f;    // how well a trap must come in before it starts screaming
-        const float MimicFuse = 3f;
-        const float LureFuse = 2f;
+        const float MimicFuse = 3.8f;
+        const float LureFuse = 3.2f;
         const float RepeatSeconds = 4f;
         const float HijackRange = 0.45f;
-        const float HijackPullSpeed = 0.055f;
+        const float HijackPullSpeed = 0.036f;
 
         private readonly RadioBand band = RadioStations.Walkie();
         private RoadBackFieldKit kit;
@@ -32,6 +32,8 @@ namespace FWF.RoadBack
         private bool hijackWarned;
         private bool hijackActive;
         private float dialSlack;
+        private float heardClueTimer;
+        private string heardClueStationId;
 
         // Diegetic 3D WalkieDialAssembly mounted onto the held handset
         private GameObject dialAssembly;
@@ -232,7 +234,7 @@ namespace FWF.RoadBack
             if (!hijackWarned && state != null)
             {
                 hijackWarned = true;
-                state.AddCaption("[The dial tugs toward a clean frequency — fight it off!]", 2.8f);
+                state.AddCaption("[The dial tugs toward a clean frequency. Pull it back!]", 2.6f);
             }
         }
 
@@ -290,6 +292,29 @@ namespace FWF.RoadBack
             {
                 lineClock = 0f;
                 lineIndex = (lineIndex + 1) % Station.Lines.Length;
+            }
+
+            if (Station != null && Clarity >= 0.62f && !string.IsNullOrEmpty(Station.Id))
+            {
+                if (heardClueStationId != Station.Id)
+                {
+                    heardClueStationId = Station.Id;
+                    heardClueTimer = 0f;
+                }
+                heardClueTimer += deltaTime;
+                if (heardClueTimer >= 0.8f && RoadBackState.Instance != null)
+                {
+                    // RB-06: Record heard walkie transmissions neutrally in Field Kit -> Notes so players can revisit them.
+                    string signalTag = HissWord(Station, Clarity);
+                    RoadBackState.Instance.RecordClue(
+                        "walkie_" + Station.Id,
+                        $"Walkie {Station.Frequency:0.000} MHz ({signalTag})",
+                        $"Signal: {signalTag}\n\n" + string.Join("\n", Station.Lines));
+                }
+            }
+            else
+            {
+                heardClueTimer = 0f;
             }
 
             // Rebuild the strings only when something visible changed.

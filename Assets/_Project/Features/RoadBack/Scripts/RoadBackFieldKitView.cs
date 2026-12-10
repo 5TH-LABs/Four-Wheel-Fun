@@ -10,7 +10,7 @@ namespace FWF.RoadBack
     /// </summary>
     public sealed partial class RoadBackFieldKit
     {
-        enum Item { Torch, Handset, Axe, Medkit, Fuse, Cable }
+        enum Item { Torch, Handset, Axe, Medkit, Battery, Fuse, Cable }
 
         // Loop one keeps the camp handset; only in loop two does the Jeep radio stand in for it.
         bool JeepRadioIsHandset => State.HasJeepRadio && RoadBackState.IsLastSignalLoop;
@@ -67,8 +67,8 @@ namespace FWF.RoadBack
             }
             // Rebuild only when something on screen changed.
             int now = HashCode.Combine((int)activeTool, torchOn, HasHandset, Pending, speaking, answeredMask,
-                HashCode.Combine(State.FuseCollected, State.FuseInstalled, State.CableCollected, State.CableInstalled),
-                HashCode.Combine(State.SosAcknowledged, State.DiscoveredClues.Count, State.ObjectiveHistory.Count));
+                HashCode.Combine(State.FuseCollected, State.FuseInstalled, State.CableCollected, State.CableInstalled, State.JeepParts, Medkits),
+                HashCode.Combine(State.SosAcknowledged, State.DiscoveredClues.Count, State.ObjectiveHistory.Count, State.Health));
             if (now == shownState) return;
             shownState = now;
             ShowTab(tab);
@@ -77,11 +77,11 @@ namespace FWF.RoadBack
         void UpdateBadge()
         {
             bool calling = Pending && !speaking;
-            // Blinks unless "reduce effects" is on; the words carry the meaning either way.
-            bool blink = calling && (State.ReduceCameraMotion || Mathf.Repeat(Time.unscaledTime, 1.2f) < 0.65f);
-            badge.EnableInClassList("calling", blink);
+            // RB-04: Large right-side Incoming Call card while a call is pending; pulses gently unless reduce-effects is on.
+            bool blink = calling && (State.ReduceCameraMotion || Mathf.Repeat(Time.unscaledTime, 1.2f) < 0.72f);
+            badge.EnableInClassList("calling", calling);
             string text = calling
-                ? (blink ? "●  INCOMING CALL   [Tab]" : "○  INCOMING CALL   [Tab]")
+                ? (blink ? "●  INCOMING CALL  ·  PRESS [TAB] TO ANSWER" : "○  INCOMING CALL  ·  PRESS [TAB] TO ANSWER")
                 : activeTool == HeldTool.Handset ? "[Tab]  Field kit  ·  " + (JeepRadioIsHandset ? "Jeep radio" : "Handset")
                 : activeTool == HeldTool.Axe ? "[Tab]  Field kit  ·  Axe"
                 : activeTool == HeldTool.Torch ? (torchOn ? "[Tab]  Field kit  ·  Torch ON" : "[Tab]  Field kit  ·  Torch OFF")
@@ -134,6 +134,7 @@ namespace FWF.RoadBack
             Item.Handset => HasHandset,
             Item.Axe => HasAxe,
             Item.Medkit => Medkits > 0,
+            Item.Battery => State.JeepParts == JeepPartsStage.BatteryCarried,
             Item.Fuse => State.FuseCollected && !State.FuseInstalled,
             _ => State.CableCollected && !State.CableInstalled
         };
@@ -142,7 +143,7 @@ namespace FWF.RoadBack
         {
             if (!Carries(pickedItem)) pickedItem = Item.Torch;
             int used = 0;
-            foreach (Item item in new[] { Item.Torch, Item.Handset, Item.Axe, Item.Medkit, Item.Fuse, Item.Cable })
+            foreach (Item item in new[] { Item.Torch, Item.Handset, Item.Axe, Item.Medkit, Item.Battery, Item.Fuse, Item.Cable })
             {
                 if (!Carries(item)) continue;
                 var it = item;
@@ -158,6 +159,7 @@ namespace FWF.RoadBack
                             (item == Item.Axe && activeTool == HeldTool.Axe);
                 string itemName = item == Item.Handset && JeepRadioIsHandset ? "Jeep radio"
                                : item == Item.Medkit ? "Medic pack" + (Medkits > 1 ? " x" + Medkits : "")
+                               : item == Item.Battery ? (RoadBackState.IsLastSignalLoop ? "Spare battery" : "Car battery")
                                : item.ToString();
                 var label = new Label(itemName + (held ? " (held)" : item == Item.Handset && Pending ? " ●" : ""));
                 label.AddToClassList("slot-name");
@@ -199,8 +201,12 @@ namespace FWF.RoadBack
                     bool hurt = State.Health < RoadBackState.MaxHealth;
                     Detail("Medic pack", hurt
                         ? $"Field dressings and a splint. Opening one puts you back to {RoadBackState.MaxHealth} of {RoadBackState.MaxHealth}."
-                        : "Field dressings and a splint. Nothing to patch up yet — keep it.");
+                        : "Field dressings and a splint. Nothing to patch up yet. Keep it.");
                     if (hurt) Action("Use the medic pack", () => { UseMedkit(); ShowTab(0); }, true);
+                    break;
+                case Item.Battery:
+                    Detail(RoadBackState.IsLastSignalLoop ? "Spare 12V battery" : "Station car battery",
+                        "Heavy 12V starter battery. Take it to the front hood of the wrecked Jeep to restore cab power.");
                     break;
                 case Item.Fuse:
                     Detail("Station fuse", "Fits the generator panel at the pump yard.");

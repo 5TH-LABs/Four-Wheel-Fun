@@ -36,6 +36,10 @@ namespace FWF.RoadBack
         public AudioClip DoorThudClip { get; private set; }
         public AudioClip RadioStaticLoop { get; private set; }
         public AudioClip WalkieShriekClip { get; private set; }
+        public AudioClip DialogueTickClip { get; private set; }
+        public AudioClip RadioTypeTickClip { get; private set; }
+        public AudioClip MimicTypeTickClip { get; private set; }
+        public AudioClip MimicCleanHumLoop { get; private set; }
         public AudioClip RescueTwoNoteClip { get; private set; }
         public AudioClip RadioClickClip { get; private set; }
         public AudioClip SosTransmitClip { get; private set; }
@@ -56,6 +60,7 @@ namespace FWF.RoadBack
         private AudioSource uiSource;
         private AudioSource[] oneShotPool;
         private int nextPoolIndex;
+        private readonly System.Collections.Generic.List<AudioClip> ownedProceduralClips = new();
 
         private void Awake()
         {
@@ -100,7 +105,21 @@ namespace FWF.RoadBack
 
         private void OnDestroy()
         {
+            // NEW-1 / RB-20: Free ONLY procedurally synthesized AudioClip buffers on scene reload / Loop 2 transition
+            // so native audio memory never leaks across loops (never touches Resources.Load assets).
+            for (int i = 0; i < ownedProceduralClips.Count; i++)
+            {
+                if (ownedProceduralClips[i] != null) Destroy(ownedProceduralClips[i]);
+            }
+            ownedProceduralClips.Clear();
+
             if (Instance == this) Instance = null;
+        }
+
+        private AudioClip Own(AudioClip proceduralClip)
+        {
+            if (proceduralClip != null) ownedProceduralClips.Add(proceduralClip);
+            return proceduralClip;
         }
 
         public void PlayUi(AudioClip clip, float volume = 0.7f, float pitch = 1f)
@@ -154,40 +173,44 @@ namespace FWF.RoadBack
         private void GenerateAllClips()
         {
             // Three descending notes from the car cab (E4 -> D4 -> B3)
-            CabTuneClip = MakeNotes("CabTune", new[] { 329.63f, 293.66f, 246.94f }, 0.45f, 0.12f, 0.35f, true);
-            HazardClickClip = MakeClick("HazardClick", 0.08f, 920f, 0.35f);
+            CabTuneClip = Own(MakeNotes("CabTune", new[] { 329.63f, 293.66f, 246.94f }, 0.45f, 0.12f, 0.35f, true));
+            HazardClickClip = Own(MakeClick("HazardClick", 0.08f, 920f, 0.35f));
             // Distinct soft rain-on-leaves foliage patter vs resonant metallic rain-on-tin-roof downpour!
-            RainDrizzleLoop = MakeLeavesRain("RainLeaves", 3.0f, 0.22f);
-            RainHeavyLoop = MakeTinRoofRain("RainTinRoof", 3.0f, 0.44f);
-            WaterRumbleLoop = MakeFilteredNoise("WaterRumble", 2.5f, 0.35f, 0.08f);
-            FootstepSoftClip = MakeThud("FootstepSoft", 0.11f, 110f, 0.25f);
-            FootstepRockClip = MakeThud("FootstepRock", 0.10f, 220f, 0.32f);
-            FootstepPlankClip = MakeThud("FootstepPlank", 0.17f, 165f, 0.65f);
-            BootScrapeClip = MakeScrape("BootScrape", 0.32f, 520f, 0.55f);
-            BranchSnapClip = MakeSnap("BranchSnap", 0.18f, 0.7f);
-            TinTagRattleClip = MakeMetallic("TinTagRattle", 0.45f, 1480f, 0.55f);
-            GateRattleClip = MakeMetallic("GateRattle", 0.75f, 410f, 0.52f);
-            GateSlamClip = MakeThud("GateSlam", 0.35f, 95f, 0.85f);
+            RainDrizzleLoop = Own(MakeLeavesRain("RainLeaves", 3.0f, 0.22f));
+            RainHeavyLoop = Own(MakeTinRoofRain("RainTinRoof", 3.0f, 0.44f));
+            WaterRumbleLoop = Own(MakeFilteredNoise("WaterRumble", 2.5f, 0.35f, 0.08f));
+            FootstepSoftClip = Own(MakeThud("FootstepSoft", 0.11f, 110f, 0.25f));
+            FootstepRockClip = Own(MakeThud("FootstepRock", 0.10f, 220f, 0.32f));
+            FootstepPlankClip = Own(MakeThud("FootstepPlank", 0.17f, 165f, 0.65f));
+            BootScrapeClip = Own(MakeScrape("BootScrape", 0.32f, 520f, 0.55f));
+            BranchSnapClip = Own(MakeSnap("BranchSnap", 0.18f, 0.7f));
+            TinTagRattleClip = Own(MakeMetallic("TinTagRattle", 0.45f, 1480f, 0.55f));
+            GateRattleClip = Own(MakeMetallic("GateRattle", 0.75f, 410f, 0.52f));
+            GateSlamClip = Own(MakeThud("GateSlam", 0.35f, 95f, 0.85f));
             GeneratorLoop = Resources.Load<AudioClip>("RoadBack/Mix/Generator") ??
-                MakeEngine("GeneratorLoop", 2.0f, 56f, 0.45f);
-            DoorLatchClip = MakeMetallic("DoorLatch", 0.22f, 880f, 0.65f);
-            DoorThudClip = MakeThud("DoorThud", 0.45f, 68f, 0.95f);
-            RadioStaticLoop = MakeFilteredNoise("RadioStatic", 2.0f, 0.24f, 0.85f);
-            WalkieShriekClip = MakeShriek("WalkieShriek", 0.8f, 0.72f);
+                Own(MakeEngine("GeneratorLoop", 2.0f, 56f, 0.45f));
+            DoorLatchClip = Own(MakeMetallic("DoorLatch", 0.22f, 880f, 0.65f));
+            DoorThudClip = Own(MakeThud("DoorThud", 0.45f, 68f, 0.95f));
+            RadioStaticLoop = Own(MakeFilteredNoise("RadioStatic", 2.0f, 0.24f, 0.85f));
+            WalkieShriekClip = Own(MakeShriek("WalkieShriek", 0.8f, 0.72f));
+            DialogueTickClip = Own(MakeDialogueTick("DialogueTick", 0.028f, 255f, 0.26f, staticNoise: 0f, glassy: false));
+            RadioTypeTickClip = Own(MakeDialogueTick("RadioTypeTick", 0.032f, 840f, 0.30f, staticNoise: 0.42f, glassy: false));
+            MimicTypeTickClip = Own(MakeDialogueTick("MimicTypeTick", 0.034f, 1180f, 0.24f, staticNoise: 0f, glassy: true));
+            MimicCleanHumLoop = Own(MakeMimicCleanHum("MimicCleanHum", 2.0f, 164f, 0.14f));
             // Two-note rescue beacon pulse (A4 -> C#5)
-            RescueTwoNoteClip = MakeNotes("RescueTwoNote", new[] { 440f, 554.37f }, 0.22f, 0.14f, 0.4f, false);
-            RadioClickClip = MakeClick("RadioClick", 0.06f, 640f, 0.45f);
-            SosTransmitClip = MakeNotes("SosTransmit", new[] { 587.33f, 587.33f, 880f }, 0.35f, 0.18f, 0.42f, false);
-            TruckIdleLoop = MakeEngine("TruckIdle", 2.2f, 42f, 0.42f);
-            TruckAccelerateClip = MakeAccelerate("TruckAccel", 3.0f, 44f, 115f, 0.55f);
-            ButcherGrowlClip = MakeGrowl("ButcherGrowl", 1.45f, 76f, 58f, 0.58f);
-            ButcherAlertGrowlClip = MakeGrowl("ButcherAlertGrowl", 1.15f, 94f, 64f, 0.72f);
+            RescueTwoNoteClip = Own(MakeNotes("RescueTwoNote", new[] { 440f, 554.37f }, 0.22f, 0.14f, 0.4f, false));
+            RadioClickClip = Own(MakeClick("RadioClick", 0.06f, 640f, 0.45f));
+            SosTransmitClip = Own(MakeNotes("SosTransmit", new[] { 587.33f, 587.33f, 880f }, 0.35f, 0.18f, 0.42f, false));
+            TruckIdleLoop = Own(MakeEngine("TruckIdle", 2.2f, 42f, 0.42f));
+            TruckAccelerateClip = Own(MakeAccelerate("TruckAccel", 3.0f, 44f, 115f, 0.55f));
+            ButcherGrowlClip = Own(MakeGrowl("ButcherGrowl", 1.45f, 76f, 58f, 0.58f));
+            ButcherAlertGrowlClip = Own(MakeGrowl("ButcherAlertGrowl", 1.15f, 94f, 64f, 0.72f));
             DogBarkClip = Resources.Load<AudioClip>("RoadBack/Mix/DogBark") ??
-                MakeDogBark("DogBark", new[] { 0.0f }, new[] { 0.24f }, new[] { 235f }, 0.96f, false);
+                Own(MakeDogBark("DogBark", new[] { 0.0f }, new[] { 0.24f }, new[] { 235f }, 0.96f, false));
             DogDoubleBarkClip = Resources.Load<AudioClip>("RoadBack/Mix/DogDoubleBark") ??
-                MakeDogBark("DogDoubleBark", new[] { 0.0f, 0.34f }, new[] { 0.23f, 0.26f }, new[] { 230f, 255f }, 0.98f, false);
+                Own(MakeDogBark("DogDoubleBark", new[] { 0.0f, 0.34f }, new[] { 0.23f, 0.26f }, new[] { 230f, 255f }, 0.98f, false));
             DogWarningBarkClip = Resources.Load<AudioClip>("RoadBack/Mix/DogWarningBark") ??
-                MakeDogBark("DogWarningBark", new[] { 0.0f, 0.26f }, new[] { 0.22f, 0.28f }, new[] { 195f, 215f }, 1.0f, true);
+                Own(MakeDogBark("DogWarningBark", new[] { 0.0f, 0.26f }, new[] { 0.22f, 0.28f }, new[] { 195f, 215f }, 1.0f, true));
         }
 
         private static AudioClip MakeNotes(string name, float[] freqs, float noteLen, float gapLen, float amp, bool warm)
@@ -226,6 +249,61 @@ namespace FWF.RoadBack
                 data[i] = Mathf.Sin(2f * Mathf.PI * freq * t) * env * amp;
             }
 
+            var clip = AudioClip.Create(name, total, 1, SampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private static AudioClip MakeDialogueTick(string name, float duration, float freq, float amp, float staticNoise, bool glassy)
+        {
+            int total = Mathf.RoundToInt(duration * SampleRate);
+            float[] data = new float[total];
+            uint seed = 0x71D3A219u;
+            float lp = 0f;
+            for (int i = 0; i < total; i++)
+            {
+                float t = i / (float)SampleRate;
+                float u = i / (float)total;
+                float attack = u < 0.08f ? u / 0.08f : 1f;
+                float env = attack * Mathf.Exp(-u * (glassy ? 5.2f : 7.5f));
+                float tone = Mathf.Sin(2f * Mathf.PI * freq * t);
+                if (glassy)
+                    tone = 0.65f * tone + 0.35f * Mathf.Sin(2f * Mathf.PI * freq * 1.5f * t);
+                else
+                    tone = 0.78f * tone + 0.22f * Mathf.Sin(2f * Mathf.PI * (freq * 0.5f) * t);
+
+                float grit = 0f;
+                if (staticNoise > 0f)
+                {
+                    seed = seed * 1664525u + 1013904223u;
+                    float rnd = ((seed >> 8) & 0xFFFFFF) / (float)0x7FFFFF - 1f;
+                    lp += 0.35f * (rnd - lp);
+                    grit = lp * staticNoise;
+                }
+                data[i] = (tone + grit) * env * amp;
+            }
+
+            var clip = AudioClip.Create(name, total, 1, SampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private static AudioClip MakeMimicCleanHum(string name, float duration, float baseFreq, float amp)
+        {
+            int total = Mathf.RoundToInt(duration * SampleRate);
+            float[] data = new float[total];
+            // Exact integer cycles across the loop so it repeats with zero seam and zero static.
+            float f1 = Mathf.Round(baseFreq * duration) / duration;
+            float f2 = f1 * 2f;
+            float f3 = f1 * 3f;
+            for (int i = 0; i < total; i++)
+            {
+                float t = i / (float)SampleRate;
+                float s = 0.62f * Mathf.Sin(2f * Mathf.PI * f1 * t)
+                        + 0.26f * Mathf.Sin(2f * Mathf.PI * f2 * t)
+                        + 0.12f * Mathf.Sin(2f * Mathf.PI * f3 * t);
+                data[i] = s * amp;
+            }
             var clip = AudioClip.Create(name, total, 1, SampleRate, false);
             clip.SetData(data, 0);
             return clip;
