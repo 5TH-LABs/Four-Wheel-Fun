@@ -108,7 +108,7 @@ namespace FWF.RoadBack.Tests.PlayMode
             var state = RoadBackState.Instance;
 
             // Three hits end a run and send the player back to a checkpoint with a full bar;
-            // only the third spent run ends the loop itself (D-045).
+            // only the third spent run ends the loop itself (D-049).
             for (int run = 0; run < RoadBackState.MaxRunsPerLoop; run++)
             {
                 state.RestoreHealth();

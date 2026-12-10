@@ -11,7 +11,7 @@ using UnityEditor.SceneManagement;
 namespace FWF.RoadBack.Tests.PlayMode
 {
     /// <summary>
-    /// The medic packs and the run/loop rule they feed (D-045): a hit costs one health and leaves
+    /// The medic packs and the run/loop rule they feed (D-049): a hit costs one health and leaves
     /// the player where they are, an empty bar ends the run at the last checkpoint, and three
     /// spent runs end the loop. A pack fills the bar again.
     /// </summary>

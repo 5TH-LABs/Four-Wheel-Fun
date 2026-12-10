@@ -97,10 +97,10 @@ still hurts in loop 2.
 |---|---|
 | Move | Walk, sprint (stamina), crouch/crawl, hop a low log |
 | Use | One key, one prompt |
-| Health | 3 hits: capture, ravine fall, gate strike, wrong crate, transmitting on the mimic carrier. A hit never moves you; at 0 the run ends and you restart from the last checkpoint with a full bar. Three spent runs end the loop and you wake at the car (D-045) |
+| Health | 3 hits: capture, ravine fall, gate strike, wrong crate, transmitting on the mimic carrier. A hit never moves you; at 0 the run ends and you restart from the last checkpoint with a full bar. Three spent runs end the loop and you wake at the car (D-049) |
 | The Butcher | One stalker, on the ravine and station. Sight cone and noise; rain masks steps |
 | Checkpoints | Wreck, camp, cable shed, generator |
-| Medic packs | Four along the route, one beside the Jeep at the start and one near each later checkpoint. Taken into the field kit (Tab) and opened there; each fills the whole health bar (D-045) |
+| Medic packs | Four along the route, one beside the Jeep at the start and one near each later checkpoint. Taken into the field kit (Tab) and opened there; each fills the whole health bar (D-049) |
 | Walkie-talkie | Captioned calls at each story step, and a tunable band (146–158 MHz) of clues and traps while it is held up; `RadioStations.cs` |
 | Wreck respite | An optional seat on the bonnet with the cab radio, a limited camera view, and a single Exit button. The gameplay HUD is hidden while seated. |
 
@@ -123,7 +123,7 @@ amber "click to start" with a rare glitch; any key or click) · title · intro c
 your eyes blink open from black while you lie on your back looking up into the rain, then you sit up and stand
 (~4.4 s, no control, captions stay). Reduce camera motion keeps the blink only, already standing.
 Settings include **Upscaling** (Off / DLSS / FSR): DLSS on NVIDIA RTX cards, FSR on other desktop GPUs, plain lower resolution (On) in the browser. DLSS adds about 55 MB to the Windows build.
-**Vitals gauge** (D-044): health and stamina read together on one narrow salvaged-metal plate at the top centre of
+**Vitals gauge** (D-048): health and stamina read together on one narrow salvaged-metal plate at the top centre of
 the gameplay HUD — a compass dial showing the direction the player faces (N…NW) and the heading in degrees, and
 beside it the health and stamina bars stacked in their wells with a stencil tag and a percentage each. Built from
 the same ui_plate frame as the badges and the same ui_well track as the other bars. Presentation only: the health
