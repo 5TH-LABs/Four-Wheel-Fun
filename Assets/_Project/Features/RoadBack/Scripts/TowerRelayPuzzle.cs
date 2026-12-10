@@ -69,6 +69,7 @@ namespace FWF.RoadBack
             if (Solved && state != null)
             {
                 state.AddCaption("[All five relays lock in phase! The mainland transmitter light comes on.]", 4.0f);
+                RoadBackVoicePlayer.Instance?.TriggerRelaysSolved();
             }
         }
 

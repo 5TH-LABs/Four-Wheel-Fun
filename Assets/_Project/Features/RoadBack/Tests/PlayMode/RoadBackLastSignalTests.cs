@@ -89,6 +89,8 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.IsFalse(state.TransmitToMainland());
 
             var puzzle = Object.FindAnyObjectByType<TowerRelayPuzzle>();
+            var transmitter = Object.FindAnyObjectByType<TowerRelayTransmitter>();
+            Assert.IsFalse(transmitter.CanInteract, "Transmitter waits for all five relays.");
             puzzle.Flip(2);
             Assert.IsFalse(puzzle.Solved);
             puzzle.Flip(2); // back to the start

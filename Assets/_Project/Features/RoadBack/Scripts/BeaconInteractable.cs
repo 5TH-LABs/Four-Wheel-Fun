@@ -11,9 +11,13 @@ namespace FWF.RoadBack
         public override void Interact(RoadBackPlayerController player)
         {
             var state = RoadBackState.Instance;
-            if (state == null || !state.TransmitToMainland()) return;
+            if (state == null || !state.CanLightBeacon) return;
             if (RoadBackAudio.Instance != null) RoadBackAudio.Instance.PlayUi(RoadBackAudio.Instance.SosTransmitClip, 0.7f);
-            state.AddCaption("You  ·  \"Mayday. Station Three. Small boat off the north reef. Don't let it steer for the cliff lights.\"", 6f);
+            // Queue the player's Mayday BEFORE TransmitToMainland so Coast Guard answers strictly after Mayday finishes.
+            var voicePlayer = RoadBackVoicePlayer.Instance;
+            if (voicePlayer != null) voicePlayer.TriggerMayday();
+            else state.AddCaption("You  ·  \"Mayday. Station Three. Small boat off the north reef. Don't let it steer for the cliff lights.\"", 6f);
+            state.TransmitToMainland();
         }
     }
 }

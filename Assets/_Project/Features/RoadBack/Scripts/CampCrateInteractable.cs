@@ -280,6 +280,7 @@ namespace FWF.RoadBack
             var state = RoadBackState.Instance;
             if (!state) yield break;
             state.AddCaption("[The rotten crate lid snaps inward on your hand!]");
+            RoadBackVoicePlayer.Instance?.TriggerWrongCrateHit();
             state.TakeDamage();
         }
 

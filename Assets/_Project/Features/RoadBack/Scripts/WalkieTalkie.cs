@@ -5,11 +5,12 @@ namespace FWF.RoadBack
 {
     /// <summary>
     /// Plays the tower and beacon voice lines one at a time, once the player carries the field-kit handset.
-    /// Earlier calls (pickup, fuse, cable, latch) are RoadBackFieldKit's.
+    /// Routes through RoadBackVoicePlayer so handset and Coast Guard lines never overlap with each other
+    /// or with the player's own spoken Mayday.
     /// </summary>
     public class WalkieTalkie : MonoBehaviour
     {
-        private readonly Queue<(string speaker, string text)> queue = new Queue<(string, string)>();
+        private readonly Queue<(string speaker, string text)> fallbackQueue = new Queue<(string, string)>();
         private RoadBackHUD hud;
         private RoadBackFieldKit kit;
         private float nextLineTime;
@@ -32,16 +33,29 @@ namespace FWF.RoadBack
             bool lastSignal = RoadBackState.RescueLoopCompleted;
             var lines = VoiceLines.For(key, RoadBackState.LoopCount, lastSignal);
             if (lines == null) return;
-            foreach (var line in lines) queue.Enqueue((VoiceLines.Speaker(key, RoadBackState.LoopCount, lastSignal), line));
+            var clipIds = VoiceLines.ClipIdsFor(key, RoadBackState.LoopCount, lastSignal);
+            string speaker = VoiceLines.Speaker(key, RoadBackState.LoopCount, lastSignal);
+            var voicePlayer = RoadBackVoicePlayer.Instance;
+
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string clipId = clipIds != null && i < clipIds.Length ? clipIds[i] : null;
+                if (voicePlayer != null && !string.IsNullOrEmpty(clipId))
+                    voicePlayer.EnqueueVoiceBanner(clipId, speaker, lines[i], playRadioClicks: true);
+                else
+                    fallbackQueue.Enqueue((speaker, lines[i]));
+            }
         }
 
-        /// <summary>True when no handset line is showing or waiting.</summary>
-        public bool IsIdle => queue.Count == 0 && Time.time >= nextLineTime;
+        /// <summary>True when no handset or queued voice line is showing or waiting.</summary>
+        public bool IsIdle => fallbackQueue.Count == 0 && Time.time >= nextLineTime &&
+            (RoadBackVoicePlayer.Instance == null || !RoadBackVoicePlayer.Instance.HasPendingOrActive);
 
         private void Update()
         {
-            if (hud == null || queue.Count == 0 || Time.time < nextLineTime) return;
-            var (speaker, text) = queue.Dequeue();
+            if (hud == null || fallbackQueue.Count == 0 || Time.time < nextLineTime) return;
+            if (RoadBackVoicePlayer.IsAnyVoicePlaying) return;
+            var (speaker, text) = fallbackQueue.Dequeue();
             float duration = 2f + text.Length * 0.055f;
             nextLineTime = Time.time + duration;
             hud.ShowVoice(speaker, text, duration);

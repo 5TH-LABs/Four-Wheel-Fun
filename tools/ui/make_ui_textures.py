@@ -159,6 +159,62 @@ def tab(size, seed):
     return corner_notches(img, 8)
 
 
+def tab_fault(size, seed):
+    """Distressed crimson header tab with hazard stripes for Jeep brake failure."""
+    w, h = size
+    fault_red = (188, 42, 30)
+    img = metal(size, seed, fault_red, 0.14).convert("RGBA")
+    img = Image.blend(img, Image.new("RGBA", size, (*fault_red, 255)), 0.42)
+    bevel(img, 3, 85, 115)
+    stripes = Image.new("RGBA", (BORDER - 4, h), (0, 0, 0, 0))
+    sd = ImageDraw.Draw(stripes)
+    for x0 in range(-h, BORDER, 10):
+        sd.polygon([(x0, h), (x0 + 5, h), (x0 + 5 + h, 0), (x0 + h, 0)], fill=(18, 8, 6, 175))
+    img.alpha_composite(stripes, (2, 0))
+    img.alpha_composite(stripes, (w - BORDER + 2, 0))
+    d = ImageDraw.Draw(img, "RGBA")
+    d.rectangle([0, 0, w - 1, h - 1], outline=(38, 10, 8, 255), width=2)
+    return corner_notches(img, 8)
+
+
+def jeep_dial(diameter, seed):
+    """Weathered circular gunmetal bezel and recessed dark instrument face for the Jeep speedometer."""
+    s = 2
+    size = diameter * s
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+
+    ring = metal((size, size), seed, (56, 62, 63), 0.30).convert("RGBA")
+    ring_mask = Image.new("L", (size, size), 0)
+    ImageDraw.Draw(ring_mask).ellipse([2, 2, size - 3, size - 3], fill=255)
+    ring.putalpha(ring_mask)
+    img.alpha_composite(ring)
+
+    d = ImageDraw.Draw(img, "RGBA")
+    d.ellipse([2, 2, size - 3, size - 3], outline=(8, 10, 10, 240), width=4)
+    d.arc([5, 5, size - 6, size - 6], start=135, end=315, fill=(180, 176, 164, 95), width=4)
+    d.arc([5, 5, size - 6, size - 6], start=315, end=135, fill=(0, 0, 0, 140), width=4)
+
+    pad = int(size * 0.065)
+    face = metal((size, size), seed + 17, (17, 21, 22), 0.06).convert("RGBA")
+    face_mask = Image.new("L", (size, size), 0)
+    ImageDraw.Draw(face_mask).ellipse([pad, pad, size - pad, size - pad], fill=255)
+    face.putalpha(face_mask)
+    img.alpha_composite(face)
+
+    for k in range(8):
+        alpha = int(170 * (1 - k / 8))
+        d.ellipse([pad + k, pad + k, size - pad - k, size - pad - k], outline=(0, 0, 0, alpha), width=2)
+    d.arc([pad - 2, pad - 2, size - pad + 2, size - pad + 2], start=315, end=135, fill=(215, 208, 192, 55), width=2)
+
+    glare = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    gd = ImageDraw.Draw(glare)
+    gd.pieslice([pad + 12, pad + 10, size - pad - 12, size - pad - 10], start=200, end=320, fill=(230, 232, 226, 14))
+    gd.ellipse([pad + 26, pad + 38, size - pad - 26, size - pad + 10], fill=(0, 0, 0, 0))
+    img.alpha_composite(glare.filter(ImageFilter.GaussianBlur(4)))
+
+    return img.resize((diameter, diameter), Image.LANCZOS)
+
+
 def backdrop(size, seed):
     """Full-screen rust and grime wash for the title and safety screens."""
     w, h = size
@@ -283,6 +339,8 @@ def main():
         "ui_card": corner_notches(frame((192, 192), 12, 205, rust=0.25), 10),
         "ui_plate": corner_notches(frame((128, 96), 13, 220, rivets=False, rust=0.2), 6),
         "ui_tab": tab((256, 64), 14),
+        "ui_tab_fault": tab_fault((256, 64), 77),
+        "ui_jeep_dial": jeep_dial(256, 42),
         "ui_button": button((192, 64), 15, (78, 70, 60)),
         "ui_button_hover": button((192, 64), 15, (98, 88, 74), glow=True),
         "ui_button_primary": button((192, 64), 16, AMBER),

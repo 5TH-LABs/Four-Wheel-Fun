@@ -89,7 +89,7 @@ namespace FWF.RoadBack
                     else source.Play();
                     paused[i] = false;
                 }
-                float level = Levels[i] * RoadBackGraphicsSettings.CurrentMusicVolume;
+                float level = Levels[i] * RoadBackGraphicsSettings.CurrentMusicVolume * RoadBackVoicePlayer.MusicDuckGain;
                 float shelterGain = hud != null && hud.ScoreSheltered && cue != Cue.Menu ? 0.7f : 1f;
                 float wreckGain = (i == (int)Cue.Game - 1 && RoadBackAudio.Instance != null)
                     ? RoadBackAudio.Instance.WreckMusicGain

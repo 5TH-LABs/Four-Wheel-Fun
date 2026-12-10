@@ -19,8 +19,8 @@ namespace FWF.RoadBack
         const float LockClarity = 0.7f;
         const float MimicLockSeconds = 0.5f;
         const float LineSeconds = 3.5f;
-        internal const string LastSignalDirections = "Station Three, we hear you. Light the beacon so we can get your coordinates. Route the relays first.";
-        internal const string ShoreCall = "Station Three, we hear you. Come to the shore. Come down to the shore.";
+        internal const string LastSignalDirections = "Station Three, we hear you. Route the relays and light the beacon.";
+        internal const string ShoreCall = "Station Three, we hear you. Come down to the shore.";
         private const string GuttedDesk = "[The radio module is gone from the desk. The Jeep on the shore road has one, but it needs a battery.]";
         private const string MissingJeepRadio = "[Bring the radio from the Jeep.]";
 
@@ -35,6 +35,9 @@ namespace FWF.RoadBack
         private string lockStationId;
         private float lineClock;
         private int lineIndex, shownLine = -1, shownBucket = -1;
+        private int playedLine = -1;
+        private string playedStationId;
+        private float activeLineSeconds = LineSeconds;
         private string shownStationId = "?";
 
         // In-world weathered 3D DispatchShortwaveRadio.fbx mounted on the radio desk
@@ -162,7 +165,12 @@ namespace FWF.RoadBack
                     state.AddCaption("[The Jeep radio clicks into the desk. The dial lights.]");
                     if (RoadBackAudio.Instance != null) RoadBackAudio.Instance.PlayUi(RoadBackAudio.Instance.RadioClickClip, 0.8f, 0.8f);
                 }
-                else state.AddCaption(state.JeepParts == JeepPartsStage.NoBattery && !RoadBackState.IsLastSignalLoop ? GuttedDesk : MissingJeepRadio);
+                else
+                {
+                    state.AddCaption(state.JeepParts == JeepPartsStage.NoBattery && !RoadBackState.IsLastSignalLoop ? GuttedDesk : MissingJeepRadio);
+                    if (!RoadBackState.IsLastSignalLoop && state.JeepParts == JeepPartsStage.NoBattery)
+                        RoadBackVoicePlayer.Instance?.TriggerGuttedRadio();
+                }
                 return;
             }
 
@@ -233,15 +241,16 @@ namespace FWF.RoadBack
 
         private void UpdateCaption(float deltaTime)
         {
-            lineClock += deltaTime;
+            if (!RoadBackVoicePlayer.IsAnyVoicePlaying) lineClock += deltaTime;
             if (Station?.Id != shownStationId)
             {
                 shownStationId = Station?.Id;
                 lineIndex = 0;
                 lineClock = 0f;
                 shownLine = -1;
+                activeLineSeconds = LineSeconds;
             }
-            if (Station != null && lineClock >= LineSeconds)
+            if (Station != null && lineClock >= activeLineSeconds)
             {
                 lineClock = 0f;
                 lineIndex = (lineIndex + 1) % Station.Lines.Length;
@@ -290,6 +299,7 @@ namespace FWF.RoadBack
             {
                 state.TakeDamage();
                 state.EmitNoise(transform.position, 30f, "Dispatch radio");
+                RoadBackVoicePlayer.Instance?.TriggerDeskMimicTrap();
                 StatusMessage = "\"Thank you. Now we know exactly where you are.\" The set arcs and burns your hand.";
             }
             else
@@ -311,14 +321,27 @@ namespace FWF.RoadBack
             yield return new WaitForSeconds(3.0f);
 
             var state = RoadBackState.Instance;
-            if (state == null || !state.AcknowledgeSos())
+            if (state == null || state.SosAcknowledged || state.NeedsJeepRadio || !(RoadBackState.IsLastSignalLoop || state.RadioRoomLatched))
             {
                 transmitting = false;
                 StopSound();
                 yield break;
             }
+
+            // Enqueue the Rescue Operator reply BEFORE AcknowledgeSos raises StateChanged so Loop 2 tower
+            // handset lines always queue cleanly AFTER the rescue reply finishes (strictly non-overlapping).
             string reply = RoadBackState.IsLastSignalLoop ? LastSignalDirections : ShoreCall;
-            state.AddCaption($"Rescue operator  ·  \"{reply}\"", 6.5f);
+            string replyCaption = $"Rescue operator  ·  \"{reply}\"";
+            var voicePlayer = RoadBackVoicePlayer.Instance;
+            if (voicePlayer != null) voicePlayer.TriggerSosReply(RoadBackState.IsLastSignalLoop, replyCaption);
+            else state.AddCaption(replyCaption, 6.5f);
+
+            if (!state.AcknowledgeSos())
+            {
+                transmitting = false;
+                StopSound();
+                yield break;
+            }
 
             // Loop two: the real rescue opens the way to the tower. Loop one's mimic only calls you to the shore.
             if (RoadBackState.IsLastSignalLoop && doorLatch != null) doorLatch.UnlockEastExitAndCheckpoint();
@@ -375,20 +398,43 @@ namespace FWF.RoadBack
             }
             radioAudioSource.volume = Mathf.Lerp(0.45f, Station != null && Station.Clean ? 0.03f : 0.18f, Clarity) * RoadBackGraphicsSettings.CurrentSfxVolume;
 
-            var clip = Station != null && Station.Id == "wreck-song" ? RoadBackAudio.Instance.CabTuneClip : RadioSignals.For(Station);
-            if (voice.clip != clip)
+            // Yield cleanly whenever a queued spoken voice line is playing so voices never overlap.
+            if (RoadBackVoicePlayer.IsAnyVoicePlaying || Station == null || Clarity < 0.12f)
+            {
+                if (voice.isPlaying) voice.Stop();
+                playedLine = -1;
+                if (Station == null) playedStationId = null;
+                return;
+            }
+
+            bool isWreckSong = Station.Id == "wreck-song";
+            bool isRecorded = false;
+            var clip = isWreckSong ? RoadBackAudio.Instance.CabTuneClip : RadioSignals.ForLine(Station, lineIndex, out isRecorded);
+            activeLineSeconds = isRecorded && clip != null ? Mathf.Max(LineSeconds, clip.length + 0.65f) : LineSeconds;
+
+            bool changed = Station.Id != playedStationId || lineIndex != playedLine || voice.clip != clip;
+            if (changed)
             {
                 voice.Stop();
                 voice.clip = clip;
+                voice.loop = !isRecorded;
+                playedStationId = Station.Id;
+                playedLine = lineIndex;
+                if (clip != null) voice.Play();
             }
-            if (clip && !voice.isPlaying) voice.Play();
-            voice.volume = Clarity * 0.6f * RoadBackGraphicsSettings.CurrentSfxVolume;
+            else if (!isRecorded && clip != null && !voice.isPlaying)
+            {
+                voice.Play();
+            }
+            voice.volume = Clarity * (isRecorded ? 0.85f : 0.6f) * RoadBackGraphicsSettings.CurrentSfxVolume;
         }
 
         private void StopSound()
         {
             if (radioAudioSource != null) radioAudioSource.Stop();
             if (voice != null) voice.Stop();
+            playedStationId = null;
+            playedLine = -1;
         }
     }
 }

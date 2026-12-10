@@ -277,7 +277,6 @@ namespace FWF.RoadBack.EditorTools
             held.localRotation = Quaternion.Euler(8f, 67f, 43f);
         }
 
-
         // Finds which way the handle runs and which side is the thin cutting blade (vs thick blunt poll).
         static void Orient(Mesh mesh, Vector3 scale, out Vector3 up, out Vector3 blade, out float length, out Vector3 centre)
         {

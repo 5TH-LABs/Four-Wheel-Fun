@@ -476,6 +476,7 @@ namespace FWF.RoadBack
 
         public void StartGame()
         {
+            RoadBackVoicePlayer.Instance?.StopIntro();
             Show(safety, false);
             Show(title, false);
             Show(comic, false);
@@ -487,10 +488,18 @@ namespace FWF.RoadBack
         // (a missing panel shows as black, so the last card is a deliberate cut to black before you wake).
         private static readonly string[] ComicCaptions =
         {
-            "Dusk. Somewhere off the coast, the engine coughed and died.",
-            "The storm pushed me in toward an island I couldn't see.",
-            "Then a light on the cliffs. A harbour, I thought. I steered for it.",
+            "Dusk. Off the coast, the engine coughed and died.",
+            "The storm pushed me toward an island I couldn't see.",
+            "Then a light on the cliffs. A harbour, I thought.",
             "The reef.",
+            null
+        };
+        private static readonly string[] ComicVoiceIds =
+        {
+            "vo_intro_01",
+            "vo_intro_02",
+            "vo_intro_03",
+            "vo_intro_04",
             null
         };
         private const int ReefCard = 3;
@@ -509,7 +518,12 @@ namespace FWF.RoadBack
         {
             if (page >= ComicCaptions.Length) { StartGame(); return; }
             comicPage = page;
-            comicTimeRemaining = ComicPageSeconds;
+            float voiceLength = 0f;
+            if (page >= 0 && page < ComicVoiceIds.Length && !string.IsNullOrEmpty(ComicVoiceIds[page]))
+                voiceLength = RoadBackVoicePlayer.Instance != null ? RoadBackVoicePlayer.Instance.PlayIntroLine(ComicVoiceIds[page]) : 0f;
+            else
+                RoadBackVoicePlayer.Instance?.StopIntro();
+            comicTimeRemaining = Mathf.Max(ComicPageSeconds, voiceLength > 0f ? voiceLength + 0.7f : ComicPageSeconds);
             Show(comicText, ComicCaptions[page] != null);
             comicText.text = ComicCaptions[page];
             var art = Resources.Load<Texture2D>("Comic/Boat/panel" + (page + 1));
@@ -697,6 +711,7 @@ namespace FWF.RoadBack
                 const string realization = "The tear fits. The hooked arrow is mine. I sent myself the warning.\n\n" +
                     "(Margin note on back: Tower relays couple in threes — watch for storm surges.)";
                 state.RecordClue("warning_matched", "My warning", realization);
+                RoadBackVoicePlayer.Instance?.TriggerJournalMatched();
                 OpenJournal();
             }) { name = "match-warning", text = "Confirm torn-edge match" };
             match.AddToClassList("button");
@@ -1025,6 +1040,7 @@ namespace FWF.RoadBack
                 yield return SignalReceivedRoutine(state);
                 yield break;
             }
+
             // Give the player time to read the last call before the view goes.
             yield return new WaitForSecondsRealtime(3.0f);
             for (float t = 0f; t < 3.5f; t += Time.unscaledDeltaTime)

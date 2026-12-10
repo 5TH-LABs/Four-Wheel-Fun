@@ -183,7 +183,7 @@ namespace FWF.RoadBack
 
         private void SetupLoop2()
         {
-            if (state.JeepParts != JeepPartsStage.NoBattery)
+            if (state.JeepParts != JeepPartsStage.AtTarp)
             {
                 Stage = LabradorStage.Completed;
                 return;
@@ -461,7 +461,7 @@ namespace FWF.RoadBack
                         4.2f);
                 }
 
-                if (dist <= 3.6f || state.JeepParts != JeepPartsStage.NoBattery)
+                if (dist <= 3.6f || state.JeepParts != JeepPartsStage.AtTarp)
                 {
                     Stage = LabradorStage.Loop2TrottingIntoMist;
                     StartSequence(Loop2DepartIntoCoastalMistRoutine());

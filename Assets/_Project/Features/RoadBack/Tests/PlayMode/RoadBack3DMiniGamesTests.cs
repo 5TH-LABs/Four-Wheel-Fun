@@ -156,7 +156,7 @@ namespace FWF.RoadBack.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Loop2_MountsUpgraded3DRelayKnifeSwitchesBusConduit()
+        public IEnumerator Loop2_MountsUpgraded3DRelayKnifeSwitchesBusConduitAndGuardedTransmitter()
         {
             yield return LoadScene(lastSignalLoop: true);
             yield return new WaitForSeconds(0.2f);
@@ -167,6 +167,14 @@ namespace FWF.RoadBack.Tests.PlayMode
 
             var root = loop.Puzzle.transform;
             Assert.IsNotNull(root.Find("RelayCopperBusConduit"), "Tower relays must have physical 3D copper bus conduit.");
+
+            var tx = Object.FindAnyObjectByType<TowerRelayTransmitter>();
+            Assert.IsNotNull(tx);
+            Assert.IsNotNull(RoadBackPropVisuals.FindChildDeep(tx.transform, "Guard_FlipCover"),
+                "Mainland transmitter must use weathered 3D MainlandTransmitterUnit with Guard_FlipCover.");
+            Assert.IsNotNull(RoadBackPropVisuals.FindChildDeep(tx.transform, "Meter_Needle"),
+                "Mainland transmitter must include animated analog Meter_Needle.");
+            AssertUrpLitRenderers(tx.gameObject);
         }
 
         private static void AssertUrpLitRenderers(GameObject root)

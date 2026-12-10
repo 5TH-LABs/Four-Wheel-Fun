@@ -220,6 +220,7 @@ namespace FWF.RoadBack
             Instance = this;
             lastSignalLoop = GetComponent<RoadBackLastSignalLoop>();
             if (lastSignalLoop == null) lastSignalLoop = gameObject.AddComponent<RoadBackLastSignalLoop>();
+            if (GetComponent<RoadBackVoicePlayer>() == null) gameObject.AddComponent<RoadBackVoicePlayer>();
             labradorEncounter = GetComponent<LabradorEncounterController>();
             if (labradorEncounter == null) labradorEncounter = gameObject.AddComponent<LabradorEncounterController>();
             rainController = FindAnyObjectByType<RainCycleController>();
