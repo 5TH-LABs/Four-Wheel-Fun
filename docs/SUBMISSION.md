@@ -122,9 +122,5 @@ The full register is [`ASSETS.md`](ASSETS.md); paste it here for the submitted c
 
 ## 9. Disclosures
 
-- **AI assistance:** AI coding assistants wrote and changed a significant share of the code, tests and
-  documents, including this draft, under the team's direction. **TEAM:** name the tools used, and list any
-  AI-generated images, video, voice or music.
-- **Pre-existing code:** the repository was set up on Nov 15, before the build window, with project
-  configuration, editor tools, tests and the third-party *Modular First Person Controller* (Unity Asset
-  Store).
+- **AI assistance:** AI coding assistants wrote and changed a significant share of the code, tests, Blender scripts, and documents under the team's direction. Spoken dialogue across both loops (58 clips in `Assets/_Project/Audio/Resources/RoadBack/Voices/`) was generated using **ElevenLabs** (`Eleven Multilingual v2`, voices `Callum` and `Daniel`) and post-processed via `ffmpeg`. **TEAM:** confirm any additional AI-generated art/video/music before submission.
+- **Pre-existing code:** the repository was set up on Nov 15, before the build window, with project configuration, editor tools, tests and the third-party *Modular First Person Controller* (Unity Asset Store). Static scene/GUID audit confirms **the shipped game scene (`RoadBack_Graybox.unity`) has zero references to `ModularFirstPersonController`** — all shipped player movement, crouch/crawl, stamina, and interaction run 100% on custom-written `RoadBackPlayerController.cs` authored during the jam window (`Assets/ModularFirstPersonController` remains only in the unshipped legacy `Features/Player` prototype folder).

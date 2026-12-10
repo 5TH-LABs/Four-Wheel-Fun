@@ -31,7 +31,7 @@ The Asset Store EULA is expected to apply; check each store page before submissi
 |---|---|---|---|
 | `Homeless_people` | Free Scavenger | 261065 | 1.0 |
 | `IgniteCoders` | Simple Water Shader URP | 191449 | 1.0.0 |
-| `ModularFirstPersonController` | Modular First Person Controller (**code**, kept and used, see GDD D-019) | 189884 | 1.0.1 |
+| `ModularFirstPersonController` | Modular First Person Controller (**code**, unused in shipped `RoadBack_Graybox.unity` which runs custom `RoadBackPlayerController.cs`; kept only for parked legacy `Features/Player` prototype, see GDD D-019) | 189884 | 1.0.1 |
 | `Polytope Studio` | Low Poly Environment, Nature Free | 187052 | 1.1.1 |
 | `Realistic Tree` | Realistic Tree Pack 1 | 229716 | 1.0 |
 | `SyntyStudios` | POLYGON Sampler Pack | 207048 | 1.1.0 |
@@ -89,6 +89,15 @@ Kits 21–25 are the team's custom Blender inspection torch, forestry handset, e
 | `Assets/_Project/Audio/Resources/RoadBack/WreckRadio.ogg` | User-supplied `Audio assets/Dase Angana Chandunu Maneth ft. Rashod Dewmin Perera.mp3`, converted to a mono radio mix. Licence status unverified. |
 | `Assets/_Project/Audio/Resources/RoadBack/Mix/{Menu,Game,Butcher,Ending}.ogg` | Team handoff in `../Audio/audio-assets`. Originals are `menu.MP3`, `Game audio.MP3`, `boss battle 01.MP3` and `game ending scene.MP3`. Source licences are unverified. |
 | `Mix/{Equip,PlaceEquipment,MetalDoor,Generator,Helicopter}.ogg` | Team handoff in `../Audio/sfx`. Original filenames identify the item equip, rattling keys, opening metal door and small diesel generator clips as Freesound Community and the helicopter as clip 241421. Source licences are unverified. |
+| `Assets/_Project/Audio/Resources/RoadBack/Voices/*.ogg` (58 clips, `1.33 MB`) | AI-generated voice acting via ElevenLabs (`Eleven Multilingual v2`: `Callum - Husky Trickster` for protagonist / handset / mimic; `Daniel - Steady Broadcaster` for Coast Guard), DSP-processed locally via `ffmpeg`. Disclosed under AI assistance. |
+
+## Custom 3D diegetic mini-game props & animated Labrador (added Dec 9–10)
+
+| Folder / Assets | What | Source / licence |
+|---|---|---|
+| `Assets/_Project/Features/RoadBack/Resources/Props/*.fbx` (16 props) & `Textures/Props/*` | Custom weathered post-apocalyptic PBR 3D props (`CrackedChainLink`, `RotaryPadlock`, `RustedPryBar`, `YardChalkPlate`, `WalkieDialAssembly`, `SpringBellCrank`, `TinTagTwine`, `HeavyTimberWedge`, `GeneratorBreakerBox`, `DispatchShortwaveRadio`, `TornNoteHalves`, `CarBatteryAndClamps`, `JeepDashRadioAndBolts`, `SteelBoxWrench`, `RelaySwitchBox`, `MainlandTransmitterUnit`) + procedural PBR maps | Created in-house in Blender & Python during the jam window |
+| `Assets/_Project/Features/RoadBack/Resources/Labrador/` | Animated Labrador Retriever model + custom Blender-authored gallop, walk, tail-wag, sniff, and jaw-opening bark animation clips | Team-supplied base mesh with custom in-jam Blender animation clips |
+| `Assets/_Project/Features/RoadBack/UI/Resources/Textures/ui_jeep_*.png`, `ui_tab_fault.png` | Salvaged-metal Jeep speedometer dial & crimson fault header textures | Made in-house by `tools/ui/make_ui_textures.py` |
 
 The music transitions at menu entry, the first opening card, an active Butcher chase and the rescue after the coast guard reply. The existing rain leads the mix. The placement clip plays when the fuse, cable, gate wedge or Jeep battery is fitted.
 
