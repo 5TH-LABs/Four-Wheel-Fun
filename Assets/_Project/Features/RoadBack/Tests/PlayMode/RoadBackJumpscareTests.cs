@@ -12,7 +12,7 @@ namespace FWF.RoadBack.Tests.PlayMode
     /// <summary>
     /// The scare beats in the real scene: they place themselves without a scene edit, the gate
     /// shape is scenery the player can walk through and inspect, and firing one costs no health.
-    /// See GDD D-042.
+    /// See GDD D-046.
     /// </summary>
     public class RoadBackJumpscareTests
     {

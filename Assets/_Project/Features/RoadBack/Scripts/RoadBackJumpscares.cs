@@ -4,7 +4,7 @@ using UnityEngine.SceneManagement;
 namespace FWF.RoadBack
 {
     /// <summary>
-    /// Places the scripted scare beats (GDD D-042) when the route scene loads.
+    /// Places the scripted scare beats (GDD D-046) when the route scene loads.
     ///
     /// Built at runtime rather than authored into the scene on purpose: the cue triggers that
     /// ship today are baked into RoadBack_Graybox, and adding more that way costs another

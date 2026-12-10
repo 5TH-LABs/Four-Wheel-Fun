@@ -5,7 +5,7 @@ namespace FWF.RoadBack.Tests
 {
     /// <summary>
     /// The scare beats' placement and the lightning safety cap, checked without a scene.
-    /// See GDD D-042 for the design rules these enforce.
+    /// See GDD D-046 for the design rules these enforce.
     /// </summary>
     public class RoadBackJumpscareTests
     {
