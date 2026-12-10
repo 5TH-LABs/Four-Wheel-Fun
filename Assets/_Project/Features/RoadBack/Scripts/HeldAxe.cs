@@ -46,6 +46,10 @@ namespace FWF.RoadBack
         /// </summary>
         private void NormalizeAxeModelOrientation()
         {
+            // Ensure parent holder is level upright so old scene transforms cannot roll the axe sideways.
+            transform.localPosition = new Vector3(0.32f, -0.46f, 0.56f);
+            transform.localRotation = Quaternion.identity;
+
             var mf = GetComponentInChildren<MeshFilter>(true);
             if (mf == null || mf.sharedMesh == null) return;
 
