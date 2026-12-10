@@ -1,126 +1,188 @@
-# Last Signal: The Road Back — supporting document
+# Last Signal: The Road Back
 
-GAMORA Game Buildathon (SESA × IEEE SB, University of Kelaniya) · topic **Last Signal**
-Unity 6000.6.10f1, URP · Windows (submission build) · single player, offline
+**Supporting document** · Team Four-Wheel-Fun
+GAMORA Gaming Buildathon (SESA × IEEE Student Branch, University of Kelaniya) · Topic: **Last Signal**
+Unity 6000.6.10f1, URP · Windows 64-bit · single player, offline
 
-> **Draft.** Lines marked **TEAM:** need a person to fill or confirm them. Delete the marks before submitting.
+## 1. Game overview
 
-## 1. The game
+A small boat dies in a storm, steers for a light on the cliffs and hits the reef. You wake on the island's
+shore, climb to the coast road and find a crashed station Jeep. Its handset speaks in your own voice.
+Sneak past what patrols the compound, collect parts, restore power, repair the Jeep and send the signal.
+A voice calls you back to the shore, the brakes fail, and you wake where you started: it is a time loop.
+This time, answer the right voice, light the beacon and be found.
 
-A road trip ends with a punctured tyre beside a walled compound. A voice on a found handset says the
-only way out is to restore the station and call for help. Sneak past what patrols the yard, recover the
-parts, restore power, send the signal. Then wake beside the car: it is a time loop, and the voice is your
-own, from an earlier attempt. First-person psychological mystery and stealth, with no combat.
+It is a first-person psychological mystery with stealth and no combat. A run is designed to take 10 to 20
+minutes.
 
-**Route:** wreck → washout, turn back → chained yard gate and maintenance ladder → handset → crate puzzle
-and fuse → culvert, lookout and cable → generator → latch the radio room → dispatch radio → relay tower
-beacon → rescue → loop 2.
+**Loop 1:** shore → wrecked Jeep → ladder into the yard → walkie-talkie and crate puzzle (fuse) → ravine
+(cable) → generator, then run and latch the radio room → battery → drive the Jeep up → fit its radio into
+the station desk → a voice says "come to the shore" → the brakes fail.
 
-## 2. Controls
+**Loop 2:** use what you learned. Take the spare battery by the wreck, drive straight up, tune the correct
+band, route the five tower relays and light the beacon. The coast guard answers: "SIGNAL RECEIVED".
 
-WASD move · mouse look · Shift sprint · C/Ctrl crouch · Space hop · E use · Tab field kit ·
-hold Q sketch the patrol · J journal · M phone map · V wipe your eyes · Esc pause · F3 AI debug view.
-
-## 3. Brief requirements
+### How it meets the topic
 
 | Requirement | In the game |
 |---|---|
-| Explorable island | A coastal road and compound surrounded by sea |
-| Meaningful challenge | Three stalkers, wind gate, ravine, crate and radio puzzles |
-| Item collection and interaction | Handset, fuse, power cable, field kit |
-| Survival | 3 hits; capture, falls and mistakes cost one; at 0 you wake at the car |
-| Restore communication | Power the station, send on the double pulse, light the beacon |
-| Clear ending | Rescue, "Distress signal sent", then the loop twist |
-| Official organizer assets | `OC_HandRadio`, `OC_Crate`, `OC_PowerCable`, `OC_Radio`, `OC_Bridge` |
-| Start, restart, feedback | Safety notice, title, controls, pause, checkpoints, captions |
+| Explorable island | Shore cove, coast road, compound, ravine and relay tower, with sea on the open sides |
+| Challenge | Stalker enemies, wind gate and ravine hazards, crate, generator, radio and relay puzzles |
+| Item collection and interaction | Walkie-talkie, felling axe, fuse, power cable, battery, Jeep radio |
+| Survival | Three hits; captures, falls and mistakes cost one; checkpoints keep collected items |
+| Restore communication | Power the station, repair the desk radio, tune and transmit, light the beacon |
+| Clear ending | The loop twist, then the rescue ending in the second loop |
 
-## 4. Technical explanation
+## 2. Setup
 
-One game scene (`RoadBack_Graybox.unity`). Code lives in `Assets/_Project/Features/RoadBack/`.
-`RoadBackState` is the single source of truth: story flags only move forward, and other systems react to
-its events and properties.
+### Play the packaged game
+
+1. Unzip the game folder anywhere. Keep all the files together.
+2. Run `RoadBack.exe`. If Windows SmartScreen appears, choose **More info → Run anyway**.
+3. No installation or internet connection is needed.
+
+You need a 64-bit Windows 10 or 11 PC with a keyboard and mouse. Headphones are recommended. If the frame
+rate is low, choose a lower graphics preset under **Settings**.
+
+### Open the project in Unity
+
+1. Install Unity **6000.6.10f1** with Windows Build Support.
+2. Unzip the project and open its folder from Unity Hub. The first import takes several minutes.
+3. Open `Assets/_Project/Scenes/RoadBack_Graybox.unity` and press Play.
+4. To build, use **Tools > FWF > Build > The Road Back (Windows 64-bit)**.
+
+## 3. Controls
+
+| Key | Action | Key | Action |
+|---|---|---|---|
+| W A S D | Move | Mouse | Look |
+| Shift | Sprint | C / Ctrl | Crouch |
+| Space | Hop a low log; brake in the Jeep | E | Use, read, transmit |
+| Left click | Use the held tool | Tab | Field kit (torch, handset, tools) |
+| R | Raise the walkie-talkie | Wheel, Z / X | Tune the walkie-talkie |
+| M | Phone map | J | Journal |
+| V | Wipe rain from your eyes | Q | Knock on a crate |
+| A / D, W / S | Tune the desk radio | 1 to 5 | Choose switches, clamps and bolts at a workbench |
+| Esc | Pause, close, step back | | |
+
+## 4. Technical features
+
+- **Stalker AI:** a state machine on a NavMesh that senses by sight (a vision cone with line of sight) and
+  by hearing (noise from the player, which heavy rain masks).
+- **Hands-on puzzles:** 3D interactions for the padlock, generator breakers, battery clamps, radio bolts,
+  radio tuning and tower relays.
+- **Weather:** a rain cycle that affects stealth, a lightning storm, fog, and a custom URP Render Graph pass
+  that splashes rain on the player's eyes until wiped.
+- **Voice and sound:** 58 voice lines with captions on by default; music follows the story and chases.
+- **Interface:** UI Toolkit screens, a phone map with no signal, a field kit and a journal.
+- **Accessibility and safety:** photosensitivity notice, reduce effects, reduce camera motion, captions,
+  field of view, mouse sensitivity and separate volume settings.
+- **Performance:** graphics presets, upscaling options, object pooling, vegetation culling and capped
+  texture sizes.
+- **Testing:** automated EditMode and PlayMode tests for the game rules and project health.
+
+### Architecture
+
+The game is one scene. `RoadBackState` is the single source of truth: story flags only move forward, and
+the other systems react to its events.
 
 ```mermaid
 flowchart LR
-    Player[RoadBackPlayerController] -->|noise pulses| State[RoadBackState]
+    Player[Player controller] -->|noise| State[RoadBackState]
     Things[Interactables and hazards] -->|progress, damage| State
-    Rain[RainCycleController] -->|masks noise| State
-    State -->|events| HUD[RoadBackHUD, UI Toolkit]
-    State -->|events| Kit[RoadBackFieldKit, handset calls]
-    State -->|damage, checkpoint| FX[RoadBackScreenEffects]
-    Rain -->|intensity, shelter| FX
-    FX --> Eyes[WateryEyeController]
-    Eyes --> Pass[URP Render Graph pass, WateryEyeRain shader]
-    State <-->|noise, capture| AI[StalkerController x3]
+    Rain[Rain cycle] -->|masks noise| State
+    State -->|events| HUD[HUD, field kit, voice]
+    State -->|damage, checkpoint| FX[Screen effects]
+    State <-->|noise, capture| AI[Stalkers]
     AI --> Nav[NavMesh]
 ```
 
-### Stalker AI
-
-Each stalker is a state machine on a NavMesh. It senses by **sight** (90° cone, 12 m, line of sight) and by
-**hearing** (noise pulses from the player, which heavy rain masks).
+### Stalker behaviour
 
 ```mermaid
 stateDiagram-v2
+    direction LR
     [*] --> Patrol
-    Patrol --> Investigate: hears a noise
-    Patrol --> Pursue: sees the player for 0.7 s
-    Investigate --> Pursue: sees the player
-    Investigate --> Search: reaches the spot
-    Pursue --> Search: out of sight for 2 s
-    Search --> Patrol: 4 s, nothing found
-    Pursue --> Patrol: capture, back to checkpoint
-    Patrol --> ChaseApproach: generator started (story stalker)
-    ChaseApproach --> DoorSlam: radio room latched
-    DoorSlam --> Withdrawn
+    Patrol --> Investigate: hears noise
+    Patrol --> Pursue: sees player
+    Investigate --> Pursue: sees player
+    Investigate --> Search: reaches spot
+    Pursue --> Search: loses sight
+    Search --> Patrol: finds nothing
 ```
 
-Speeds: patrol 1.9, investigate 3.0, pursue 4.9 m/s. Capture range 1.2 m. The bridge patrol pauses under
-the beam, which the player can learn from the lookout and sketch. **F3** shows what the stalker is doing.
-
-### Performance and platform
-
-**TEAM:** add measured frame rate, test PC, build size and the optimisations made (graphics presets,
-pooling, texture caps, LODs). Use only numbers measured on the final build.
-
-## 5. Design decisions
+### Design decisions
 
 | Decision | Why |
 |---|---|
-| First person | No player animation needed; closer, more uneasy view |
-| Stealth with no combat | Keeps tension on watching and timing |
+| First person | A closer, more uneasy view, and no player body to animate |
+| Stealth without combat | Tension comes from watching and timing |
 | Rain masks footsteps | Weather the player can read and use |
-| Phone with a map and no signal | Orientation without an objective marker, and a reason to rely on the radio |
-| Captions for every handset call, on by default | The story is readable without sound |
-| No flashing; "Reduce effects" option | Photosensitivity safety |
+| A phone map with no signal | Orientation without objective markers, and a reason to need the radio |
+| Captions on by default | The story works without sound |
+| No flashing, and a "Reduce effects" option | Photosensitivity safety |
 | Time-loop ending | Turns the helpful voice into the twist |
-| Ship the Road Back instead of the first island design | It had a playable route with two days left |
 
-## 6. Challenges
+## 5. Known limitations
 
-- Changing direction late: the island prototype was parked on Dec 7 and the Road Back became the game.
-- Four people working remotely on one Unity scene; scene and prefab merges are fragile.
-- Frame rate with dense woodland and rain.
+- No save system: closing the game starts the story again. Only settings are remembered.
+- Keyboard and mouse only, with no gamepad support or key rebinding.
+- English only.
+- The submitted build is for Windows only.
+- The frame rate can drop in dense woodland and heavy rain on weaker PCs.
+- The organizer bridge and radio models came without textures, so they use flat colours.
+- The Jeep drive is a scripted sequence, not free driving.
 
-**TEAM:** add one challenge each, in your own words, and how you solved it.
+## 6. Team contributions
 
-## 7. Team contributions
-
-| Member | Work |
+| Member | Contributions |
 |---|---|
-| Tharindu | Project setup, level grey-box, player, story layer, UI Toolkit screens, phone map, screen effects |
-| Bavindu | Radio and trace prototype, graphics settings and presets, safety and title screens, animated stalker, level fixes |
-| Raheema | Road Back scene, environment models and art, field kit, audio, startup screens and comic |
-| Thumidu | **TEAM:** fill in |
+| Tharindu | Project setup and integration, level grey-box, player, story and loop structure, UI screens, phone map, screen effects, intro art |
+| Bavindu | Radio and tower prototype, graphics settings and performance, safety and title screens, animated stalker, shore start and route polish |
+| Raheema | Road Back scene and environment art, field kit, puzzles, Jeep HUD, music, sound and voices, playtest guide |
+| Thumidu | Lighting and atmosphere (fog, darkness grade, lightning storm, torch light, lighting calibrator), station circuit plate, shed bell fix |
 
-**TEAM:** confirm each row. Drawn from commit history; the `abdul6996` account is assumed to be Raheema.
+## 7. Assets
 
-## 8. Assets and licences
+### Organizer-provided
 
-The full register is [`ASSETS.md`](ASSETS.md); paste it here for the submitted copy.
-**TEAM:** it still lists licences "to confirm". Settle them, and add every new image, model and sound.
+All of these are used in the playable game.
 
-## 9. Disclosures
+| Asset | In the game | Changes |
+|---|---|---|
+| Bridge | Ravine crossing | Flat colours (no textures supplied), colliders added |
+| Power cable (Quixel Megascans `vgyiea1aw`) | The cable that restores power | Textures resized |
+| Wooden crate | Camp crate puzzle | Rescaled, texture channels packed |
+| Radio kit | Station radio, handset, walkie-talkie and desk props | Flat colours (no textures supplied) |
 
-- **AI assistance:** AI coding assistants wrote and changed a significant share of the code, tests, Blender scripts, and documents under the team's direction. Spoken dialogue across both loops (58 clips in `Assets/_Project/Audio/Resources/RoadBack/Voices/`) was generated using **ElevenLabs** (`Eleven Multilingual v2`, voices `Callum` and `Daniel`) and post-processed via `ffmpeg`. **TEAM:** confirm any additional AI-generated art/video/music before submission.
-- **Pre-existing code:** the repository was set up on Nov 15, before the build window, with project configuration, editor tools, tests and the third-party *Modular First Person Controller* (Unity Asset Store). Static scene/GUID audit confirms **the shipped game scene (`RoadBack_Graybox.unity`) has zero references to `ModularFirstPersonController`** — all shipped player movement, crouch/crawl, stamina, and interaction run 100% on custom-written `RoadBackPlayerController.cs` authored during the jam window (`Assets/ModularFirstPersonController` remains only in the unshipped legacy `Features/Player` prototype folder).
+The organizer delivery did not state authors or licences for the bridge, crate and radio kit.
+
+### Self-sourced
+
+| Source | Used for | Licence |
+|---|---|---|
+| Unity Asset Store: Free Scavenger (261065), Simple Water Shader URP (191449), Low Poly Environment Nature Free (187052), Realistic Tree Pack 1 (229716), POLYGON Sampler Pack (207048), Terrain Sample Asset Pack (145808), Particle Pack (127325), Yughues Free Ground Materials (13001) | Characters, environment, water, effects | Unity Asset Store EULA |
+| Unity Asset Store: Modular First Person Controller (189884) | Not used by the game (see section 8) | Unity Asset Store EULA |
+| [Poly Haven](https://polyhaven.com/) models, textures and sky | Environment | CC0 1.0 |
+| mint.gg road-works models | Crashed car, shed, shack, container | CC0 |
+| Gazebo model library vehicles (credits Nate Koenig, OSRF) | Hatchback, pickup, SUV | Not verified |
+| Scene kits with Poly Haven textures | Shelter, tower, bridge and other set pieces | Textures CC0; model authorship not recorded |
+| Team Blender and Python work | Inspection torch, handset, workbench, gate, masonry, puzzle props, interface textures | Own work |
+| Labrador model (supplied base mesh, team-made animations) | Dog encounter | Base mesh source not recorded |
+| Black Ops One font (Google Fonts) | Interface | SIL Open Font License 1.1 |
+| "Dase Angana Chandunu" (Maneth ft. Rashod Dewmin Perera) | Music on the wreck radio | Not verified |
+| Music tracks (menu, game, chase, ending) | Soundtrack | Not verified |
+| Sound effects, including Freesound community clips | Equip, door, generator, helicopter | Not verified |
+
+The full per-file register is in the project at `docs/ASSETS.md`.
+
+## 8. AI usage and pre-existing work
+
+- **Code and documents:** AI coding assistants wrote and changed a significant share of the code, tests,
+  Blender scripts and documents (including this one) under the team's direction.
+- **Voices:** all 58 spoken lines were generated with **ElevenLabs** (Eleven Multilingual v2, voices
+  Callum and Daniel) and processed with ffmpeg.
+- **Images:** the safety-notice background was generated with **Google Gemini**.
+- **Pre-existing work:** the repository was set up on November 15, before the build window, with project
+  configuration, editor tools, tests and the third-party Modular First Person Controller. The submitted
+  game scene does not use that controller; player movement and interaction use code written during the jam.
