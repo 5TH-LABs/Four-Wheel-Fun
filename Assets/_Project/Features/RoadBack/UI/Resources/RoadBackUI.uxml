@@ -32,11 +32,13 @@
                 <ui:Label name="prompt" class="pill prompt" />
             </ui:VisualElement>
             <ui:VisualElement class="bottom-left">
+                <!-- Vitals gauge: health, stamina and compass. Built by RoadBackVitalsBadge.
+                     It is the first child so the column stacks it above the posture badge and
+                     the key hints rather than over them. -->
+                <ui:VisualElement name="vitals" class="vitals-band" picking-mode="Ignore" />
                 <ui:Label name="posture" class="badge" />
                 <ui:Label text="Tab: Field kit  |  R: Walkie  |  M: Phone  |  J: Journal  |  Esc: Pause" class="hint" />
             </ui:VisualElement>
-            <!-- Vitals gauge: health, stamina and compass. Built by RoadBackVitalsBadge. -->
-            <ui:VisualElement name="vitals" class="center-band vitals-band" picking-mode="Ignore" />
             <ui:VisualElement class="center-band caption-band" picking-mode="Ignore">
                 <ui:VisualElement name="captions" class="captions" />
             </ui:VisualElement>
