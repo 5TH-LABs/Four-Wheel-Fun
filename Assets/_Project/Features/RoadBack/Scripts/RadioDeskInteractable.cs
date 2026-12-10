@@ -53,6 +53,8 @@ namespace FWF.RoadBack
         private Renderer worldGreenLamp;
         private Vector3 worldNeedleBasePos;
 
+        private float dialSlack, gainSlack; // drag movement not yet big enough for a whole step
+
         public float Frequency { get; private set; } = 150f;
         public float Gain { get; private set; } = 0.65f;
         public float TargetGain { get; private set; } = 0.65f;
@@ -68,10 +70,20 @@ namespace FWF.RoadBack
         public void SetGain(float value)
         {
             if (transmitting) return;
-            Gain = Mathf.Clamp01(value);
+            gainSlack = 0f;
+            Gain = SnapGain(value);
         }
 
-        public void NudgeGain(float delta) => SetGain(Gain + delta);
+        public void NudgeGain(float delta)
+        {
+            if (transmitting) return;
+            float target = Gain + gainSlack + delta;
+            float snapped = Mathf.Round(target / GainStep) * GainStep;
+            gainSlack = target - snapped;
+            Gain = Mathf.Clamp01(snapped);
+        }
+
+        private static float SnapGain(float value) => Mathf.Clamp01(Mathf.Round(value / GainStep) * GainStep);
 
         public void Configure(RadioRoomDoorLatch latch, AudioSource audioSrc, Light deskLamp)
         {
@@ -206,7 +218,7 @@ namespace FWF.RoadBack
             if (transmitting || panelOpen) return;
 
             panelOpen = true;
-            if (player != null) Gain = 0.22f; // real players must dial in Gain as well as Frequency
+            if (player != null) SetGain(0.2f); // real players must dial in Gain as well as Frequency
             StatusMessage = "Match Frequency AND Gain (Z/X) to lock the drifting rescue carrier.";
             Tick(0f, Time.unscaledTime);
             if (hud != null) hud.OpenRadioPanel(this);
@@ -215,10 +227,15 @@ namespace FWF.RoadBack
         public void SetFrequency(float value)
         {
             if (transmitting) return;
-            Frequency = band.Clamp(value);
+            dialSlack = 0f;
+            Frequency = band.Clamp(RadioBand.Snap(value));
         }
 
-        public void Nudge(float delta) => SetFrequency(Frequency + delta);
+        public void Nudge(float delta)
+        {
+            if (transmitting) return;
+            Frequency = band.Turn(Frequency, delta, ref dialSlack);
+        }
 
         /// <summary>One step of listening: what is on the dial and how far the lock has filled.</summary>
         public void Tick(float deltaTime, float time)
@@ -274,7 +291,7 @@ namespace FWF.RoadBack
             Caption = Station == null
                 ? "[Heavy static.]"
                 : $"[{WalkieTuner.HissWord(Station, Clarity)}]  " +
-                  RadioBand.Garble(Station.Lines[lineIndex], Station.Clean && Clarity >= 0.5f ? 1f : Clarity, lineIndex + 29);
+                  RadioBand.Garble(Station.Lines[lineIndex], Station.Clean && Clarity >= LockClarity ? 1f : Clarity, lineIndex + 29);
         }
 
         public void Transmit()

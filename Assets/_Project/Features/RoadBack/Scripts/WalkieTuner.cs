@@ -31,6 +31,7 @@ namespace FWF.RoadBack
         private string shownStationId;
         private bool hijackWarned;
         private bool hijackActive;
+        private float dialSlack;
 
         // Diegetic 3D WalkieDialAssembly mounted onto the held handset
         private GameObject dialAssembly;
@@ -47,7 +48,11 @@ namespace FWF.RoadBack
         public string Readout { get; private set; } = "";
         public string Heard { get; private set; } = "";
 
-        public void SetFrequency(float value) => Frequency = band.Clamp(Mathf.Round(value * 1000f) / 1000f);
+        public void SetFrequency(float value)
+        {
+            dialSlack = 0f;
+            Frequency = band.Clamp(RadioBand.Snap(value));
+        }
 
         private void Awake()
         {
@@ -221,7 +226,9 @@ namespace FWF.RoadBack
             }
 
             hijackActive = true;
-            Frequency = band.Clamp(Mathf.MoveTowards(Frequency, nearbyTrap.Frequency, HijackPullSpeed * deltaTime));
+            float from = Frequency + dialSlack;
+            float pull = Mathf.MoveTowards(from, nearbyTrap.Frequency, HijackPullSpeed * deltaTime) - from;
+            Frequency = band.Turn(Frequency, pull, ref dialSlack);
             if (!hijackWarned && state != null)
             {
                 hijackWarned = true;
