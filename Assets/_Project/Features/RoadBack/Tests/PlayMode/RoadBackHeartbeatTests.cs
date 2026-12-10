@@ -88,7 +88,7 @@ namespace FWF.RoadBack.Tests.PlayMode
                 "The ring and the call itself should not share one source.");
 
             // Nothing is waiting on a fresh run, so it should be silent.
-            Assert.IsFalse(RoadBackFieldKit.ShouldRing(kit.Pending, RoadBackState.Instance) && !ring.isPlaying,
+            Assert.IsFalse(RoadBackFieldKit.ShouldRing(kit.Pending, false, RoadBackState.Instance) && !ring.isPlaying,
                 "If a call were waiting the handset should be ringing.");
         }
 

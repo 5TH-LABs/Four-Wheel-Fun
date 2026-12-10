@@ -133,7 +133,21 @@ namespace FWF.RoadBack
         const string RingResource = "RoadBack/Mix/Ringtone";
 
         /// <summary>How loud the ring is before the player's SFX setting.</summary>
-        public const float RingVolume = 0.55f;
+        public const float RingVolume = 0.9f;
+
+        /// <summary>
+        /// The tone opens with about 1.4 s of dead air before the first ring. Playback starts
+        /// past it so the handset is heard at once; the loop keeps the silence afterwards, where
+        /// it works as the gap between rings.
+        /// </summary>
+        public const float RingLeadIn = 1.35f;
+
+        /// <summary>
+        /// How far the ring drops out of the way while someone is speaking. It ducks rather than
+        /// stopping: a phone does not stop ringing because a voice came on the radio, and
+        /// stopping it would rewind the tone back into its dead air.
+        /// </summary>
+        public const float RingDuck = 0.35f;
         CharacterController motor;
         RoadBackPlayerController driver;
         RoadBackPhoneMap phoneMap;
@@ -311,25 +325,34 @@ namespace FWF.RoadBack
         }
 
         /// <summary>
-        /// Whether the handset should be ringing this frame: a call is waiting and nothing has
-        /// taken the player's attention away from it.
+        /// Whether the handset should be ringing this frame. A waiting call rings until it is
+        /// answered, and only a pause stops it: a phone does not go quiet because the Butcher is
+        /// about or because someone is talking. Those cases duck it instead, through
+        /// <see cref="RingDuck"/>.
         /// </summary>
-        public static bool ShouldRing(bool canAlert, RoadBackState state) =>
-            canAlert && state != null && !state.IsPaused && !state.IsInModalPanel;
+        public static bool ShouldRing(bool pending, bool answered, RoadBackState state) =>
+            pending && !answered && state != null && !state.IsPaused;
 
-        /// <summary>Starts or stops the ringing loop, and keeps it under the player's SFX volume.</summary>
-        void UpdateRing(bool ringing)
+        /// <summary>
+        /// Starts, ducks or holds the ringing loop. It is paused rather than stopped while the
+        /// game is paused, because stopping rewinds the tone into its opening silence and the
+        /// next ring would be inaudible.
+        /// </summary>
+        void UpdateRing(bool ringing, bool ducked)
         {
             if (ringAudio == null || ringAudio.clip == null) return;
-            if (ringing)
+
+            if (!ringing)
             {
-                ringAudio.volume = RingVolume * RoadBackGraphicsSettings.CurrentSfxVolume;
-                if (!ringAudio.isPlaying) ringAudio.Play();
+                if (ringAudio.isPlaying) ringAudio.Stop();
+                return;
             }
-            else if (ringAudio.isPlaying)
-            {
-                ringAudio.Stop();
-            }
+
+            ringAudio.volume = RingVolume * (ducked ? RingDuck : 1f) * RoadBackGraphicsSettings.CurrentSfxVolume;
+            if (ringAudio.isPlaying) return;
+            ringAudio.Play();
+            // Skip the dead air at the head of the clip so the first ring lands immediately.
+            if (ringAudio.time < RingLeadIn) ringAudio.time = RingLeadIn;
         }
 
         public void RestoreCheckpointSnapshot()
@@ -340,7 +363,7 @@ namespace FWF.RoadBack
                 activeCallRoutine = null;
             }
             if (handsetAudio && handsetAudio.isPlaying) handsetAudio.Stop();
-            UpdateRing(false);
+            UpdateRing(false, false);
             speaking = false;
             activeCallIndex = -1;
             Climbing = false;
@@ -444,7 +467,11 @@ namespace FWF.RoadBack
             // The handset rings for as long as the call is waiting, and stops the moment it is
             // answered. The clip carries its own pauses between rings, so it simply loops.
             // It also holds off while a voice line is playing, so the ring never talks over it (RB-04).
-            UpdateRing(ShouldRing(canAlert, State) && !RoadBackVoicePlayer.IsAnyVoicePlaying);
+            // The ring follows the call itself, not the alert conditions the LED uses: it is the
+            // phone ringing, so it keeps ringing until the call is taken. A voice line or the
+            // Butcher ducks it out of the way rather than silencing it.
+            UpdateRing(ShouldRing(Pending, speaking, State),
+                       RoadBackVoicePlayer.IsAnyVoicePlaying || IsThreatActive || State.IsInModalPanel);
 
             // Handle landing inside the yard OR recovering cleanly if player drops back outside!
             if (awaitingDescent && motor && motor.isGrounded)
