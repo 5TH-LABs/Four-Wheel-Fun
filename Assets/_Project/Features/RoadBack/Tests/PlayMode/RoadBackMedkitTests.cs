@@ -4,6 +4,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.UIElements;
 #if UNITY_EDITOR
 using UnityEditor.SceneManagement;
 #endif
@@ -48,7 +49,7 @@ namespace FWF.RoadBack.Tests.PlayMode
             state.TakeDamage();
             yield return null;
             yield return null;
-            Assert.AreEqual(28f, hud.Root.Q<UnityEngine.UIElements.Label>("health").style.fontSize.value.value,
+            Assert.AreEqual(28f, hud.Root.Q<Label>("health").style.fontSize.value.value,
                 "The hurt effect still finds the health readout inside the new gauge.");
 
             while (state.TakeDamage()) { }
