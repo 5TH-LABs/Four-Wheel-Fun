@@ -25,6 +25,10 @@
                 <ui:Label name="fps" class="badge fps" />
             </ui:VisualElement>
             <ui:VisualElement name="crosshair" class="crosshair" />
+            <ui:VisualElement name="dog-indicator" class="dog-indicator" picking-mode="Ignore">
+                <ui:VisualElement class="dog-diamond" picking-mode="Ignore" />
+                <ui:Label name="dog-indicator-text" class="dog-indicator-text" picking-mode="Ignore" />
+            </ui:VisualElement>
             <ui:VisualElement class="center-band toast-band" picking-mode="Ignore">
                 <ui:Label name="toast" class="pill" />
             </ui:VisualElement>

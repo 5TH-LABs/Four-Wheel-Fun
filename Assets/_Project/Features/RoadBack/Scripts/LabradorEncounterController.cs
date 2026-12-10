@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using UnityEngine;
+using UnityEngine.AI;
 using UnityEngine.Animations;
 using UnityEngine.Playables;
 
@@ -8,38 +9,10 @@ namespace FWF.RoadBack
 {
     public enum LabradorStage
     {
-        Inactive,
-        WaitingForGameplay,
-        WaitingForPassCar,
-        BarkingAtBarricade,
-        RunningOutFromBarricade,
-        WaitingAtBarricade,
-        GreetingThenScare,
-        RunningBackToWreck,
-        WaitingOnReturnBend,
-        RunningToWreckJunction,
-        WaitingByWreckForSpur,
-        RunningToFallenTree,
-        WaitingBeforeFallenTree,
-        RunningToBuildingApproach,
-        WaitingOutsideBuilding,
-        FleeingIntoBuildingFog,
-        Loop2WaitingAtTarp,
-        Loop2TrottingIntoMist,
-        Completed
+        Inactive, Leading, Waiting, Following, GreetingThenScare, Riding
     }
 
-    /// <summary>
-    /// Drives the animated Labrador dog encounter across both loops (runtime-spawned on RoadBackState
-    /// so RoadBack_Graybox.unity stays untouched).
-    /// - Loop 1: Silent until passing the wrecked Jeep -> barking rings out from the yellow-and-black
-    ///   hairpin dead-end barricade & yellow tripod worklight -> dog runs partway out from the barricade
-    ///   toward the road/wreck -> approaching triggers a greeting & "something behind you" horror scare
-    ///   -> dog gallops back toward the wreck and down the unlocked forestry trail to the Forestry Yard
-    ///   building, where sudden thick mist rolls in and conceals its disappearance.
-    /// - Loop 2 ("Last Signal"): Labrador sits beside the boat-ramp tarp (or beached boat fallback)
-    ///   sniffing and barking gently to point out the spare battery before walking into coastal mist.
-    /// </summary>
+    /// <summary>One companion rig for the whole Road Back run. Movement owns the root; clips pose the dog.</summary>
     public sealed class LabradorEncounterController : MonoBehaviour
     {
         private const string ModelResourcePath = "Labrador/LabradorDog";
@@ -47,461 +20,594 @@ namespace FWF.RoadBack
         private const string NormalResourcePath = "Labrador/Textures/Labrador_Normal";
         private const string MetalSmoothResourcePath = "Labrador/Textures/Labrador_MetallicSmoothness";
 
-        // Key grounded landmarks matching RoadBack_Graybox geometry
-        private static readonly Vector3 WreckCarSpot = new Vector3(24.4f, 2.04f, 26.64f);
-        // Yellow-and-black Jersey barriers (Washout_Jersey_42..44) + Washout_AFrame + Tripod_Washout yellow light
-        private static readonly Vector3 YellowBarricadeSpot = new Vector3(19.6f, 2.0f, 45.8f);
-        private static readonly Vector3 BarricadeForwardSpot = new Vector3(21.2f, 2.0f, 45.8f);
-        private static readonly Vector3 WreckJunctionSpot = new Vector3(31.5f, 2.0f, 24.0f);
-        private static readonly Vector3[] ReturnToWreckJunctionRoute =
+        private static readonly Vector3 Wreck = new Vector3(24.4f, 2f, 26.64f);
+        private static readonly Vector3 DefaultRoadClosedPost = new Vector3(20.6f, 2f, 45.8f);
+        private static readonly Vector3 BlockadeTunnelCenter = new Vector3(44.8f, 2.5f, 43.0f);
+        private const float DiscoveryDistance = 7.5f;
+        private const float CallBarkInterval = 4.2f;
+        private const float InteractiveBarkCooldown = 12f;
+        private const float BarkAnimHoldSeconds = 0.65f;
+        private static readonly Vector3[] Hairpin =
         {
-            new Vector3(34.8f, 2.0f, 29.8f),
-            new Vector3(31.5f, 2.0f, 24.0f)
+            new Vector3(34.8f, 2f, 29.8f), new Vector3(36.6f, 2f, 38.2f),
+            new Vector3(32.8f, 2f, 45.6f), new Vector3(21.2f, 2f, 45.8f)
         };
-        private static readonly Vector3[] SpurToFallenTreeRoute =
+        private static readonly Vector3[] BackToWreck =
         {
-            // Clear cleanly around the east end of GR_CrashS_32 (X_max=34.0, Z=20.6) without touching OldRoad_Jersey_42 (36.8, 23.0)
-            new Vector3(34.6f, 2.00f, 22.3f),
-            new Vector3(35.5f, 2.05f, 19.4f),
-            new Vector3(41.8f, 2.30f, 21.6f),
-            new Vector3(45.8f, 2.50f, 31.5f),
-            new Vector3(45.3f, 2.60f, 37.8f)
+            Hairpin[2], Hairpin[1], Hairpin[0], new Vector3(30.4f, 2f, 25.1f)
         };
-        private static readonly Vector3[] FallenTreeToBuildingRoute =
+        private static readonly Vector3[] Forestry =
         {
-            new Vector3(45.0f, 2.60f, 41.0f),
-            new Vector3(45.0f, 2.60f, 43.0f),
-            new Vector3(44.8f, 2.60f, 45.6f),
-            new Vector3(43.2f, 2.85f, 50.0f)
+            new Vector3(34.6f, 2f, 22.3f), new Vector3(35.5f, 2f, 19.4f),
+            new Vector3(41.8f, 2.3f, 21.6f), new Vector3(45.8f, 2.5f, 31.5f),
+            new Vector3(45f, 2.6f, 41f), new Vector3(44.8f, 2.6f, 45.6f),
+            new Vector3(43.2f, 2.85f, 50f)
         };
-        private static readonly Vector3 BuildingFogSpot = new Vector3(46.8f, 3.0f, 53.2f);
-        private static readonly Vector3 DefaultShoreFallbackSpot = new Vector3(-5.6f, 1.1f, 40.4f);
+        private const float WaitDistance = 13.5f, ResumeDistance = 8.5f;
+        private const float TurnSpeedDeg = 290f;
+        private const float DogCollisionRadius = 0.24f, DogCollisionHeight = 0.48f;
+        private static readonly float[] SteerAngles = { 25f, -25f, 50f, -50f, 75f, -75f, 105f, -105f };
 
-        private const float GallopSpeed = 6.2f;
-        private const float WalkSpeed = 2.6f;
-        private const float TurnSpeedDeg = 460f;
-        private const float ApproachRadius = 5.6f;
-        private const float ChaseNudgeRadius = 9.0f;
-        private const float DogCollisionRadius = 0.24f;
-        private const float DogCollisionHeight = 0.48f;
-        private static readonly float[] SteerAngles = { 28f, -28f, 56f, -56f, 84f, -84f };
-
-        private enum DogAnimState { IdleTailWag, HeadTilt, Walk, RunGallop, BarkAlert, Greeting, SniffLookUp }
-
-        public LabradorStage Stage { get; private set; } = LabradorStage.Inactive;
+        private enum DogAnimState { IdleTailWag, HeadTilt, Walk, Trot, RunGallop, BarkAlert, Greeting, SitDown, Seated, StandUp, TurnLeft, TurnRight }
+        public LabradorStage Stage { get; private set; }
         public Transform DogTransform => dogRoot;
-        public bool IsDogVisible => dogRoot != null && dogRoot.gameObject.activeSelf;
+        public Transform GuidanceTarget { get; private set; }
+        public bool IsDogVisible => dogRoot && dogRoot.gameObject.activeInHierarchy;
         public bool IsBlockedByObstacle { get; private set; }
+        public bool IsDiscovered { get; private set; }
+        public int InteractiveBarkCount { get; private set; }
+        public Vector3 RoadClosedSpot => roadClosedPost;
+        public string CurrentClipName => currentClip != null ? currentClip.name : string.Empty;
 
         private RoadBackState state;
         private RoadBackPlayerController player;
         private RoadReturnTrigger roadReturnTrigger;
-        private Transform dogRoot;
+        private RoadBackFieldKit kit;
+        private LabradorWaypoints waypoints;
+        private Transform dogRoot, vehicle, hood;
         private readonly RaycastHit[] sweepBuffer = new RaycastHit[16];
         private Material furMaterial;
         private SkinnedMeshRenderer bodyRenderer;
-        private int blinkBlendShape = -1;
-        private int breathBlendShape = -1;
+        private int blinkBlendShape = -1, breathBlendShape = -1;
+        private float blinkTimer = 2.4f;
 
-        // PlayableGraph animation mixer
         private PlayableGraph playableGraph;
         private AnimationMixerPlayable mixer;
-        private AnimationClip clipIdleTailWag;
-        private AnimationClip clipHeadTilt;
-        private AnimationClip clipWalkNatural;
-        private AnimationClip clipRunGallop;
-        private AnimationClip clipBarkAlert;
-        private AnimationClip clipGreeting;
-        private AnimationClip clipSniffLookUp;
-        private AnimationClipPlayable currentPlayable;
-        private AnimationClipPlayable previousPlayable;
+        private AnimationClip clipIdleTailWag, clipHeadTilt, clipWalkNatural, clipRunGallop, clipBarkAlert, clipGreeting;
+        private AnimationClip clipTrot, clipSit, clipSeated, clipStand, clipLeft, clipRight;
+        private AnimationClipPlayable currentPlayable, previousPlayable;
         private AnimationClip currentClip;
-        private AnimationClip previousClip;
         private float blendTimer;
-        private float blendDuration = 0.18f;
-        private DogAnimState activeAnim = DogAnimState.IdleTailWag;
-        private DogAnimState restingAnimAfterBark = DogAnimState.IdleTailWag;
-        private float barkAnimEndTime;
+        private const float blendDuration = 0.14f;
+        private DogAnimState activeAnim;
         private bool animFrozen;
 
-        // State timers & route tracking
-        private float nextBarkTime;
-        private float blinkTimer = 2.4f;
-        private Vector3[] activeRoute;
-        private int activeRouteIndex;
-        private float activeMoveSpeed = GallopSpeed;
-        private LabradorStage stageAfterRoute;
+        private Vector3[] route;
+        private int routeIndex;
+        private bool passedWreck, greeted, heldBack, arrived, riding;
+        private bool crossedYard, crossedCulvert;
+        private Vector3 roadClosedPost = DefaultRoadClosedPost;
+        private Transform lastBarkedTarget;
+        private bool wreckCallStarted;
+        private float nextCallBarkAt, nextInteractiveBarkAt, barkAnimUntil, stuckTimer;
+        private float idleTime, turnStart, turnAngle, lastProgressTime;
+        private Vector3 progressPosition;
+        private NavMeshPath path;
+        private readonly Vector3[] corners = new Vector3[128];
+        private int cornerCount, cornerIndex;
+        private Vector3 pathTarget;
+        private float repathAt, resolveAt;
         private Coroutine activeSequence;
-        private bool loop2CaptionShown;
-        private bool loop2UsingTarp;
-        private Vector3 loop2AnchorPos;
 
         private IEnumerator Start()
         {
-            // Prewarm mist texture & URP particle material once on load to prevent first-frame shader hitch (M-8)
-            LabradorFogVeil.Prewarm();
-
-            // Wait one frame so RoadBackLastSignalLoop and scene references initialize cleanly.
+            path = new NavMeshPath();
             yield return null;
             state = RoadBackState.Instance;
             player = FindAnyObjectByType<RoadBackPlayerController>();
-            if (state == null || player == null)
-            {
-                Stage = LabradorStage.Inactive;
-                yield break;
-            }
-
-            if (RoadBackState.IsLastSignalLoop)
-            {
-                SetupLoop2();
-            }
-            else
-            {
-                // Run the Loop 1 encounter only in scenes containing the opening hairpin road route.
-                roadReturnTrigger = FindAnyObjectByType<RoadReturnTrigger>();
-                if (roadReturnTrigger == null)
-                {
-                    Stage = LabradorStage.Inactive;
-                    yield break;
-                }
-                SetupLoop1();
-            }
+            roadReturnTrigger = FindAnyObjectByType<RoadReturnTrigger>();
+            if (!state || !player || !roadReturnTrigger) yield break;
+            kit = player.GetComponent<RoadBackFieldKit>();
+            waypoints = new LabradorWaypoints(state, kit);
+            vehicle = GameObject.Find("Wreck Jeep")?.transform;
+            hood = vehicle ? vehicle.Find("Hood") : null;
+            roadClosedPost = ResolveRoadClosedSpot();
+            BuildDogRig();
+            player.Teleported += OnPlayerMovedOrRestored;
+            state.CheckpointRestored += OnPlayerMovedOrRestored;
+            if (ShouldStartAtRoadClosed()) PlaceAtRoadClosedPost();
+            else { IsDiscovered = true; RejoinPlayer(); }
         }
 
-        private void SetupLoop1()
+        private Vector3 ResolveRoadClosedSpot()
         {
-            if (state.FuseCollected || state.CableCollected || state.GeneratorRunning ||
-                state.ActiveCheckpoint != RoadBackCheckpoint.Wreck)
+            var sign = GameObject.Find("Washout_AFrame");
+            if (sign != null)
             {
-                Stage = LabradorStage.Completed;
+                Vector3 p = sign.transform.position + new Vector3(2.2f, 0f, 0f);
+                p.y = SampleGroundY(p.x, p.z, sign.transform.position.y);
+                return p;
+            }
+            Vector3 fallback = DefaultRoadClosedPost;
+            fallback.y = SampleGroundY(fallback.x, fallback.z, fallback.y);
+            return fallback;
+        }
+
+        private bool ShouldStartAtRoadClosed() =>
+            state != null &&
+            !RoadBackState.IsLastSignalLoop &&
+            !state.FuseCollected &&
+            !state.WashoutReached &&
+            !state.RoadReturned &&
+            state.ActiveCheckpoint == RoadBackCheckpoint.Wreck;
+
+        private void PlaceAtRoadClosedPost()
+        {
+            StopActiveSequence();
+            SetAnimFrozen(false);
+            IsDiscovered = false;
+            passedWreck = false;
+            greeted = false;
+            heldBack = arrived = false;
+            lastBarkedTarget = null;
+            wreckCallStarted = false;
+            nextCallBarkAt = barkAnimUntil = nextInteractiveBarkAt = stuckTimer = 0f;
+            idleTime = resolveAt = repathAt = 0f;
+            GuidanceTarget = null;
+            route = null;
+            routeIndex = 0;
+            roadClosedPost = ResolveRoadClosedSpot();
+            PlaceDogGrounded(roadClosedPost, 90f);
+            PlayAnim(DogAnimState.Seated, immediate: true);
+            Stage = LabradorStage.Waiting;
+            lastProgressTime = Time.time;
+            progressPosition = dogRoot.position;
+        }
+
+        private void OnPlayerMovedOrRestored()
+        {
+            if (!IsDiscovered && ShouldStartAtRoadClosed())
+            {
+                // Keep the dog waiting at the washout Road Closed barricade during Loop 1 start until discovered in Update().
+                PlaceAtRoadClosedPost();
                 return;
             }
+            RejoinPlayer();
+        }
 
-            BuildDogRig();
-            PlaceDogGrounded(YellowBarricadeSpot, 90f);
-            restingAnimAfterBark = DogAnimState.IdleTailWag;
+        private void RejoinPlayer()
+        {
+            if (riding && state.JeepDriving) return;
+            StopActiveSequence();
+            SetAnimFrozen(false);
+            Vector3 p = player.transform.position;
+            Vector3 behind = -player.transform.forward;
+            // Check both shoulders before using the same clear footprint as the player.
+            foreach (float angle in SteerAngles)
+            {
+                Vector3 side = Quaternion.Euler(0f, angle, 0f) * behind;
+                if (CastBlocked(p, side, 1.35f, out _)) continue;
+                Vector3 candidate = p + side * 1.35f;
+                float floor = SampleGroundY(candidate.x, candidate.z, p.y);
+                if (Mathf.Abs(floor - p.y) > 1.1f) continue;
+                p = new Vector3(candidate.x, floor, candidate.z);
+                break;
+            }
+            PlaceDogGrounded(p, player.Yaw);
             PlayAnim(DogAnimState.IdleTailWag, immediate: true);
-            Stage = LabradorStage.WaitingForGameplay;
-        }
-
-        private void SetupLoop2()
-        {
-            if (state.JeepParts != JeepPartsStage.NoBattery)
-            {
-                Stage = LabradorStage.Completed;
-                return;
-            }
-
-            BuildDogRig();
-            ResolveLoop2Spot(out Vector3 dogPos, out Vector3 lookTarget);
-            loop2AnchorPos = lookTarget;
-            Vector3 toTarget = lookTarget - dogPos;
-            toTarget.y = 0f;
-            float yaw = toTarget.sqrMagnitude > 0.01f
-                ? Quaternion.LookRotation(toTarget.normalized).eulerAngles.y
-                : 210f;
-            PlaceDogGrounded(dogPos, yaw);
-            restingAnimAfterBark = DogAnimState.SniffLookUp;
-            PlayAnim(DogAnimState.SniffLookUp, immediate: true);
-            nextBarkTime = Time.time + 3.0f;
-            Stage = LabradorStage.WaitingForGameplay;
-        }
-
-        private void ResolveLoop2Spot(out Vector3 dogPos, out Vector3 lookTarget)
-        {
-            loop2UsingTarp = false;
-
-            // 1. Prefer the actual boat-ramp tarp / spare battery interactable if placed in this scene.
-            GameObject tarpObj = GameObject.Find("Jeep Spare Battery") ?? GameObject.Find("Boat ramp rack");
-            if (tarpObj == null)
-            {
-                foreach (var inter in FindObjectsByType<RoadBackInteractable>(FindObjectsInactive.Exclude))
-                {
-                    if (inter == null || string.IsNullOrEmpty(inter.Prompt)) continue;
-                    if (inter.Prompt.IndexOf("spare battery", StringComparison.OrdinalIgnoreCase) >= 0)
-                    {
-                        tarpObj = inter.gameObject;
-                        break;
-                    }
-                }
-            }
-
-            if (tarpObj != null)
-            {
-                loop2UsingTarp = true;
-                lookTarget = tarpObj.transform.position;
-                // RB-21: Stage the Loop 2 Labrador visibly on the open road shoulder in front of the tarp (toward the Jeep headlamps),
-                // never hidden behind the tarp/guardrail where the player hears ghost barking without seeing a dog.
-                dogPos = new Vector3(lookTarget.x + 1.15f, lookTarget.y, lookTarget.z + 1.55f);
-                return;
-            }
-
-            // 2. Graceful fallback in RoadBack_Graybox beside the beached boat on the starter cove shore.
-            GameObject boat = GameObject.Find("Wrecked boat (beached)");
-            if (boat != null)
-            {
-                lookTarget = boat.transform.position;
-                dogPos = lookTarget + new Vector3(1.75f, 0f, 0.45f);
-                return;
-            }
-
-            lookTarget = DefaultShoreFallbackSpot + new Vector3(-1.5f, 0f, -0.4f);
-            dogPos = DefaultShoreFallbackSpot;
+            Stage = LabradorStage.Following;
+            heldBack = arrived = false;
+            idleTime = resolveAt = repathAt = 0f;
+            lastProgressTime = Time.time;
+            progressPosition = dogRoot.position;
+            GuidanceTarget = null;
+            route = null;
+            routeIndex = 0;
+            crossedYard = kit && kit.Entered;
+            crossedCulvert = kit && kit.ClearedCulvert;
         }
 
         private void Update()
         {
-            if (Stage == LabradorStage.Inactive || Stage == LabradorStage.Completed) return;
-            if (state == null || player == null) return;
-            if (state.IsPaused || state.EndingPlayed) return;
-
+            if (!dogRoot || !player || !state || state.IsPaused || state.IsInStartFlow || RoadBackWakeUp.IsWaking) return;
             UpdateAnimationBlend(Time.deltaTime);
-            UpdateBarkAnimRecovery();
             UpdateBlendShapes(Time.deltaTime);
-
-            if (Stage == LabradorStage.WaitingForGameplay)
+            if (state.JeepDriving)
             {
-                if (state.IsInStartFlow || RoadBackWakeUp.IsWaking) return;
-
-                if (RoadBackState.IsLastSignalLoop)
+                if (vehicle && hood)
                 {
-                    nextBarkTime = Time.time + 2.2f;
-                    Stage = LabradorStage.Loop2WaitingAtTarp;
+                    Vector3 forward = Vector3.ProjectOnPlane(hood.position - vehicle.position, Vector3.up).normalized;
+                    dogRoot.SetPositionAndRotation(hood.position - forward * 1.65f - Vector3.up * 0.38f,
+                        forward.sqrMagnitude > 0.01f ? Quaternion.LookRotation(forward) : vehicle.rotation);
                 }
-                else
-                {
-                    Stage = LabradorStage.WaitingForPassCar;
-                }
+                if (!riding) PlayAnim(DogAnimState.Seated);
+                riding = true;
+                Stage = LabradorStage.Riding;
+                return;
+            }
+            if (riding) { riding = false; RejoinPlayer(); }
+            if (state.EndingPlayed || state.IsTransitioning) return;
+            if (kit && ((kit.Entered && !crossedYard) || (kit.ClearedCulvert && !crossedCulvert)))
+            {
+                // The ladder drop and crouch tube cross gaps carved out of the humanoid navigation mesh.
+                if (FlatDistance(player.transform.position, dogRoot.position) > 3f ||
+                    Mathf.Abs(player.transform.position.y - dogRoot.position.y) > 1.2f) RejoinPlayer();
+                crossedYard = kit.Entered;
+                crossedCulvert = kit.ClearedCulvert;
+            }
+            if (Stage == LabradorStage.GreetingThenScare) return;
+            if (state.IsInModalPanel || (kit && (kit.Climbing || kit.AwaitingDescent)))
+            {
+                Rest(player.transform.position);
                 return;
             }
 
-            if (RoadBackState.IsLastSignalLoop)
+            bool opening = !RoadBackState.IsLastSignalLoop && !state.FuseCollected && state.ActiveCheckpoint == RoadBackCheckpoint.Wreck;
+            if (!IsDiscovered)
             {
-                UpdateLoop2();
+                if (!opening || state.WashoutReached || state.RoadReturned)
+                {
+                    IsDiscovered = true;
+                    passedWreck = true;
+                }
+                else
+                {
+                    float distToPlayer = FlatDistance(player.transform.position, dogRoot.position);
+                    if (distToPlayer <= DiscoveryDistance)
+                    {
+                        IsDiscovered = true;
+                        passedWreck = true;
+                        greeted = true;
+                        Stage = LabradorStage.GreetingThenScare;
+                        activeSequence = StartCoroutine(GreetingAndScareRoutine());
+                        return;
+                    }
+                    else
+                    {
+                        Stage = LabradorStage.Waiting;
+                        // Once the player reaches the Wreck Jeep for the first time, bark continuously
+                        // from the washout Road Closed barricade until the player comes and finds the dog.
+                        if (!wreckCallStarted && (state.WreckReached || FlatDistance(player.transform.position, Wreck) <= 7.5f))
+                        {
+                            wreckCallStarted = true;
+                            nextCallBarkAt = 0f;
+                            if (RoadBackVoicePlayer.Instance != null)
+                                RoadBackVoicePlayer.Instance.TriggerLabradorBarkHeard();
+                            else
+                                state.AddCaption("You \u00b7 \"What is that barking sound? Maybe I should go and check.\"", 4.8f);
+                            state.SetObjective("Follow the barking up the road.");
+                        }
+                        if (wreckCallStarted && Time.time >= nextCallBarkAt)
+                        {
+                            nextCallBarkAt = Time.time + CallBarkInterval;
+                            barkAnimUntil = Time.time + BarkAnimHoldSeconds;
+                            PlayAnim(DogAnimState.BarkAlert, restart: true);
+                            PlayDogBarkAudio(doubleBark: true, warning: false, volume: 0.90f, maxDistance: 60f, pitch: 1.02f);
+                        }
+                        if (distToPlayer <= 16f) FacePoint(player.transform.position, 180f);
+                        return;
+                    }
+                }
+            }
+
+            Vector3[] nextRoute = null;
+            if (opening && !state.RoadReturned && (passedWreck || state.WashoutReached))
+                nextRoute = state.WashoutReached ? BackToWreck : Hairpin;
+            else if (opening && state.RoadReturned && kit && !kit.GateChecked && !kit.Entered)
+                nextRoute = Forestry;
+            if (route != nextRoute)
+            {
+                route = nextRoute;
+                routeIndex = 0;
+                // A player can reach the washout or unlock the spur independently of the dog.
+                if (route != null)
+                    for (int i = 1; i < route.Length; i++)
+                        if (FlatDistance(dogRoot.position, route[i]) < FlatDistance(dogRoot.position, route[routeIndex])) routeIndex = i;
+                ResetDestination();
+            }
+            if (route == Hairpin && !greeted && FlatDistance(player.transform.position, Hairpin[3]) <= 5.6f &&
+                FlatDistance(dogRoot.position, Hairpin[3]) <= 5f && FlatDistance(dogRoot.position, player.transform.position) <= 5.6f)
+            {
+                greeted = true;
+                Stage = LabradorStage.GreetingThenScare;
+                activeSequence = StartCoroutine(GreetingAndScareRoutine());
+                return;
+            }
+            if (route != null && routeIndex < route.Length)
+            {
+                Guide(route[routeIndex], 0.65f);
+                if (FlatDistance(dogRoot.position, route[routeIndex]) <= 0.68f)
+                {
+                    routeIndex++;
+                    ResetDestination();
+                }
+                return;
+            }
+            if (opening && !state.RoadReturned)
+            {
+                if (!passedWreck && !state.WashoutReached) Guide(Wreck, 2.4f);
+                else FollowOrRest();
+                return;
+            }
+
+            if (Time.time >= resolveAt || (GuidanceTarget && !GuidanceTarget.gameObject.activeInHierarchy))
+            {
+                resolveAt = Time.time + 0.2f;
+                Transform next = waypoints.Next(player.transform.position);
+                if (next != GuidanceTarget)
+                {
+                    GuidanceTarget = next;
+                    if (next != lastBarkedTarget) lastBarkedTarget = null;
+                    ResetDestination();
+                }
+            }
+            if (GuidanceTarget && !arrived)
+            {
+                Guide(GuidanceTarget.position, 1.85f);
+                if (GuidanceTarget && FlatDistance(dogRoot.position, GuidanceTarget.position) <= 2.35f)
+                {
+                    if (lastBarkedTarget != GuidanceTarget)
+                    {
+                        TriggerInteractiveBark(GuidanceTarget);
+                    }
+                    if (FlatDistance(player.transform.position, GuidanceTarget.position) <= 3f)
+                    {
+                        arrived = true;
+                    }
+                }
             }
             else
             {
-                UpdateLoop1();
+                if (GuidanceTarget && arrived && Time.time >= nextInteractiveBarkAt &&
+                    FlatDistance(dogRoot.position, GuidanceTarget.position) <= 3.2f)
+                {
+                    float playerGap = FlatDistance(player.transform.position, GuidanceTarget.position);
+                    if (playerGap >= 2.2f && playerGap <= 14f && !state.ChaseActive)
+                    {
+                        TriggerInteractiveBark(GuidanceTarget);
+                    }
+                }
+                FollowOrRest();
             }
         }
 
-        private void UpdateLoop1()
+        private void TriggerInteractiveBark(Transform target)
         {
-            // Hide cleanly once the player enters camp or collects the fuse.
-            if (state.FuseCollected || state.ActiveCheckpoint >= RoadBackCheckpoint.Camp)
+            if (target == null || !dogRoot) return;
+            lastBarkedTarget = target;
+            nextInteractiveBarkAt = Time.time + InteractiveBarkCooldown;
+            barkAnimUntil = Time.time + BarkAnimHoldSeconds;
+            InteractiveBarkCount++;
+            FacePoint(player ? player.transform.position : target.position, 360f);
+            PlayAnim(DogAnimState.BarkAlert, restart: true);
+            PlayDogBarkAudio(doubleBark: false, warning: false, volume: 0.78f, maxDistance: 28f, pitch: 1.06f);
+        }
+
+        private void ResetDestination()
+        {
+            arrived = false;
+            repathAt = 0f;
+            cornerCount = 0;
+            stuckTimer = 0f;
+        }
+
+        private Vector3 ApplyChokepointRouting(Vector3 pos, Vector3 target)
+        {
+            // Route cleanly through the 1.18m center crouch tunnel of Pack 28 (44.8, 43.0)
+            // whenever crossing between south of the blockade and the forestry/camp side north of it.
+            if (pos.x >= 36f && pos.x <= 56f && target.x >= 36f && target.x <= 58f)
             {
-                HideDogAndComplete();
+                bool crossingNorth = pos.z < 42.4f && target.z > 43.8f;
+                bool crossingSouth = pos.z > 43.8f && target.z < 42.4f;
+                if ((crossingNorth || crossingSouth) && FlatDistance(pos, BlockadeTunnelCenter) > 1.2f)
+                {
+                    return BlockadeTunnelCenter;
+                }
+            }
+            return target;
+        }
+
+        private void Guide(Vector3 target, float radius)
+        {
+            float gap = FlatDistance(dogRoot.position, player.transform.position);
+            if (gap >= WaitDistance) heldBack = true;
+            if (gap <= ResumeDistance) heldBack = false;
+            if (heldBack && gap > WaitDistance + 6f) { FollowOrRest(); return; }
+            if (heldBack || FlatDistance(dogRoot.position, target) <= radius)
+            {
+                stuckTimer = 0f;
+                Stage = LabradorStage.Waiting;
+                Rest(player.transform.position);
+                return;
+            }
+            Stage = LabradorStage.Leading;
+            Vector3 routedTarget = ApplyChokepointRouting(dogRoot.position, target);
+            float moveRadius = routedTarget == target ? radius : 0.45f;
+            bool moved = MoveToward(routedTarget, moveRadius);
+            TrackStuckAndRecover(moved, target, radius);
+        }
+
+        private void TrackStuckAndRecover(bool moved, Vector3 finalTarget, float radius)
+        {
+            if (FlatDistance(progressPosition, dogRoot.position) > 0.35f)
+            {
+                progressPosition = dogRoot.position;
+                lastProgressTime = Time.time;
+                stuckTimer = 0f;
                 return;
             }
 
-            Vector3 playerPos = player.transform.position;
-            float distToDog = dogRoot != null ? FlatDistance(playerPos, dogRoot.position) : float.MaxValue;
-
-            switch (Stage)
+            if (FlatDistance(dogRoot.position, finalTarget) <= radius + 0.5f)
             {
-                case LabradorStage.WaitingForPassCar:
-                {
-                    if (state.RoadReturned)
-                    {
-                        MoveToSpurReady();
-                        return;
-                    }
-                    // Trigger strictly when passing the wrecked car on the coast road (NOT early on the beach).
-                    bool passingCar = (playerPos.x >= 24.8f && playerPos.z <= 34.0f) ||
-                                      (playerPos.x >= 22.0f && FlatDistance(playerPos, WreckCarSpot) <= 5.6f) ||
-                                      distToDog <= 18.0f;
-                    if (passingCar)
-                    {
-                        TriggerPassCarBark();
-                    }
-                    break;
-                }
-
-                case LabradorStage.BarkingAtBarricade:
-                {
-                    if (state.RoadReturned)
-                    {
-                        MoveToSpurReady();
-                        return;
-                    }
-                    FacePoint(playerPos, 220f);
-                    TickPeriodicBark(4.2f, 5.8f, 0.86f, 58f, useDouble: true);
-
-                    // Once the player rounds the hairpin bend into sight of the yellow barricade,
-                    // the dog runs partway out from the barricade toward the road/wreck!
-                    bool inBarricadeSight = (playerPos.z >= 41.0f && playerPos.x <= 34.5f) || distToDog <= 16.5f;
-                    if (inBarricadeSight)
-                    {
-                        PlayBarkWithAnim(doubleBark: true, warning: false, volume: 0.88f, maxDistance: 46f);
-                        BeginRoute(
-                            new[] { BarricadeForwardSpot },
-                            GallopSpeed * 0.82f,
-                            LabradorStage.RunningOutFromBarricade,
-                            LabradorStage.WaitingAtBarricade);
-                    }
-                    break;
-                }
-
-                case LabradorStage.RunningOutFromBarricade:
-                case LabradorStage.RunningBackToWreck:
-                case LabradorStage.RunningToWreckJunction:
-                {
-                    if (state.RoadReturned && Stage != LabradorStage.RunningOutFromBarricade)
-                    {
-                        MoveToSpurReady();
-                        return;
-                    }
-                    TickRouteMovement();
-                    break;
-                }
-
-                case LabradorStage.WaitingAtBarricade:
-                {
-                    if (state.RoadReturned)
-                    {
-                        MoveToSpurReady();
-                        return;
-                    }
-                    FacePoint(playerPos, 260f);
-                    TickPeriodicBark(4.0f, 5.6f, 0.82f, 40f, useDouble: false);
-                    if (distToDog <= ApproachRadius)
-                    {
-                        Stage = LabradorStage.GreetingThenScare;
-                        StartSequence(GreetingAndScareRoutine());
-                    }
-                    break;
-                }
-
-                case LabradorStage.GreetingThenScare:
-                    // Driven by GreetingAndScareRoutine.
-                    break;
-
-                case LabradorStage.WaitingOnReturnBend:
-                {
-                    if (state.RoadReturned)
-                    {
-                        MoveToSpurReady();
-                        return;
-                    }
-                    FacePoint(playerPos, 260f);
-                    TickPeriodicBark(4.0f, 5.6f, 0.82f, 40f, useDouble: false);
-                    if (distToDog <= ChaseNudgeRadius)
-                    {
-                        PlayBarkWithAnim(doubleBark: true, warning: false, volume: 0.84f, maxDistance: 40f);
-                        BeginRoute(ReturnToWreckJunctionRoute, GallopSpeed, LabradorStage.RunningToWreckJunction, LabradorStage.WaitingByWreckForSpur);
-                    }
-                    break;
-                }
-
-                case LabradorStage.WaitingByWreckForSpur:
-                {
-                    FacePoint(playerPos, 260f);
-                    TickPeriodicBark(4.2f, 5.8f, 0.84f, 42f, useDouble: true);
-                    // Wait until RoadReturned removes SpurInitialBlocker so the player can chase smoothly into the trail
-                    if (state.RoadReturned && distToDog <= 11.5f)
-                    {
-                        PlayBarkWithAnim(doubleBark: true, warning: false, volume: 0.86f, maxDistance: 42f);
-                        BeginRoute(SpurToFallenTreeRoute, GallopSpeed, LabradorStage.RunningToFallenTree, LabradorStage.WaitingBeforeFallenTree);
-                    }
-                    break;
-                }
-
-                case LabradorStage.RunningToFallenTree:
-                case LabradorStage.RunningToBuildingApproach:
-                    TickRouteMovement();
-                    break;
-
-                case LabradorStage.WaitingBeforeFallenTree:
-                {
-                    FacePoint(playerPos, 260f);
-                    TickPeriodicBark(4.2f, 5.8f, 0.80f, 38f, useDouble: false);
-                    if (distToDog <= ChaseNudgeRadius)
-                    {
-                        PlayBarkWithAnim(doubleBark: true, warning: false, volume: 0.84f, maxDistance: 38f);
-                        BeginRoute(FallenTreeToBuildingRoute, GallopSpeed, LabradorStage.RunningToBuildingApproach, LabradorStage.WaitingOutsideBuilding);
-                    }
-                    break;
-                }
-
-                case LabradorStage.WaitingOutsideBuilding:
-                {
-                    FacePoint(playerPos, 260f);
-                    TickPeriodicBark(4.0f, 5.5f, 0.80f, 36f, useDouble: false);
-                    if (distToDog <= 10.8f)
-                    {
-                        Stage = LabradorStage.FleeingIntoBuildingFog;
-                        StartSequence(FleeIntoBuildingFogRoutine());
-                    }
-                    break;
-                }
-
-                case LabradorStage.FleeingIntoBuildingFog:
-                    // Driven by FleeIntoBuildingFogRoutine.
-                    break;
+                stuckTimer = 0f;
+                return;
             }
-        }
 
-        private void UpdateLoop2()
-        {
-            if (dogRoot == null) return;
-            Vector3 playerPos = player.transform.position;
-            float dist = FlatDistance(playerPos, dogRoot.position);
+            stuckTimer += Time.deltaTime;
+            if (!moved) repathAt = 0f;
 
-            if (Stage == LabradorStage.Loop2WaitingAtTarp)
+            // If wedged against a pier, boulder, or barrier for > 2.6s, step cleanly past the obstruction
+            // onto a clear grounded spot toward the target (or rejoin the player if far away).
+            if (stuckTimer >= 2.6f)
             {
-                // RB-21: Only bark when the player has climbed up near the road/wreck AND the battery hasn't been picked up yet,
-                // so barking always guides straight to the visibly waiting dog beside the tarp.
-                Vector3 lookTarget = dist < 12f ? playerPos : loop2AnchorPos;
-                FacePoint(lookTarget, 160f);
-                if (state.JeepParts == JeepPartsStage.NoBattery && dist <= 16f && playerPos.x >= 13f)
-                    TickPeriodicBark(5.5f, 8.0f, 0.62f, 24f, useDouble: false, pitch: 1.04f);
-
-                if (!loop2CaptionShown && dist <= 9.5f)
+                stuckTimer = 0f;
+                if (FlatDistance(dogRoot.position, player.transform.position) > 6.5f)
                 {
-                    loop2CaptionShown = true;
-                    state.AddCaption(loop2UsingTarp
-                        ? "[The Labrador sits beside the tarp by the wreck, looking at you.]"
-                        : "[The Labrador sits by the shoreline, looking back at you.]",
-                        4.0f);
+                    RejoinPlayer();
+                    return;
                 }
-
-                if (dist <= 3.6f || state.JeepParts != JeepPartsStage.NoBattery)
+                Vector3 toTarget = Vector3.ProjectOnPlane(finalTarget - dogRoot.position, Vector3.up);
+                if (toTarget.sqrMagnitude > 0.25f)
                 {
-                    Stage = LabradorStage.Loop2TrottingIntoMist;
-                    StartSequence(Loop2DepartIntoCoastalMistRoutine());
+                    Vector3 nudge = dogRoot.position + toTarget.normalized * Mathf.Min(2.4f, toTarget.magnitude * 0.5f);
+                    if (NavMesh.SamplePosition(nudge, out var navHit, 3.5f, NavMesh.AllAreas))
+                    {
+                        nudge = navHit.position;
+                    }
+                    nudge.y = SampleGroundY(nudge.x, nudge.z, dogRoot.position.y);
+                    PlaceDogGrounded(nudge, Mathf.Atan2(toTarget.x, toTarget.z) * Mathf.Rad2Deg);
+                    progressPosition = dogRoot.position;
+                    lastProgressTime = Time.time;
+                    repathAt = 0f;
                 }
             }
         }
 
-        private void TriggerPassCarBark()
+        private void FollowOrRest()
         {
-            Stage = LabradorStage.BarkingAtBarricade;
-            nextBarkTime = Time.time + 4.8f;
-            StartSequence(PassCarBarkCueRoutine());
+            Stage = LabradorStage.Following;
+            Vector3 target = player.transform.position;
+            float distance = FlatDistance(dogRoot.position, target);
+            if (distance <= 2f)
+            {
+                lastProgressTime = Time.time;
+                Rest(target);
+                return;
+            }
+            Vector3 routedTarget = ApplyChokepointRouting(dogRoot.position, target);
+            bool moving = MoveToward(routedTarget, routedTarget == target ? 1.55f : 0.45f);
+            if (FlatDistance(progressPosition, dogRoot.position) > 0.4f)
+            {
+                progressPosition = dogRoot.position;
+                lastProgressTime = Time.time;
+                stuckTimer = 0f;
+            }
+            if (!moving)
+            {
+                stuckTimer += Time.deltaTime;
+                if (stuckTimer >= 2.8f && distance > 3.2f)
+                {
+                    stuckTimer = 0f;
+                    RejoinPlayer();
+                    return;
+                }
+                Rest(target);
+            }
+            // A shut door can split the path after the player passes. Regroup out of view.
+            if (distance > WaitDistance && Time.time - lastProgressTime > 3f && player.PlayerCamera)
+            {
+                Vector3 view = player.PlayerCamera.WorldToViewportPoint(dogRoot.position + Vector3.up * 0.4f);
+                if (view.z <= 0f || view.x < -0.1f || view.x > 1.1f || view.y < 0 || view.y > 1 ||
+                    Physics.Linecast(player.PlayerCamera.transform.position, dogRoot.position + Vector3.up * 0.4f, ~0, QueryTriggerInteraction.Ignore))
+                    RejoinPlayer();
+            }
         }
 
-        private IEnumerator PassCarBarkCueRoutine()
+        private bool MoveToward(Vector3 target, float radius)
         {
-            PlayBarkWithAnim(doubleBark: true, warning: false, volume: 0.92f, maxDistance: 62f);
-            yield return WaitUnpaused(0.60f);
-
-            if (state != null && !state.EndingPlayed)
+            float dt = Time.deltaTime;
+            if (dt <= 0f) return true;
+            Vector3 pos = dogRoot.position;
+            if (Time.time >= repathAt || FlatDistance(target, pathTarget) > 0.9f)
             {
-                if (RoadBackVoicePlayer.Instance != null)
-                    RoadBackVoicePlayer.Instance.TriggerLabradorBarkHeard();
-                else
-                    state.AddCaption("You \u00b7 \"What is that barking sound? Maybe I should go and check.\"", 4.8f);
-                if (!state.WashoutReached && !state.RoadReturned && !state.FuseCollected && !RoadBackState.IsLastSignalLoop)
-                {
-                    state.SetObjective("Follow the barking toward the yellow barricade.");
-                }
+                repathAt = Time.time + 0.65f;
+                pathTarget = target;
+                cornerIndex = cornerCount = 0;
+                if (NavMesh.SamplePosition(pos, out var start, 1.4f, NavMesh.AllAreas) &&
+                    NavMesh.SamplePosition(target, out var end, 2.4f, NavMesh.AllAreas) &&
+                    NavMesh.CalculatePath(start.position, end.position, NavMesh.AllAreas, path) &&
+                    path.status == NavMeshPathStatus.PathComplete)
+                    cornerCount = path.GetCornersNonAlloc(corners);
             }
-
-            yield return WaitUnpaused(2.4f);
-            if (Stage == LabradorStage.BarkingAtBarricade)
+            while (cornerIndex < cornerCount && FlatDistance(pos, corners[cornerIndex]) < 0.55f) cornerIndex++;
+            Vector3 aim = cornerIndex < cornerCount ? corners[cornerIndex] : target;
+            Vector3 desired = Vector3.ProjectOnPlane(aim - pos, Vector3.up);
+            if (desired.sqrMagnitude < 0.001f) return false;
+            float remaining = FlatDistance(pos, target) - radius;
+            float speed = remaining < 0.7f ? 0.46f : remaining < 1.5f ? 1.4f : 4.2f;
+            float step = Mathf.Min(Mathf.Max(0f, remaining), desired.magnitude, speed * dt);
+            if (!TryResolveCollisionFreeDirection(pos, desired.normalized, step, out var dir))
             {
-                PlayBarkWithAnim(doubleBark: false, warning: false, volume: 0.84f, maxDistance: 58f, pitch: 1.03f);
+                IsBlockedByObstacle = true;
+                return false;
             }
+            IsBlockedByObstacle = false;
+            Vector3 next = pos + dir * step;
+            next.y = SampleGroundY(next.x, next.z, pos.y);
+            if (Mathf.Abs(next.y - pos.y) > 0.40f) return false;
+            idleTime = 0f;
+            if (!ReadyToMove() || TurnFeet(dir)) return true;
+            dogRoot.rotation = Quaternion.RotateTowards(dogRoot.rotation, Quaternion.LookRotation(dir), TurnSpeedDeg * dt);
+            dogRoot.position = next;
+            var gait = speed < 0.7f ? DogAnimState.Walk : speed < 2f ? DogAnimState.Trot : DogAnimState.RunGallop;
+            PlayAnim(gait);
+            if (currentPlayable.IsValid())
+            {
+                // Authored stride distances: 0.21 / 0.64 m for walk and 0.244 / 0.48 m for trot.
+                double cadence = gait == DogAnimState.Walk ? currentClip.length / 0.328f :
+                    gait == DogAnimState.Trot ? currentClip.length / 0.508f : 1f / 3.9f;
+                currentPlayable.SetSpeed(step / dt * cadence);
+            }
+            return true;
+        }
+
+        private bool ReadyToMove()
+        {
+            if (activeAnim == DogAnimState.SitDown && !FinishedClip()) return false;
+            if (activeAnim == DogAnimState.SitDown || activeAnim == DogAnimState.Seated)
+            {
+                PlayAnim(DogAnimState.StandUp);
+                return false;
+            }
+            return activeAnim != DogAnimState.StandUp || FinishedClip();
+        }
+
+        private bool FinishedClip() => !currentPlayable.IsValid() || currentPlayable.GetTime() >= currentClip.length;
+
+        private bool TurnFeet(Vector3 direction)
+        {
+            if (activeAnim == DogAnimState.TurnLeft || activeAnim == DogAnimState.TurnRight)
+            {
+                float t = currentPlayable.IsValid() ? (float)currentPlayable.GetTime() / currentClip.length : 1f;
+                dogRoot.rotation = Quaternion.Euler(0, turnStart + turnAngle * Mathf.SmoothStep(0, 1, t), 0);
+                if (t < 1f) return true;
+                PlayAnim(DogAnimState.IdleTailWag);
+            }
+            float angle = Vector3.SignedAngle(dogRoot.forward, direction, Vector3.up);
+            if (Mathf.Abs(angle) < 68f) return false;
+            turnStart = dogRoot.eulerAngles.y;
+            turnAngle = Mathf.Sign(angle) * 90f;
+            PlayAnim(angle < 0f ? DogAnimState.TurnLeft : DogAnimState.TurnRight);
+            return true;
+        }
+
+        private void Rest(Vector3 lookAt)
+        {
+            if (Time.time < barkAnimUntil)
+            {
+                FacePoint(lookAt, 260f);
+                return;
+            }
+            if (activeAnim == DogAnimState.SitDown)
+            {
+                if (FinishedClip()) PlayAnim(DogAnimState.Seated);
+                return;
+            }
+            if (activeAnim == DogAnimState.Seated || (activeAnim == DogAnimState.StandUp && !FinishedClip())) return;
+            Vector3 direction = Vector3.ProjectOnPlane(lookAt - dogRoot.position, Vector3.up);
+            if (direction.sqrMagnitude > 0.04f && TurnFeet(direction)) return;
+            idleTime += Time.deltaTime;
+            PlayAnim(idleTime >= 1.3f ? DogAnimState.SitDown : DogAnimState.IdleTailWag);
         }
 
         private IEnumerator GreetingAndScareRoutine()
@@ -514,7 +620,7 @@ namespace FWF.RoadBack
             }
 
             // 1. Brief warm tail-wag greeting
-            restingAnimAfterBark = DogAnimState.IdleTailWag;
+
             PlayAnim(DogAnimState.Greeting);
             PlayDogBarkAudio(doubleBark: false, warning: false, volume: 0.78f, maxDistance: 30f, pitch: 1.08f);
 
@@ -547,7 +653,8 @@ namespace FWF.RoadBack
 
             // 3. Sharp jaw-opening warning bark + branch snap directly behind the player!
             SetAnimFrozen(false);
-            PlayBarkWithAnim(doubleBark: false, warning: true, volume: 0.96f, maxDistance: 42f, pitch: 0.96f);
+            PlayAnim(DogAnimState.BarkAlert);
+            PlayDogBarkAudio(doubleBark: false, warning: true, volume: 0.96f, maxDistance: 42f, pitch: 0.96f);
             yield return WaitUnpaused(0.16f);
 
             var audio = RoadBackAudio.Instance;
@@ -557,263 +664,20 @@ namespace FWF.RoadBack
                 audio.PlayAtPoint(audio.BranchSnapClip, behindSoundPos, 0.88f, 26f, 0.92f);
                 audio.PlayAtPoint(audio.FootstepSoftClip, behindSoundPos + behindDir * 1.5f, 0.52f, 24f, 0.82f);
             }
-            state.AddCaption("[Something snaps in the dark woods behind you. The dog barks sharply and bolts!]", 3.8f);
+            state.AddCaption("[Something snaps in the dark woods behind you\u2014the dog barks sharply and bolts!]", 3.8f);
 
             yield return WaitUnpaused(0.55f);
 
             // 4. Player shouts as the dog gallops dynamically around them back toward the wreck!
-            if (RoadBackVoicePlayer.Instance != null)
-                RoadBackVoicePlayer.Instance.TriggerLabradorFleeCall();
-            else
-                state.AddCaption("You \u00b7 \"Wait, where are you going?!\"", 4.0f);
+            state.AddCaption("You \u00b7 \"Wait\u2014where are you going?!\"", 4.0f);
+            RoadBackVoicePlayer.Instance?.TriggerLabradorFleeCall();
             if (!state.RoadReturned && !state.FuseCollected && !RoadBackState.IsLastSignalLoop)
             {
                 state.SetObjective("Follow the dog back toward the wreck.");
             }
 
-            // Swerve cleanly along the opposite road shoulder so the dog never clips through the player
-            float passZ = player.transform.position.z <= 45.9f ? 47.4f : 44.3f;
-            Vector3[] returnBendRoute =
-            {
-                new Vector3(26.2f, 2.0f, passZ),
-                new Vector3(32.8f, 2.0f, 45.6f),
-                new Vector3(36.6f, 2.0f, 38.2f)
-            };
-            BeginRoute(returnBendRoute, GallopSpeed, LabradorStage.RunningBackToWreck, LabradorStage.WaitingOnReturnBend);
-        }
-
-        private void MoveToSpurReady()
-        {
-            if (Stage == LabradorStage.Completed ||
-                Stage == LabradorStage.WaitingByWreckForSpur ||
-                Stage == LabradorStage.RunningToFallenTree ||
-                Stage == LabradorStage.WaitingBeforeFallenTree ||
-                Stage == LabradorStage.RunningToBuildingApproach ||
-                Stage == LabradorStage.WaitingOutsideBuilding ||
-                Stage == LabradorStage.FleeingIntoBuildingFog)
-            {
-                return;
-            }
-
-            StopActiveSequence();
-            activeRoute = null;
-            SetAnimFrozen(false);
-            SetDogVisible(true);
-            PlaceDogGrounded(WreckJunctionSpot, 295f);
-            restingAnimAfterBark = DogAnimState.IdleTailWag;
-            PlayAnim(DogAnimState.IdleTailWag, immediate: true);
-            nextBarkTime = Time.time + 3.5f;
-            Stage = LabradorStage.WaitingByWreckForSpur;
-
-            PlayBarkWithAnim(doubleBark: true, warning: false, volume: 0.88f, maxDistance: 46f);
-        }
-
-        private IEnumerator FleeIntoBuildingFogRoutine()
-        {
-            // Sudden dense mist erupts over the Forestry Yard building front entrance
-            bool concealed = false;
-            LabradorFogVeil.Spawn(BuildingFogSpot, player.transform.position, 4.4f, () =>
-            {
-                concealed = true;
-            });
-
-            PlayBarkWithAnim(doubleBark: true, warning: false, volume: 0.86f, maxDistance: 38f);
-            yield return WaitUnpaused(0.24f);
-
-            // Full athletic gallop straight toward the building entrance into the heart of the mist
-            barkAnimEndTime = 0f;
-            PlayAnim(DogAnimState.RunGallop);
-
-            float safety = 0f;
-            while (safety < 4.0f)
-            {
-                if (state.IsPaused) { yield return null; continue; }
-                safety += Time.deltaTime;
-                if (StepToward(BuildingFogSpot, GallopSpeed, Time.deltaTime))
-                {
-                    break;
-                }
-                yield return null;
-            }
-
-            PlayAnim(DogAnimState.IdleTailWag);
-
-            // Wait until the sudden mist reaches full peak opacity so the dog NEVER pops out in sight
-            float waitHide = 0f;
-            while (!concealed && waitHide < 2.2f)
-            {
-                if (!state.IsPaused) waitHide += Time.deltaTime;
-                yield return null;
-            }
-
-            // Final muffled bark from deep inside the mist, then vanish completely out of sight
-            PlayDogBarkAudio(doubleBark: false, warning: false, volume: 0.36f, maxDistance: 34f, pitch: 0.88f);
-            SetDogVisible(false);
-
-            state.AddCaption("[A sudden mist rolls over the forestry building. The dog vanishes inside it.]", 4.4f);
-            Stage = LabradorStage.Completed;
-        }
-
-        private IEnumerator Loop2DepartIntoCoastalMistRoutine()
-        {
-            // Brief happy tail-wag acknowledgment once the player notices the tarp / battery
-            restingAnimAfterBark = DogAnimState.IdleTailWag;
-            PlayBarkWithAnim(doubleBark: false, warning: false, volume: 0.64f, maxDistance: 24f, pitch: 1.06f);
-            yield return WaitUnpaused(0.90f);
-
-            Vector3 departDir = dogRoot.position - player.transform.position;
-            departDir.y = 0f;
-            if (departDir.sqrMagnitude < 0.05f) departDir = new Vector3(-0.4f, 0f, 0.9f);
-            departDir.Normalize();
-            Vector3 mistTarget = dogRoot.position + departDir * 7.5f;
-
-            bool concealed = false;
-            LabradorFogVeil.Spawn(mistTarget, player.transform.position, 3.8f, () =>
-            {
-                concealed = true;
-            });
-
-            barkAnimEndTime = 0f;
-            PlayAnim(DogAnimState.Walk);
-            float safety = 0f;
-            while (safety < 4.8f)
-            {
-                if (state.IsPaused) { yield return null; continue; }
-                safety += Time.deltaTime;
-                if (StepToward(mistTarget, WalkSpeed, Time.deltaTime))
-                {
-                    break;
-                }
-                yield return null;
-            }
-
-            float waitHide = 0f;
-            while (!concealed && waitHide < 2.2f)
-            {
-                if (!state.IsPaused) waitHide += Time.deltaTime;
-                yield return null;
-            }
-
-            // RB-21: Do NOT play another unseen bark after disappearing into the mist.
-            SetDogVisible(false);
-            Stage = LabradorStage.Completed;
-        }
-
-        private bool pausedForPlayerCatchup;
-        private float catchupPauseUntil;
-        private bool usedCatchupLookbackThisLeg;
-
-        private void BeginRoute(Vector3[] route, float speed, LabradorStage runningStage, LabradorStage arrivalStage)
-        {
-            activeRoute = route;
-            activeRouteIndex = 0;
-            activeMoveSpeed = speed;
-            Stage = runningStage;
-            stageAfterRoute = arrivalStage;
-            barkAnimEndTime = 0f;
-            pausedForPlayerCatchup = false;
-            usedCatchupLookbackThisLeg = false;
-            PlayAnim(speed > 3.6f ? DogAnimState.RunGallop : DogAnimState.Walk);
-        }
-
-        private void TickRouteMovement()
-        {
-            if (activeRoute == null || activeRouteIndex >= activeRoute.Length)
-            {
-                activeRoute = null;
-                pausedForPlayerCatchup = false;
-                if (Stage != stageAfterRoute)
-                {
-                    Stage = stageAfterRoute;
-                    restingAnimAfterBark = DogAnimState.IdleTailWag;
-                    PlayAnim(DogAnimState.IdleTailWag);
-                    nextBarkTime = Time.time + 0.9f;
-                }
-                return;
-            }
-
-            // RB-01: Never bolt completely out of sight at a bend — if the player falls >12.5m behind during Loop 1
-            // guidance, pause for a brief 1.8s look-back bark to show the turn, then finish trotting to the waiting spot.
-            if (!RoadBackState.IsLastSignalLoop && player != null && dogRoot != null &&
-                (Stage == LabradorStage.RunningBackToWreck ||
-                 Stage == LabradorStage.RunningToFallenTree ||
-                 Stage == LabradorStage.RunningToBuildingApproach))
-            {
-                float distToPlayer = FlatDistance(player.transform.position, dogRoot.position);
-                if (!pausedForPlayerCatchup && !usedCatchupLookbackThisLeg && distToPlayer > 12.5f)
-                {
-                    pausedForPlayerCatchup = true;
-                    usedCatchupLookbackThisLeg = true;
-                    catchupPauseUntil = Time.time + 1.8f;
-                    restingAnimAfterBark = DogAnimState.IdleTailWag;
-                    PlayAnim(DogAnimState.IdleTailWag);
-                    PlayBarkWithAnim(doubleBark: false, warning: false, volume: 0.86f, maxDistance: 44f, pitch: 1.05f);
-                }
-                else if (pausedForPlayerCatchup && (distToPlayer <= 9.5f || Time.time >= catchupPauseUntil))
-                {
-                    pausedForPlayerCatchup = false;
-                    barkAnimEndTime = 0f;
-                    PlayAnim(activeMoveSpeed > 3.6f ? DogAnimState.RunGallop : DogAnimState.Walk);
-                }
-
-                if (pausedForPlayerCatchup)
-                {
-                    FacePoint(player.transform.position, 320f);
-                    return;
-                }
-            }
-
-            if (StepToward(activeRoute[activeRouteIndex], activeMoveSpeed, Time.deltaTime))
-            {
-                activeRouteIndex++;
-                if (activeRouteIndex >= activeRoute.Length)
-                {
-                    activeRoute = null;
-                    pausedForPlayerCatchup = false;
-                    if (Stage != stageAfterRoute)
-                    {
-                        Stage = stageAfterRoute;
-                        restingAnimAfterBark = DogAnimState.IdleTailWag;
-                        PlayAnim(DogAnimState.IdleTailWag);
-                        nextBarkTime = Time.time + 0.8f;
-                    }
-                }
-            }
-        }
-
-        private bool StepToward(Vector3 target, float speed, float dt)
-        {
-            if (dogRoot == null) return true;
-            Vector3 pos = dogRoot.position;
-            Vector3 flat = new Vector3(target.x - pos.x, 0f, target.z - pos.z);
-            float dist = flat.magnitude;
-            if (dist <= 0.42f)
-            {
-                IsBlockedByObstacle = false;
-                return true;
-            }
-
-            Vector3 desiredDir = flat / dist;
-            float step = Mathf.Min(dist, speed * dt);
-
-            if (!TryResolveCollisionFreeDirection(pos, desiredDir, step, out Vector3 moveDir))
-            {
-                // Physically collided with a solid obstacle (guardrail, barrier, wall) — stop rather than phasing through!
-                IsBlockedByObstacle = true;
-                Quaternion lookGoal = Quaternion.LookRotation(desiredDir);
-                dogRoot.rotation = Quaternion.RotateTowards(dogRoot.rotation, lookGoal, TurnSpeedDeg * dt);
-                return false;
-            }
-
-            IsBlockedByObstacle = false;
-            Quaternion goalRot = Quaternion.LookRotation(moveDir);
-            dogRoot.rotation = Quaternion.RotateTowards(dogRoot.rotation, goalRot, TurnSpeedDeg * dt);
-
-            Vector3 next = pos + moveDir * step;
-            float groundY = SampleGroundY(next.x, next.z, Mathf.Min(pos.y, target.y));
-            next.y = Mathf.Lerp(pos.y, groundY, Mathf.Clamp01(dt * 12f));
-            dogRoot.position = next;
-            return FlatDistance(next, target) <= 0.45f;
+            Stage = LabradorStage.Following;
+            activeSequence = null;
         }
 
         /// <summary>
@@ -950,52 +814,23 @@ namespace FWF.RoadBack
             return referenceY;
         }
 
-        private void TickPeriodicBark(float minInterval, float maxInterval, float volume, float maxDistance, bool useDouble, float pitch = 1f)
-        {
-            if (Time.time < nextBarkTime) return;
-            nextBarkTime = Time.time + UnityEngine.Random.Range(minInterval, maxInterval);
-            PlayBarkWithAnim(useDouble, false, volume, maxDistance, pitch + UnityEngine.Random.Range(-0.04f, 0.04f));
-        }
-
-        private void PlayBarkWithAnim(bool doubleBark, bool warning, float volume, float maxDistance, float pitch = 1f)
-        {
-            PlayDogBarkAudio(doubleBark, warning, volume, maxDistance, pitch);
-            if (activeRoute == null)
-            {
-                PlayAnim(DogAnimState.BarkAlert, restart: true);
-                barkAnimEndTime = Time.time + (doubleBark || warning ? 1.08f : 0.56f);
-            }
-        }
-
-        private void UpdateBarkAnimRecovery()
-        {
-            if (barkAnimEndTime <= 0f) return;
-            if (Time.time < barkAnimEndTime) return;
-            barkAnimEndTime = 0f;
-            if (activeRoute == null && activeAnim == DogAnimState.BarkAlert)
-            {
-                PlayAnim(restingAnimAfterBark);
-            }
-        }
-
         private void PlayDogBarkAudio(bool doubleBark, bool warning, float volume, float maxDistance, float pitch = 1f)
         {
             var audio = RoadBackAudio.Instance;
-            if (audio == null || dogRoot == null) return;
+            if (audio == null || !IsDogVisible) return;
             AudioClip clip = warning
                 ? audio.DogWarningBarkClip
                 : (doubleBark ? audio.DogDoubleBarkClip : audio.DogBarkClip);
             if (clip == null) return;
             // Boost dog barks cleanly above storm/car radio ducking with generous near-field falloff
             float boostedVol = Mathf.Clamp01(volume * 1.22f);
-            float boostedRange = Mathf.Max(maxDistance, 48f);
             audio.PlayAtPoint(
                 clip,
                 dogRoot.position + Vector3.up * 0.55f,
                 boostedVol,
-                boostedRange,
+                maxDistance,
                 pitch,
-                minDistance: 6.5f,
+                minDistance: 2f,
                 bypassWreckDucking: true);
         }
 
@@ -1120,11 +955,17 @@ namespace FWF.RoadBack
             var clips = Resources.LoadAll<AnimationClip>(ModelResourcePath);
             clipIdleTailWag = PickBestClip(clips, "Idle_TailWag") ?? PickBestClip(clips, "Idle_HappyWag");
             clipHeadTilt = PickBestClip(clips, "Idle_HeadTilt");
-            clipWalkNatural = PickBestClip(clips, "Walk_Natural") ?? PickBestClip(clips, "Walk_Gentle");
+            const string prefix = "Labrador/CompanionAnimations/Labrador_";
+            clipTrot = Resources.Load<AnimationClip>(prefix + "Trot");
+            clipSit = Resources.Load<AnimationClip>(prefix + "Sit_Down");
+            clipSeated = Resources.Load<AnimationClip>(prefix + "Idle_Seated");
+            clipStand = Resources.Load<AnimationClip>(prefix + "Stand_Up");
+            clipLeft = Resources.Load<AnimationClip>(prefix + "Turn_Left_90");
+            clipRight = Resources.Load<AnimationClip>(prefix + "Turn_Right_90");
+            clipWalkNatural = Resources.Load<AnimationClip>(prefix + "Walk") ?? PickBestClip(clips, "Walk_Natural") ?? PickBestClip(clips, "Walk_Gentle");
             clipRunGallop = PickBestClip(clips, "Run_Gallop") ?? clipWalkNatural;
             clipBarkAlert = PickBestClip(clips, "Bark_Alert") ?? clipHeadTilt;
             clipGreeting = PickBestClip(clips, "Greeting_TippyTap");
-            clipSniffLookUp = PickBestClip(clips, "Cute_SniffLookUp");
 
             if (clipIdleTailWag == null && clipWalkNatural == null && clipRunGallop == null) return;
 
@@ -1166,7 +1007,12 @@ namespace FWF.RoadBack
                 DogAnimState.RunGallop => clipRunGallop ?? clipWalkNatural ?? clipIdleTailWag,
                 DogAnimState.BarkAlert => clipBarkAlert ?? clipIdleTailWag,
                 DogAnimState.Greeting => clipGreeting ?? clipIdleTailWag,
-                DogAnimState.SniffLookUp => clipSniffLookUp ?? clipIdleTailWag,
+                DogAnimState.Trot => clipTrot ?? clipWalkNatural,
+                DogAnimState.SitDown => clipSit,
+                DogAnimState.Seated => clipSeated,
+                DogAnimState.StandUp => clipStand,
+                DogAnimState.TurnLeft => clipLeft,
+                DogAnimState.TurnRight => clipRight,
                 _ => clipIdleTailWag ?? clipHeadTilt ?? clipWalkNatural
             };
             if (clip == null) return;
@@ -1197,7 +1043,6 @@ namespace FWF.RoadBack
             {
                 playableGraph.Disconnect(mixer, 0);
                 previousPlayable = currentPlayable;
-                previousClip = currentClip;
                 playableGraph.Connect(previousPlayable, 0, mixer, 1);
             }
 
@@ -1245,15 +1090,7 @@ namespace FWF.RoadBack
                 mixer.SetInputWeight(1, 1f - w);
             }
 
-            WrapIfNeeded(currentPlayable, currentClip);
-            WrapIfNeeded(previousPlayable, previousClip);
-        }
-
-        private static void WrapIfNeeded(AnimationClipPlayable playable, AnimationClip clip)
-        {
-            if (!playable.IsValid() || clip == null || clip.isLooping || clip.length <= 0.05f) return;
-            double t = playable.GetTime();
-            if (t >= clip.length) playable.SetTime(t % clip.length);
+            // The authored sit, stand and turn clips must hold their final frame until the next state.
         }
 
         private void UpdateBlendShapes(float dt)
@@ -1271,25 +1108,6 @@ namespace FWF.RoadBack
                 float blink = blinkTimer < 0.14f ? Mathf.Sin((blinkTimer / 0.14f) * Mathf.PI) * 100f : 0f;
                 bodyRenderer.SetBlendShapeWeight(blinkBlendShape, blink);
             }
-        }
-
-        private void SetDogVisible(bool visible)
-        {
-            if (dogRoot != null) dogRoot.gameObject.SetActive(visible);
-        }
-
-        private void HideDogAndComplete()
-        {
-            StopActiveSequence();
-            activeRoute = null;
-            SetDogVisible(false);
-            Stage = LabradorStage.Completed;
-        }
-
-        private void StartSequence(IEnumerator routine)
-        {
-            StopActiveSequence();
-            activeSequence = StartCoroutine(routine);
         }
 
         private void StopActiveSequence()
@@ -1320,6 +1138,8 @@ namespace FWF.RoadBack
 
         private void OnDestroy()
         {
+            if (player) player.Teleported -= OnPlayerMovedOrRestored;
+            if (state) state.CheckpointRestored -= OnPlayerMovedOrRestored;
             StopActiveSequence();
             if (playableGraph.IsValid()) playableGraph.Destroy();
             if (furMaterial != null) Destroy(furMaterial);

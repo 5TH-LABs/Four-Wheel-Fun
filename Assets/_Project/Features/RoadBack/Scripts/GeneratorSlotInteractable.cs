@@ -20,6 +20,8 @@ namespace FWF.RoadBack
         [SerializeField] private GeneratorPanelController panel;
         [SerializeField] private GeneratorInteractKind kind;
 
+        public GeneratorInteractKind Kind => kind;
+
         public void Configure(GeneratorPanelController controller, GeneratorInteractKind interactKind)
         {
             panel = controller;

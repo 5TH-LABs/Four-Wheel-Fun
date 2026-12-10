@@ -29,13 +29,14 @@ namespace FWF.RoadBack
         private RainCycleController rain;
         private StalkerController stalker;
         private StalkerController[] allStalkers;
+        private LabradorEncounterController labrador;
 
         private VisualElement root;
         private VisualElement hud, note, radio, journal, pause, safety, title, controls, settings, credits, fade, ending;
         private Button bonnetExit;
-        private VisualElement crosshair, captions, needle, lockFill, walkie;
+        private VisualElement crosshair, captions, needle, lockFill, walkie, dogIndicator;
         private RoadBackVitalsBadge vitals;
-        private Label radioFrequency, radioGain, walkieReadout, walkieHeard;
+        private Label radioFrequency, radioGain, walkieReadout, walkieHeard, dogIndicatorText;
         private RoadBackMiniGameOverlay miniGames;
         private WalkieTuner tuner;
         private float tuneHeld;
@@ -146,6 +147,9 @@ namespace FWF.RoadBack
             pause = root.Q("pause"); safety = root.Q("safety"); title = root.Q("title"); controls = root.Q("controls");
             settings = root.Q("settings"); credits = root.Q("credits"); fade = root.Q("fade"); ending = root.Q("ending");
             crosshair = root.Q("crosshair");
+            dogIndicator = root.Q("dog-indicator");
+            dogIndicatorText = root.Q<Label>("dog-indicator-text");
+            Show(dogIndicator, false);
             vitals = new RoadBackVitalsBadge();
             root.Q("vitals").Add(vitals);
             captions = root.Q("captions"); needle = root.Q("needle");
@@ -1039,6 +1043,7 @@ namespace FWF.RoadBack
             Badge(toast, free && (lowClearance || toastTimer > 0f), lowClearance ? "Low clearance" : toastText);
 
             RefreshVitals(state);
+            RefreshDogIndicator(state, free);
             Badge(posture, player != null && (player.IsCrouched || player.IsInTube),
                 player != null && player.IsInTube ? "CRAWLING" : "CROUCHED");
 
@@ -1143,6 +1148,57 @@ namespace FWF.RoadBack
                 }
             }
             walkieHeard.text = target.Substring(0, Mathf.Min(walkieVisibleChars, target.Length));
+        }
+
+        private void RefreshDogIndicator(RoadBackState state, bool free)
+        {
+            if (dogIndicator == null || dogIndicatorText == null) return;
+            if (labrador == null) labrador = FindAnyObjectByType<LabradorEncounterController>();
+
+            bool canShow = free && !RoadBackWakeUp.IsWaking && !state.JeepDriving &&
+                labrador != null && labrador.IsDiscovered && labrador.IsDogVisible &&
+                labrador.Stage != LabradorStage.Riding && labrador.DogTransform != null &&
+                player != null && player.PlayerCamera != null;
+            if (!canShow)
+            {
+                Show(dogIndicator, false);
+                return;
+            }
+
+            Vector3 dogWorld = labrador.DogTransform.position + Vector3.up * 0.85f;
+            float dist = Vector3.Distance(player.transform.position, labrador.DogTransform.position);
+            if (dist < 2.6f)
+            {
+                Show(dogIndicator, false);
+                return;
+            }
+
+            Vector3 vp = player.PlayerCamera.WorldToViewportPoint(dogWorld);
+            bool behind = vp.z < 0f;
+            if (behind)
+            {
+                vp.x = 1f - vp.x;
+                vp.y = 1f - vp.y;
+                // Push behind-camera markers cleanly to the left/right/bottom screen edge.
+                if (Mathf.Abs(vp.x - 0.5f) >= Mathf.Abs(vp.y - 0.5f))
+                    vp.x = vp.x < 0.5f ? 0.05f : 0.95f;
+                else
+                    vp.y = 0.10f;
+            }
+
+            bool offScreen = behind || vp.x < 0.05f || vp.x > 0.95f || vp.y < 0.08f || vp.y > 0.92f;
+            float cx = Mathf.Clamp(vp.x, 0.06f, 0.94f);
+            float cy = Mathf.Clamp(vp.y, 0.10f, 0.90f);
+
+            Show(dogIndicator, true);
+            dogIndicator.EnableInClassList("dog-indicator-edge", offScreen);
+            dogIndicator.style.left = Length.Percent(cx * 100f);
+            dogIndicator.style.top = Length.Percent((1f - cy) * 100f);
+
+            int meters = Mathf.Max(1, Mathf.RoundToInt(dist));
+            if (offScreen && cx <= 0.08f) dogIndicatorText.text = $"◀ DOG {meters}m";
+            else if (offScreen && cx >= 0.92f) dogIndicatorText.text = $"DOG {meters}m ▶";
+            else dogIndicatorText.text = $"DOG · {meters}m";
         }
 
         private void RefreshRadio()
