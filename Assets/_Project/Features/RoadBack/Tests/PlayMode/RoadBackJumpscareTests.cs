@@ -105,7 +105,7 @@ namespace FWF.RoadBack.Tests.PlayMode
             player.transform.position = gap.transform.position;
             if (controller != null) controller.enabled = true;
 
-            for (int i = 0; i < 30 && !gap.HasFired; i++) yield return null;
+            for (int i = 0; i < 30 && !gap.HasFired; i++) yield return new WaitForFixedUpdate(); // triggers need physics ticks
 
             Assert.IsTrue(gap.HasFired, "Standing in the box should have fired the beat.");
             Assert.AreEqual(healthBefore, state.Health, "A scare must never cost health.");
@@ -139,7 +139,7 @@ namespace FWF.RoadBack.Tests.PlayMode
             player.transform.position = gap.transform.position;
             if (controller != null) controller.enabled = true;
 
-            for (int i = 0; i < 30 && !gap.HasFired; i++) yield return null;
+            for (int i = 0; i < 30 && !gap.HasFired; i++) yield return new WaitForFixedUpdate(); // triggers need physics ticks
             Assert.IsTrue(gap.HasFired, "Standing in the box should have fired the beat.");
 
             GameObject debris = null;
@@ -150,6 +150,7 @@ namespace FWF.RoadBack.Tests.PlayMode
             }
 
             Assert.IsNotNull(debris, "The beat should have spilled debris into the world.");
+            yield return null; // the chunks' colliders are Destroyed, which lands at the end of the frame
             Assert.Greater(debris.GetComponentsInChildren<MeshRenderer>().Length, 0,
                 "Debris you cannot see does not make the beat any more noticeable.");
             Assert.AreEqual(0, debris.GetComponentsInChildren<Collider>().Length,
