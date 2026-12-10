@@ -100,7 +100,7 @@ still hurts in loop 2.
 | Health | 3 hits: capture, ravine fall, gate strike, wrong crate, transmitting on the mimic carrier. A hit never moves you; at 0 the run ends and you restart from the last checkpoint with a full bar. Three spent runs end the loop and you wake at the car (D-049) |
 | The Butcher | One stalker, on the ravine and station. Sight cone and noise; rain masks steps |
 | Checkpoints | Wreck, camp, cable shed, generator |
-| Medic packs | Four along the route, one beside the Jeep at the start and one near each later checkpoint. Taken into the field kit (Tab) and opened there; each fills the whole health bar (D-049) |
+| Medic packs | Four along the route, one beside the Jeep at the start and one near each later checkpoint. Each is lit by its own small glow so it can be found in the dark, put out when taken (D-053). Taken into the field kit (Tab) and opened there; each fills the whole health bar (D-049) |
 | Walkie-talkie | Captioned calls at each story step, and a tunable band (146–158 MHz) of clues and traps while it is held up; `RadioStations.cs` |
 | Wreck respite | An optional seat on the bonnet with the cab radio, a limited camera view, and a single Exit button. The gameplay HUD is hidden while seated. |
 
@@ -218,6 +218,7 @@ Windows build on a clean PC · full run to the ending and into loop 2 · 5-minut
 | D-050 | 12-10 | Remove all 58 ElevenLabs TTS voice clips and replace spoken audio with a prominent, Genshin-inspired lower-third typewriter subtitle banner (unified warm-gold nameplate, thin centered divider, `27px` ivory text, smooth fade-in, strictly sequential non-overlapping queue) across gameplay dialogue, opening comic cards, and walkie intercepts. Real vs. Mimic lines share identical spoiler-free subtitle colors and neutral speaker tags; audio cues (crackling storm static + squelch clicks + organic cadence for real signals vs. abrupt dead-clean silence + glassy carrier hum + uniform cadence for Mimic) and the 3D hardware LEDs (flickering amber vs. steady green, hinted in Handset Call 1) carry the distinction | ElevenLabs clips sounded unnatural and robotic; stylized typewriter subtitles with grounded radio SFX feel more atmospheric, shrink the audio footprint, and keep dialogue unmistakably noticeable without spoiling the Mimic twist | approved |
 | D-051 | 12-10 | A looping heartbeat fades in while the Butcher chases and fades out when he loses the player, driven by the HUD's existing chase state | the chase had music and captions but nothing bodily; the player could not tell by ear alone that they had been seen, and a one-shot sting would not carry a chase that lasts | approved |
 | D-052 | 12-10 | The handset rings on a looping tone until the call is answered, on its own audio source, falling back to the shipped clip when no ring is set on the component | the ring slot had been left empty since it was added, so a waiting call announced itself only with a blinking LED and a line of text | approved |
+| D-053 | 12-10 | Each medic pack carries its own small point light and lit panel, breathing at 0.25 Hz, put out the moment the pack is taken | a 30 cm case on an unlit night road could not be found; the scene's bloom is at zero, so emission alone would not have read | approved |
 
 ### The Road Back playable branch — forestry yard and handset
 
