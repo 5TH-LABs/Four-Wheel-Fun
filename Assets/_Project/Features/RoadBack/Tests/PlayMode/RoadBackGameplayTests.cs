@@ -702,7 +702,9 @@ namespace FWF.RoadBack.Tests.PlayMode
             var stalker = StalkerController.FindMain();
 
             // 1. Optional empty ring & voice audio clip slots present and safe when empty
-            Assert.IsNull(kit.RingClip, "Optional ring clip slot should default empty.");
+            // The slot used to be left empty; it now carries the shipped ringing tone (D-051),
+            // unless someone sets their own clip on the component.
+            Assert.IsNotNull(kit.RingClip, "A waiting call should have a tone to ring with.");
             Assert.IsNotNull(kit.CallVoiceClips);
             Assert.AreEqual(4, kit.CallVoiceClips.Length);
 
