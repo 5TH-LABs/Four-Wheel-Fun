@@ -76,17 +76,29 @@ namespace FWF.RoadBack.Tests.PlayMode
 
             // Every pack sits a couple of steps from the checkpoint it belongs to, so a run that
             // begins there always has something to patch up with.
-            foreach (var (at, forward, side) in RoadBackMedkits.Spots)
+            foreach (var spot in RoadBackMedkits.Spots)
             {
-                state.GetCheckpointSpawn(at, out Vector3 spawn, out float yaw);
-                var pack = medkits.Packs.Single(p => p.name == "Medkit_" + at);
+                state.GetCheckpointSpawn(spot.At, out Vector3 spawn, out float yaw);
+                var pack = medkits.Packs.Single(p => p.name == "Medkit_" + spot.At);
                 float flat = Vector2.Distance(
                     new Vector2(pack.transform.position.x, pack.transform.position.z),
                     new Vector2(spawn.x, spawn.z));
-                Assert.Less(flat, 6f, $"The {at} pack should be within a few steps of its checkpoint.");
-                Assert.Greater(flat, 0.5f, $"The {at} pack should not be standing inside the player.");
-                Assert.AreEqual(RoadBackMedkits.SpotFor(spawn, yaw, forward, side).y, pack.transform.position.y, 0.01f,
-                    $"The {at} pack should be grounded where its spot lands.");
+                Assert.Less(flat, 6f, $"The {spot.At} pack should be within a few steps of its checkpoint.");
+                Assert.Greater(flat, 0.5f, $"The {spot.At} pack should not be standing inside the player.");
+
+                if (spot.Pinned != RoadBackMedkits.NotPinned)
+                {
+                    // A spot someone placed by hand is used exactly as given, not dropped again.
+                    Assert.AreEqual(spot.Pinned, pack.transform.position,
+                        $"The {spot.At} pack should stand where it was placed by hand.");
+                    Assert.AreEqual(spot.PinnedYaw, pack.transform.eulerAngles.y, 0.01f,
+                        $"The {spot.At} pack should face the way it was placed.");
+                    continue;
+                }
+
+                Assert.AreEqual(RoadBackMedkits.SpotFor(spawn, yaw, spot.Forward, spot.Side).y,
+                    pack.transform.position.y, 0.01f,
+                    $"The {spot.At} pack should be grounded where its spot lands.");
             }
 
             foreach (var pack in medkits.Packs)
