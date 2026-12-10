@@ -26,6 +26,10 @@ namespace FWF.RoadBack.EditorTools
             "\n\nRESCUE BAND: 151.6 _ _\nThe last two figures are read out on the walkie. " +
             "Rescue breaks up in this weather. Anything that comes back clean is not rescue.";
 
+        public const string SendNote =
+            "\n\nTO SEND: their voice wanders. Chase it (A/D) and ride the gain (Z/X) until the lock is full. " +
+            "Then send (E). Never sooner, whoever asks.";
+
         [MenuItem("Tools/FWF/RoadBack/Fit the radio pass")]
         public static void Apply()
         {
@@ -44,6 +48,7 @@ namespace FWF.RoadBack.EditorTools
             var note = new SerializedObject(Find("StationLogAndNote").GetComponent<RoadBackNoteInteractable>());
             var right = note.FindProperty("rightColumnBody");
             if (!right.stringValue.Contains("RESCUE BAND")) right.stringValue += BandNote;
+            if (!right.stringValue.Contains("TO SEND")) right.stringValue += SendNote;
             note.ApplyModifiedPropertiesWithoutUndo();
 
             EditorSceneManager.MarkSceneDirty(scene);

@@ -119,6 +119,31 @@ namespace FWF.Jeep.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator LoopOne_ButcherStaysOutsideTheLatchedDoor_UntilTheBatteryIsTaken()
+        {
+            yield return Load(0, false);
+            var state = RoadBackState.Instance;
+            var player = Object.FindAnyObjectByType<RoadBackPlayerController>();
+            var butcher = StalkerController.FindMain();
+            var latch = Object.FindAnyObjectByType<RadioRoomDoorLatch>();
+            state.CollectFuse();
+            state.CollectCable();
+            state.InstallFuse();
+            state.InstallCable();
+            state.StartGenerator();
+            state.LatchRadioRoom();
+            Time.timeScale = 4f;
+            butcher.OnRadioRoomLatched(latch.transform.position, player);
+
+            yield return new WaitForSeconds(10f);
+            Assert.IsTrue(butcher.gameObject.activeSelf, "He is still outside after the door slam.");
+
+            Assert.IsTrue(state.TryTakeJeepBattery());
+            yield return new WaitForSeconds(6f); // he walks off down the ramp first
+            Assert.IsFalse(butcher.gameObject.activeSelf, "Taking the battery sends him away.");
+        }
+
+        [UnityTest]
         public IEnumerator LoopOne_StationBattery_DriveUp_And_DriveDownDoorCanBeReached()
         {
             yield return Load(0, false);
@@ -134,6 +159,8 @@ namespace FWF.Jeep.Tests.PlayMode
             state.StartGenerator();
             state.LatchRadioRoom();
             AssertAimable(battery, player, "Station battery");
+            Assert.IsTrue(battery.GetComponentsInChildren<Transform>(true).Any(t => t.name == JeepPartInteraction.BatteryModelName),
+                "The station battery shows the battery model, not a box.");
             battery.Interact(player);
             var bay = Object.FindObjectsByType<JeepPartInteraction>().Single(p => p.Action == JeepPartInteraction.PartAction.FitBattery);
             AssertAimable(bay, player, "Battery bay");
@@ -142,6 +169,10 @@ namespace FWF.Jeep.Tests.PlayMode
 
             yield return DriveUp(state);
             var radio = Object.FindObjectsByType<JeepPartInteraction>().Single(p => p.Action == JeepPartInteraction.PartAction.RemoveRadio);
+            // The foot of the switchback descent, where it meets RescueRoad.
+            Assert.Less(Vector2.Distance(new Vector2(radio.transform.position.x, radio.transform.position.z), new Vector2(155f, 38f)), 6f,
+                "The Jeep parks at the foot of the descent.");
+            Assert.IsTrue(Object.FindAnyObjectByType<RadioRoomDoorLatch>().IsEastUnlocked, "The way up into the station is open.");
             AssertAimable(radio, player, "Cab radio at the parking spot");
             // A null player skips the 3D wiring/bolt mini-game (covered in RoadBack3DMiniGamesTests); AssertAimable proves reach.
             radio.Interact(null);
@@ -152,6 +183,37 @@ namespace FWF.Jeep.Tests.PlayMode
 
             var door = Object.FindAnyObjectByType<RescueTruckInteractable>();
             AssertAimable(door, player, "The Jeep's door at the parking spot");
+        }
+
+        [UnityTest]
+        public IEnumerator Handset_CanBeAimedAtOnTheBench_AndIsExaminedWhenTaken()
+        {
+            yield return Load(0, false);
+            var player = Object.FindAnyObjectByType<RoadBackPlayerController>();
+            var kit = Object.FindAnyObjectByType<RoadBackFieldKit>();
+            typeof(RoadBackFieldKit).GetProperty("Entered").SetValue(kit, true); // as if the ladder had been climbed
+            var handset = Object.FindObjectsByType<RoadBackYardInteraction>().Single(y => y.Action == YardAction.Handset);
+            AssertAimable(handset, player, "Handset on the bench");
+
+            handset.Interact(player);
+            Assert.IsTrue(kit.HasHandset);
+            Assert.IsTrue(kit.Examining, "The new handset is turned over before it is put away.");
+            float deadline = Time.realtimeSinceStartup + 10f;
+            while (kit.Examining && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.IsFalse(kit.Examining);
+        }
+
+        [UnityTest]
+        public IEnumerator Wreck_FirstVisitOffersThePhone()
+        {
+            yield return Load(0, false);
+            var wreck = Object.FindAnyObjectByType<WreckAmbience>();
+            var player = Object.FindAnyObjectByType<RoadBackPlayerController>();
+            var hull = wreck.transform.Find("WreckCollider");
+            player.TeleportTo(hull.position + new Vector3(0f, 0f, -3f), 0f, true);
+            float deadline = Time.realtimeSinceStartup + 15f;
+            while (!wreck.PhoneHintShown && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.IsTrue(wreck.PhoneHintShown);
         }
 
         /// <summary>

@@ -491,6 +491,7 @@ namespace FWF.RoadBack
                 DialogueAudioTone.PlayerThought, cooldownSeconds: 10f);
             State.SetObjective("Answer the flashing handset [Tab].");
             SaveCheckpointSnapshot();
+            StartExamine();
             return true;
         }
 
@@ -870,7 +871,7 @@ namespace FWF.RoadBack
             // The torch clips to your collar while both hands swing the axe; only the walkie takes the light away.
             if (beam) beam.enabled = (showTorch || showAxe) && torchOn;
             PositionBeam();
-            if (handset) handset.SetActive(showHandset);
+            if (handset) handset.SetActive(showHandset || (Examining && !handsStowed && !Climbing));
         }
 
         void Close()

@@ -992,8 +992,9 @@ namespace FWF.RoadBack.EditorTools
             var trayBounds = BoundsOf(Part(bench, "BatteryBay_Tray"));
             float traySide = Mathf.Sign(trayBounds.center.x - lx);
             float shelfX = lx + traySide * 0.19f;
-            float shelfTopY = 3.00f + 0.511f;
-            var radio = Model("22_Handheld_Walkie_Talkie", root, new Vector3(shelfX, shelfTopY, 57.49f), 0f);
+            // On the worktop, at the front edge: on the shelf below it was in shadow and hard to aim at.
+            float shelfTopY = 3.00f + 0.84f;
+            var radio = Model("22_Handheld_Walkie_Talkie", root, new Vector3(shelfX, shelfTopY, 57.38f), 0f);
             // Face the glowing amber Receive LED directly south (-Z) toward the approaching player
             var shelfLedPart = Part(radio, "Walkie_Receive_LED");
             if (shelfLedPart && BoundsOf(shelfLedPart).center.z > radio.transform.position.z)

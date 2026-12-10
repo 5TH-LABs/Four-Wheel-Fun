@@ -99,6 +99,7 @@ namespace FWF.RoadBack
         private RainCycleController rainController;
         private Coroutine captureRoutine;
         private Coroutine bridgeRevealRoutine;
+        private Coroutine doorSlamRoutine;
         private bool captureSequenceRunning;
         private bool bridgeRevealActive;
         private bool bridgeRevealCompleted;
@@ -1006,7 +1007,7 @@ namespace FWF.RoadBack
             {
                 WarpTo(outsideDoor);
             }
-            StartCoroutine(DoorSlamAndWithdrawRoutine(doorPos, outsideDoor, playerRef));
+            doorSlamRoutine = StartCoroutine(DoorSlamAndWithdrawRoutine(doorPos, outsideDoor, playerRef));
         }
 
         private IEnumerator DoorSlamAndWithdrawRoutine(Vector3 doorPos, Vector3 outsideDoor, RoadBackPlayerController playerRef)
@@ -1067,8 +1068,28 @@ namespace FWF.RoadBack
             yield return AmbientCueTrigger.WaitPausable(1.2f, null);
             if (RoadBackState.Instance != null)
             {
-                RoadBackState.Instance.AddCaption("[Then silence. Heavy footsteps move away down the yard.]", 3.8f);
+                RoadBackState.Instance.AddCaption("[Then footsteps. He is still out there.]", 4f);
             }
+
+            // He does not leave: he paces outside the latched door until you take the battery (GDD §4).
+            Vector3 stepBack = outsideDoor + Vector3.left * 2.5f;
+            bool atDoor = true;
+            var game = RoadBackState.Instance;
+            while (game != null && game.JeepParts == JeepPartsStage.NoBattery)
+            {
+                atDoor = !atDoor;
+                doorSlamApproaching = true;
+                MoveToTarget(atDoor ? outsideDoor : stepBack, patrolSpeed);
+                yield return WaitForPace(game, 2.5f);
+                doorSlamApproaching = false;
+                StopMovement();
+                Vector3 look = doorPos - transform.position;
+                look.y = 0f;
+                if (look.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(look);
+                yield return WaitForPace(game, 2f);
+            }
+
+            if (game != null) game.AddCaption("[Heavy footsteps move away down the yard.]", 3.8f);
 
             // RB-11: Physically walk away down the dark yard ramp behind cover instead of popping out right outside the doorway!
             Vector3 retreatPoint = new Vector3(123.5f, 6.8f, 65.5f);
@@ -1096,6 +1117,13 @@ namespace FWF.RoadBack
             SuppressForRescue();
         }
 
+        // A pause between paces that ends early once the battery is taken.
+        private static IEnumerator WaitForPace(RoadBackState game, float seconds)
+        {
+            for (float t = 0f; t < seconds && game.JeepParts == JeepPartsStage.NoBattery; t += Time.deltaTime)
+                yield return null;
+        }
+
         public void SuppressForRescue()
         {
             state = StalkerState.Withdrawn;
@@ -1109,6 +1137,8 @@ namespace FWF.RoadBack
         {
             if (captureRoutine != null) { StopCoroutine(captureRoutine); captureRoutine = null; }
             if (bridgeRevealRoutine != null) { StopCoroutine(bridgeRevealRoutine); bridgeRevealRoutine = null; }
+            if (doorSlamRoutine != null) { StopCoroutine(doorSlamRoutine); doorSlamRoutine = null; }
+            doorSlamApproaching = false;
             ButcherFogBank.ClearActive();
             captureSequenceRunning = false;
             postHitRecoveryTimer = 0f;

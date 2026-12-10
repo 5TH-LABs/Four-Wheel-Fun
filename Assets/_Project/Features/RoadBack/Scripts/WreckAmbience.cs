@@ -95,6 +95,24 @@ namespace FWF.RoadBack
 
         internal void StartCabRadio() => cabRadioSwitchOn = true;
 
+        internal const string PhoneHint = "Press M to raise your phone.";
+        private const float PhoneHintRange = 5f;
+        private bool phoneHintShown;
+        public bool PhoneHintShown => phoneHintShown;
+
+        // The first time you stand at the wreck: nothing else teaches the phone key.
+        private void OfferPhoneHint()
+        {
+            if (phoneHintShown || RoadBackState.IsLastSignalLoop || !IsSettled || cachedPlayer == null) return;
+            var hull = transform.Find("WreckCollider");
+            Vector3 wreckAt = hull != null ? hull.position : transform.position;
+            if (Vector3.Distance(cachedPlayer.transform.position, wreckAt) > PhoneHintRange) return;
+            var hud = FindAnyObjectByType<RoadBackHUD>();
+            if (hud == null) return;
+            phoneHintShown = true;
+            hud.ShowToast(PhoneHint, 4.5f);
+        }
+
         public void ToggleCabRadio()
         {
             if (RoadBackState.IsLastSignalLoop) return;
@@ -116,6 +134,7 @@ namespace FWF.RoadBack
                 audio.WreckMusicGain = musicGain;
             }
             if (state != null && state.IsPaused) return;
+            if (gameplay) OfferPhoneHint();
 
             if (hazardClickSource != null && hazardClickSource.clip == null && audio != null)
                 hazardClickSource.clip = audio.HazardClickClip;
