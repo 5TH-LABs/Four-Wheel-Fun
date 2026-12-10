@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace FWF.RoadBack
 {
-    /// <summary>The scripted scare beats along the route. See GDD D-042.</summary>
+    /// <summary>The scripted scare beats along the route. See GDD D-046.</summary>
     public enum ScareBeat
     {
         /// <summary>The blockade settles as you clear the crouch gap. Nothing is there.</summary>
@@ -16,7 +16,7 @@ namespace FWF.RoadBack
     /// <summary>
     /// One scripted scare beat, fired once when the player walks into its box.
     ///
-    /// Every beat here obeys the same rules (D-042): it is something the world could actually
+    /// Every beat here obeys the same rules (D-046): it is something the world could actually
     /// have done, it never costs health, it captions itself, it holds while the game is paused,
     /// and it does nothing a player who asked for reduced motion would not want. Only the
     /// station door slam is the Butcher — these two are the world, so they can fire anywhere
@@ -209,7 +209,7 @@ namespace FWF.RoadBack
             }
 
             // It stays in the world. The player can turn around and see what fell on them,
-            // which is the whole reason this beat is allowed to frighten them (D-042).
+            // which is the whole reason this beat is allowed to frighten them (D-046).
         }
 
         /// <summary>
