@@ -89,6 +89,7 @@ Kits 21–25 are the team's custom Blender inspection torch, forestry handset, e
 | `Assets/_Project/Audio/Resources/RoadBack/WreckRadio.ogg` | User-supplied `Audio assets/Dase Angana Chandunu Maneth ft. Rashod Dewmin Perera.mp3`, converted to a mono radio mix. Licence status unverified. |
 | `Assets/_Project/Audio/Resources/RoadBack/Mix/{Menu,Game,Butcher,Ending}.ogg` | Team handoff in `../Audio/audio-assets`. Originals are `menu.MP3`, `Game audio.MP3`, `boss battle 01.MP3` and `game ending scene.MP3`. Source licences are unverified. |
 | `Mix/{Equip,PlaceEquipment,MetalDoor,Generator,Helicopter}.ogg` | Team handoff in `../Audio/sfx`. Original filenames identify the item equip, rattling keys, opening metal door and small diesel generator clips as Freesound Community and the helicopter as clip 241421. Source licences are unverified. |
+| `Mix/{Heartbeat,Ringtone}.mp3` | Chase heartbeat and handset ring, added Dec 10. Source and licence unverified. |
 | Procedural dialogue & radio telemetry (`RoadBackAudio.cs`, `RadioSignals.cs`) | In-memory synthesized subtle typewriter ticks, radio squelch clicks, storm static, clean Mimic carrier hum, and walkie feedback shriek (no external TTS audio clips). |
 
 ## Custom 3D diegetic mini-game props & animated Labrador (added Dec 9–10)

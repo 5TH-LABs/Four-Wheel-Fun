@@ -8,7 +8,7 @@ Unity 6000.6.10f1, URP · Windows 64-bit · single player, offline
 
 A small boat dies in a storm, steers for a light on the cliffs and hits the reef. You wake on the island's
 shore, climb to the coast road and find a crashed station Jeep. Its handset speaks in your own voice.
-Sneak past what patrols the compound, collect parts, restore power, repair the Jeep and send the signal.
+Sneak past the Butcher who patrols the compound, collect parts, restore power, repair the Jeep and send the signal.
 A voice calls you back to the shore, the brakes fail, and you wake where you started: it is a time loop.
 This time, answer the right voice, light the beacon and be found.
 
@@ -16,8 +16,9 @@ It is a first-person psychological mystery with stealth and no combat. A run is 
 minutes.
 
 **Loop 1:** shore → wrecked Jeep → ladder into the yard → walkie-talkie and crate puzzle (fuse) → ravine
-(cable) → generator, then run and latch the radio room → battery → drive the Jeep up → fit its radio into
-the station desk → a voice says "come to the shore" → the brakes fail.
+(cable) → generator, then run and latch the radio room → battery → fit it to the Jeep and drive to the foot
+of the station → walk up and fit the Jeep's radio into the desk → a voice says "come to the shore" → the
+brakes fail on the way down.
 
 **Loop 2:** use what you learned. Take the spare battery by the wreck, drive straight up, tune the correct
 band, route the five tower relays and light the beacon. The coast guard answers: "SIGNAL RECEIVED".
@@ -27,9 +28,9 @@ band, route the five tower relays and light the beacon. The coast guard answers:
 | Requirement | In the game |
 |---|---|
 | Explorable island | Shore cove, coast road, compound, ravine and relay tower, with sea on the open sides |
-| Challenge | Stalker enemies, wind gate and ravine hazards, crate, generator, radio and relay puzzles |
-| Item collection and interaction | Walkie-talkie, felling axe, fuse, power cable, battery, Jeep radio |
-| Survival | Three hits; captures, falls and mistakes cost one; checkpoints keep collected items |
+| Challenge | A stalker enemy (the Butcher), a dog encounter, wind gate and ravine hazards, crate, generator, radio and relay puzzles |
+| Item collection and interaction | Walkie-talkie, felling axe, fuse, power cable, medic packs, battery, Jeep radio |
+| Survival | Three hits; captures, falls and mistakes cost one, and medic packs restore them. At zero you restart from the last checkpoint with collected items kept |
 | Restore communication | Power the station, repair the desk radio, tune and transmit, light the beacon |
 | Clear ending | The loop twist, then the rescue ending in the second loop |
 
@@ -38,7 +39,7 @@ band, route the five tower relays and light the beacon. The coast guard answers:
 ### Play the packaged game
 
 1. Unzip the game folder anywhere. Keep all the files together.
-2. Run `RoadBack.exe`. If Windows SmartScreen appears, choose **More info → Run anyway**.
+2. Run `RoadBack.exe` (the download is about 870 MB zipped and 1.6 GB unzipped). If Windows SmartScreen appears, choose **More info → Run anyway**.
 3. No installation or internet connection is needed.
 
 You need a 64-bit Windows 10 or 11 PC with a keyboard and mouse. Headphones are recommended. If the frame
@@ -67,19 +68,20 @@ rate is low, choose a lower graphics preset under **Settings**.
 
 ## 4. Technical features
 
-- **Stalker AI:** a state machine on a NavMesh that senses by sight (a vision cone with line of sight) and
+- **Stalker AI:** the Butcher is a state machine on a NavMesh that senses by sight (a vision cone with line of sight) and
   by hearing (noise from the player, which heavy rain masks).
 - **Hands-on puzzles:** 3D interactions for the padlock, generator breakers, battery clamps, radio bolts,
   radio tuning and tower relays.
 - **Weather:** a rain cycle that affects stealth, a lightning storm, fog, and a custom URP Render Graph pass
   that splashes rain on the player's eyes until wiped.
-- **Dialogue and sound:** prominent lower-third typewriter subtitles with sequential queueing, procedural radio static vs. dead-clean Mimic audio cues, and ambient captions on by default; music follows the story and chases.
-- **Interface:** UI Toolkit screens, a phone map with no signal, a field kit and a journal.
+- **Dialogue and sound:** prominent lower-third typewriter subtitles with sequential queueing, procedural radio static vs. dead-clean Mimic audio cues, and ambient captions on by default; the handset rings until a call is answered, music follows the story, and a heartbeat fades in during a chase.
+- **Interface:** UI Toolkit screens, a health, stamina and compass gauge, a phone map with no signal, a field kit and a journal.
 - **Accessibility and safety:** photosensitivity notice, reduce effects, reduce camera motion, captions,
   field of view, mouse sensitivity and separate volume settings.
 - **Performance:** graphics presets, upscaling options, object pooling, vegetation culling and capped
   texture sizes.
-- **Testing:** automated EditMode and PlayMode tests for the game rules and project health.
+- **Testing:** automated tests for the game rules and project health. On the submitted code, all 188 EditMode
+  and 163 PlayMode tests pass (4 PlayMode tests are skipped).
 
 ### Architecture
 
@@ -93,7 +95,7 @@ flowchart LR
     Rain[Rain cycle] -->|masks noise| State
     State -->|events| HUD[HUD, field kit, voice]
     State -->|damage, checkpoint| FX[Screen effects]
-    State <-->|noise, capture| AI[Stalkers]
+    State <-->|noise, capture| AI[The Butcher]
     AI --> Nav[NavMesh]
 ```
 
@@ -120,6 +122,8 @@ stateDiagram-v2
 | Rain masks footsteps | Weather the player can read and use |
 | A phone map with no signal | Orientation without objective markers, and a reason to need the radio |
 | Captions on by default | The story works without sound |
+| Typewriter subtitles instead of generated voices | The generated voices sounded unnatural; subtitles with radio sound feel more grounded |
+| A scripted Jeep drive | Delivers the climb and the crash reliably |
 | No flashing, and a "Reduce effects" option | Photosensitivity safety |
 | Time-loop ending | Turns the helpful voice into the twist |
 
@@ -139,8 +143,8 @@ stateDiagram-v2
 |---|---|
 | Tharindu | Project setup and integration, level grey-box, player, story and loop structure, UI screens, phone map, screen effects, intro art |
 | Bavindu | Radio and tower prototype, graphics settings and performance, safety and title screens, animated stalker, shore start and route polish |
-| Raheema | Road Back scene and environment art, field kit, puzzles, Jeep HUD, music, sound and voices, playtest guide |
-| Thumidu | Lighting and atmosphere (fog, darkness grade, lightning storm, torch light, lighting calibrator), station circuit plate, shed bell fix |
+| Raheema | Road Back scene and environment art, field kit, puzzles and 3D mini-games, Jeep HUD, dog encounter, music, sound and subtitles, playtest guide |
+| Thumindu | Lighting and atmosphere (fog, darkness grade, lightning storm, torch light, lighting calibrator), scare beats, health and medic packs, health and compass gauge, chase heartbeat, handset ring, station circuit plate |
 
 ## 7. Assets
 
@@ -173,6 +177,7 @@ The organizer delivery did not state authors or licences for the bridge, crate a
 | "Dase Angana Chandunu" (Maneth ft. Rashod Dewmin Perera) | Music on the wreck radio | Not verified |
 | Music tracks (menu, game, chase, ending) | Soundtrack | Not verified |
 | Sound effects, including Freesound community clips | Equip, door, generator, helicopter | Not verified |
+| Heartbeat and ringtone clips | Chase and incoming call | Not verified |
 
 The full per-file register is in the project at `docs/ASSETS.md`.
 
