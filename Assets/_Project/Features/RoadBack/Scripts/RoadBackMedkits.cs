@@ -102,7 +102,11 @@ namespace FWF.RoadBack
             foreach (var spot in Spots)
             {
                 PlacementFor(state, spot, out Vector3 at, out float facing, out bool ground);
-                packs.Add(Build(model, "Medkit_" + spot.At, at, facing, ground));
+                var pack = Build(model, "Medkit_" + spot.At, at, facing, ground);
+                if (!IsClear(pack.transform.position))
+                    Debug.LogWarning($"[{nameof(RoadBackMedkits)}] {pack.name} is inside something at " +
+                                     $"{pack.transform.position}; the player will not be able to reach it.");
+                packs.Add(pack);
             }
         }
 
@@ -150,7 +154,9 @@ namespace FWF.RoadBack
             trigger.size = TriggerSize;
             trigger.center = new Vector3(0f, TriggerSize.y * 0.5f, 0f);
 
-            return holder.AddComponent<MedkitPickupInteractable>();
+            var pickup = holder.AddComponent<MedkitPickupInteractable>();
+            holder.AddComponent<MedkitGlow>();   // a 30 cm case on a night road needs finding
+            return pickup;
         }
 
         /// <summary>
@@ -182,6 +188,20 @@ namespace FWF.RoadBack
                 && hit.normal.y >= MinGroundNormalY)
                 return hit.point;
             return spot;
+        }
+
+        /// <summary>
+        /// Whether a pack standing here would be in the open rather than inside a rock, a crate
+        /// or a wall. Grounding only promises the case is resting on a surface; it says nothing
+        /// about what else is sharing that space, and a pack buried in scenery cannot be seen or
+        /// picked up. The test box is inset and lifted off the floor so the ground the pack is
+        /// standing on does not count as something it is stuck inside.
+        /// </summary>
+        public static bool IsClear(Vector3 at)
+        {
+            Vector3 half = TriggerSize * 0.4f;
+            Vector3 centre = at + Vector3.up * (TriggerSize.y * 0.5f + 0.06f);
+            return !Physics.CheckBox(centre, half, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
         }
 
         /// <summary>The spot a pack ends up at, for a checkpoint spawn and its offsets.</summary>
