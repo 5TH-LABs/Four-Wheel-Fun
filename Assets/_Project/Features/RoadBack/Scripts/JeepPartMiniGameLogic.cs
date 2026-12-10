@@ -96,13 +96,13 @@ namespace FWF.RoadBack
 
             if (turning)
             {
-                progress[ActiveBolt] = Mathf.Clamp01(progress[ActiveBolt] + 0.42f * deltaTime);
-                Torque = Mathf.Clamp01(Torque + 0.65f * deltaTime);
+                progress[ActiveBolt] = Mathf.Clamp01(progress[ActiveBolt] + 0.46f * deltaTime);
+                Torque = Mathf.Clamp01(Torque + 0.55f * deltaTime);
                 if (Torque >= 1f)
                 {
                     SlipCount++;
-                    progress[ActiveBolt] = Mathf.Max(0f, progress[ActiveBolt] - 0.30f);
-                    Torque = 0.25f;
+                    progress[ActiveBolt] = Mathf.Max(0f, progress[ActiveBolt] - 0.24f);
+                    Torque = 0.22f;
                     return BoltTickResult.WrenchSlipped;
                 }
                 if (progress[ActiveBolt] >= 1f)
@@ -121,7 +121,7 @@ namespace FWF.RoadBack
             }
             else
             {
-                Torque = Mathf.Max(0f, Torque - 0.75f * deltaTime);
+                Torque = Mathf.Max(0f, Torque - 0.88f * deltaTime);
             }
 
             return BoltTickResult.Working;

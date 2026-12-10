@@ -146,7 +146,7 @@ namespace FWF.RoadBack
             healthPercent.text = Percent(HealthFill);
             staminaPercent.text = Percent(StaminaFill);
             compass.text = Cardinal(Heading);
-            compassDegrees.text = Mathf.RoundToInt(Heading) % 360 + "°";
+            compassDegrees.text = $"HDG {Mathf.RoundToInt(Heading) % 360}°";
         }
 
         /// <summary>Rounds a 0..1 value to a whole percentage, e.g. "67%".</summary>

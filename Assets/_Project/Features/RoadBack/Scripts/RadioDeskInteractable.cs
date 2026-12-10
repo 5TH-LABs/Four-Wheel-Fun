@@ -14,7 +14,7 @@ namespace FWF.RoadBack
         public const float CoarseStep = 0.1f;
         public const float SweepPerSecond = 0.05f; // while a tune key is held
         public const float GainStep = 0.05f;
-        public const float GainTolerance = 0.18f;
+        public const float GainTolerance = 0.23f;
         public const float LockSeconds = 3f;
         const float LockClarity = 0.7f;
         const float MimicLockSeconds = 0.5f;
@@ -241,7 +241,7 @@ namespace FWF.RoadBack
         public void Tick(float deltaTime, float time)
         {
             Station = band.Tune(Frequency, time, RadioProgress.From(RoadBackState.Instance), out float freqClarity);
-            TargetGain = 0.65f + 0.14f * Mathf.Sin(time * 0.7f);
+            TargetGain = 0.65f + 0.10f * Mathf.Sin(time * 0.45f);
             float gainOff = Mathf.Abs(Gain - TargetGain);
             GainMatch01 = 1f - Mathf.Clamp01(gainOff / (GainTolerance * 1.8f));
 
@@ -282,7 +282,7 @@ namespace FWF.RoadBack
             bool mimicBleed = Station != null && Station.Kind == StationKind.Rescue && Lock01 >= 0.35f && Lock01 <= 0.72f;
             if (mimicBleed)
             {
-                Caption = "[no static at all — BLEED-IN]  \"Station Three! Send NOW before you lose us!\"";
+                Caption = "[no static at all · BLEED-IN]  \"Station Three! Send NOW before you lose us!\"";
                 return;
             }
             if (bucket == shownBucket && lineIndex == shownLine) return;

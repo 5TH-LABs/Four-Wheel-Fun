@@ -111,7 +111,7 @@ Label { white-space: normal; color: var(--ink); margin: 0; padding: 0; }
     -unity-slice-left: 12; -unity-slice-right: 12; -unity-slice-top: 12; -unity-slice-bottom: 12;
 }
 .vitals-dial {
-    width: 62px; height: 62px; border-radius: 31px; margin-right: 14px;
+    width: 78px; height: 64px; border-radius: 32px; margin-right: 14px;
     align-items: center; justify-content: center;
     background-color: rgba(10, 12, 13, 0.92);
     border-width: 2px; border-color: var(--amber-dark);
@@ -120,7 +120,7 @@ Label { white-space: normal; color: var(--ink); margin: 0; padding: 0; }
     -unity-font: url("Fonts/BlackOpsOne-Regular.ttf");
     font-size: 21px; color: var(--amber); letter-spacing: 1px;
 }
-.vitals-degrees { font-size: 18px; color: var(--muted); }
+.vitals-degrees { font-size: 13px; color: var(--muted); letter-spacing: 1px; }
 .vitals-gauges { justify-content: center; }
 .vitals-row { flex-direction: row; align-items: center; margin: 2px 0; }
 .vitals-tag {
@@ -144,7 +144,7 @@ Label { white-space: normal; color: var(--ink); margin: 0; padding: 0; }
 /* Radio: a device faceplate */
 .tune { width: 210px; }
 .lock { width: 700px; margin-bottom: 12px; }
-.walkie-band { bottom: 268px; }
+.walkie-band { bottom: 296px; }
 .dial {
     width: 700px; height: 58px; margin: 16px 20px 16px 0;
     background-image: url("Textures/ui_well.png");
@@ -174,13 +174,46 @@ Label { white-space: normal; color: var(--ink); margin: 0; padding: 0; }
 .fade { background-color: black; }
 .fade-text { font-size: 30px; -unity-text-align: middle-center; max-width: 1100px; }
 
-.voice-band { bottom: 192px; }
+/* Genshin-inspired lower-third dialogue centerpiece: unified warm-gold nameplate,
+   thin centered divider, and high-contrast ivory typewriter text (zero Mimic color spoilers). */
+.voice-band { bottom: 136px; }
 .voice {
-    max-width: 920px; padding: 18px 28px 6px 28px;
-    background-image: url("Textures/ui_card.png");
-    -unity-slice-left: 24; -unity-slice-right: 24; -unity-slice-top: 24; -unity-slice-bottom: 24;
+    min-width: 580px; max-width: 1040px;
+    padding: 16px 44px 18px 44px;
+    align-items: center;
+    background-color: rgba(6, 10, 14, 0.88);
+    border-top-width: 1px; border-bottom-width: 1px;
+    border-left-width: 0; border-right-width: 0;
+    border-color: rgba(245, 198, 102, 0.40);
+    border-radius: 4px;
 }
-.voice-speaker { color: var(--cyan); }
+.voice-speaker {
+    color: rgb(245, 198, 102);
+    font-size: 22px;
+    -unity-font-style: bold;
+    letter-spacing: 3px;
+    -unity-text-align: middle-center;
+    margin-bottom: 6px;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.96);
+}
+.voice-divider {
+    width: 240px; height: 2px;
+    background-color: rgba(245, 198, 102, 0.72);
+    margin-bottom: 10px;
+}
+.voice-text {
+    font-size: 27px;
+    color: rgb(252, 248, 238);
+    -unity-text-align: middle-center;
+    white-space: normal;
+    margin-bottom: 0;
+    text-shadow: 0 2px 5px rgba(0, 0, 0, 0.98);
+}
+.walkie-card { min-width: 620px; max-width: 960px; padding: 14px 36px 12px 36px; }
+.walkie-speaker { font-size: 20px; letter-spacing: 2px; margin-bottom: 5px; }
+.walkie-divider { width: 200px; margin-bottom: 8px; }
+.walkie-text { font-size: 24px; }
+.walkie-hint { margin-top: 8px; -unity-text-align: middle-center; }
 
 /* Full-screen illustrated opening */
 .comic-image {
@@ -233,7 +266,18 @@ Label { white-space: normal; color: var(--ink); margin: 0; padding: 0; }
 
 /* Field kit: item slots on the left, details on the right */
 .kit-badge { position: absolute; right: 32px; bottom: 32px; margin: 0; }
-.kit-badge.calling { color: var(--amber); -unity-font-style: bold; }
+.kit-badge.calling {
+    bottom: 92px;
+    padding: 14px 22px;
+    font-size: 20px;
+    color: rgb(255, 206, 94);
+    -unity-font-style: bold;
+    letter-spacing: 1px;
+    background-color: rgba(16, 11, 5, 0.95);
+    border-width: 2px;
+    border-color: var(--amber);
+    border-radius: 4px;
+}
 .kit-panel { width: 1180px; }
 .kit-body { flex-direction: row; height: 440px; margin: 12px 0; }
 .kit-list { width: 520px; margin-right: 20px; }
@@ -261,6 +305,7 @@ Label { white-space: normal; color: var(--ink); margin: 0; padding: 0; }
 .icon-cable { background-image: url("Textures/ui_item_cable.png"); }
 .icon-axe { background-image: url("Textures/ui_item_axe.png"); }
 .icon-medkit { background-image: url("Textures/ui_item_medkit.png"); }
+.icon-battery { background-image: url("Textures/ui_item_battery.png"); }
 .entry { width: 500px; height: 52px; font-size: 20px; -unity-text-align: middle-left; margin-right: 0; }
 
 /* Credits */
@@ -341,6 +386,7 @@ Label { white-space: normal; color: var(--ink); margin: 0; padding: 0; }
 .hud-driving > .card, .hud-driving > .top-right, .hud-driving > .bottom-left,
 .hud-driving > .prompt-band, .hud-driving > .toast-band, .hud-driving > .crosshair,
 .hud-driving > .walkie-band, .hud-driving > .debug { display: none; }
+.hud-driving > .voice-band { left: 660px; right: 40px; bottom: 72px; }
 
 /* Jeep driving HUD: bolted salvaged-steel instrument cluster matching Road Back's UI plates.
    Uses dedicated .jeep-* classes so .hud-driving never hides it. */

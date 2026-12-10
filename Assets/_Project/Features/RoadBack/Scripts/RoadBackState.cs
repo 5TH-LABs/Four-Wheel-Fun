@@ -163,7 +163,7 @@ namespace FWF.RoadBack
 
         // Checkpoint & UI state
         public RoadBackCheckpoint ActiveCheckpoint { get; private set; } = RoadBackCheckpoint.Wreck;
-        public string CurrentObjective { get; private set; } = "Climb up from the shore to the road. Follow the hazard light.";
+        public string CurrentObjective { get; private set; } = "Climb to the road and follow the hazard light.";
         public bool IsPaused { get; private set; }
         public bool IsInModalPanel { get; private set; }
         /// <summary>True while a scripted moment owns the player, including the Jeep drive.</summary>
@@ -261,6 +261,15 @@ namespace FWF.RoadBack
                 IsOnTitleScreen = true;
             }
 
+            if (IsLastSignalLoop)
+            {
+                CurrentObjective = "Check the tarp by the wreck for the spare battery.";
+                // Carry forward key Loop 1 discoveries so Loop 2 feels directly connected to the first run.
+                RecordClue("loop1_memory", "LOOP 1 MEMORY: THE WRECK",
+                    "You drove the Station Three Jeep into the cliff barrier yourself after the Mimic lured you to the shore.\n\n" +
+                    "The station log noted a spare battery under the tarp by the wreck. Use it to power the Jeep directly, recover its cab radio, and call the real Coast Guard on 151.625 MHz.");
+            }
+
             RecordObjectiveHistory(CurrentObjective);
             UpdateCursorState();
         }
@@ -325,7 +334,7 @@ namespace FWF.RoadBack
                 }
             }
 
-            if (captions.Count >= 4)
+            if (captions.Count >= 2)
             {
                 captions.RemoveAt(0);
             }
@@ -364,15 +373,16 @@ namespace FWF.RoadBack
         {
             if (WreckReached) return;
             WreckReached = true;
-            if (!NeedsJeepRadio && !WashoutReached && !RoadReturned && !FuseCollected)
+            if (IsLastSignalLoop) return;
+            if (!WashoutReached && !RoadReturned && !FuseCollected)
             {
                 bool dogBarkingUpRoad = labradorEncounter != null &&
                     (labradorEncounter.Stage == LabradorStage.BarkingAtBarricade ||
                      labradorEncounter.Stage == LabradorStage.RunningOutFromBarricade ||
                      labradorEncounter.Stage == LabradorStage.WaitingAtBarricade);
                 SetObjective(dogBarkingUpRoad
-                    ? "Follow the barking sound up the road toward the yellow barricade."
-                    : "Search the wreck. Then find help along the road.");
+                    ? "Follow the barking up the road."
+                    : "Search the wreck, then follow the road.");
             }
         }
 
@@ -382,7 +392,7 @@ namespace FWF.RoadBack
         {
             if (WashoutReached) return;
             WashoutReached = true;
-            if (!NeedsJeepRadio) SetObjective("The road is washed out. Walk back to the wreck.");
+            if (!IsLastSignalLoop) SetObjective("Road washed out. Return to the wreck.");
             StateChanged?.Invoke(nameof(WashoutReached));
         }
 
@@ -390,18 +400,19 @@ namespace FWF.RoadBack
         {
             if (RoadReturned) return;
             RoadReturned = true;
-            if (!NeedsJeepRadio) SetObjective("Try the marked service path to the forestry yard.");
+            if (!IsLastSignalLoop) SetObjective("Follow the service path to the yard.");
             StateChanged?.Invoke(nameof(RoadReturned));
         }
 
         public void ReachCampCheckpoint()
         {
+            if (IsLastSignalLoop) return; // Never overwrite Loop 2 spare-battery progression with Loop 1 camp steps
             if (ActiveCheckpoint < RoadBackCheckpoint.Camp)
             {
                 ActiveCheckpoint = RoadBackCheckpoint.Camp;
                 if (!FuseCollected)
                 {
-                    SetObjective("Search the empty battery bay on the maintenance bench.");
+                    SetObjective("Check the flashing handset on the bench.");
                 }
                 StateChanged?.Invoke("CampCheckpoint");
                 CheckpointReached?.Invoke(ActiveCheckpoint);
@@ -497,7 +508,7 @@ namespace FWF.RoadBack
             GeneratorRunning = true;
             ChaseActive = true;
             ActiveCheckpoint = RoadBackCheckpoint.Generator;
-            SetObjective("Reach the lit radio room and latch the west door.");
+            SetObjective("Run to the lit radio room and latch the door.");
             StateChanged?.Invoke(nameof(GeneratorRunning));
             CheckpointReached?.Invoke(ActiveCheckpoint);
             return true;
@@ -522,7 +533,7 @@ namespace FWF.RoadBack
             if (!GeneratorRunning || RadioRoomLatched) return false;
             RadioRoomLatched = true;
             ChaseActive = false;
-            SetObjective("The west door is secure. The desk radio is dead: find a car battery in this room for the Jeep.");
+            SetObjective("Grab the car battery inside for the Jeep.");
             StateChanged?.Invoke(nameof(RadioRoomLatched));
             return true;
         }
@@ -537,8 +548,8 @@ namespace FWF.RoadBack
             SosAcknowledged = true;
             ChaseActive = false;
             SetObjective(IsLastSignalLoop
-                ? "Light the beacon so they can get your coordinates. Climb the signal tower and route the relays."
-                : "\"Come to the shore.\" Get back in the Jeep.");
+                ? "Climb the signal tower and light the beacon."
+                : "Get back in the Jeep. Drive to the shore.");
             StateChanged?.Invoke(nameof(SosAcknowledged));
             return true;
         }
@@ -697,7 +708,7 @@ namespace FWF.RoadBack
         public void BeginLastSignalLoop()
         {
             if (!IsLastSignalLoop || JeepParts != JeepPartsStage.NoBattery) return;
-            SetObjective("Look under the tarp by the wreck for a spare battery.");
+            SetObjective("Check the tarp by the wreck for the spare battery.");
         }
 
         /// <summary>Loop one: the battery on the station shelf, once the door is latched. Loop two: the spare under the tarp.</summary>
@@ -711,8 +722,8 @@ namespace FWF.RoadBack
             if (!CanTakeJeepBattery) return false;
             JeepParts = JeepPartsStage.BatteryCarried;
             SetObjective(IsLastSignalLoop
-                ? "Fit the spare battery at the Jeep wreck."
-                : "Take the battery down to the wreck. Follow the forest track from the yard.");
+                ? "Fit the spare battery under the Jeep hood."
+                : "Take the car battery down to the Jeep.");
             StateChanged?.Invoke(nameof(JeepParts));
             return true;
         }
@@ -721,7 +732,7 @@ namespace FWF.RoadBack
         {
             if (!CanFitJeepBattery) return false;
             JeepParts = JeepPartsStage.BatteryFitted;
-            SetObjective("The cab has power. Get in and drive up to the station.");
+            SetObjective("Get in the Jeep and drive up to the station.");
             StateChanged?.Invoke(nameof(JeepParts));
             return true;
         }
@@ -732,7 +743,7 @@ namespace FWF.RoadBack
             if (!CanRemoveJeepRadio) return false;
             JeepParts = JeepPartsStage.RadioCarried;
             if (kit != null) kit.ReceiveJeepRadio();
-            SetObjective("Take the Jeep radio into the radio room and fit it into the desk.");
+            SetObjective("Fit the Jeep radio into the desk inside.");
             StateChanged?.Invoke(nameof(JeepParts));
             return true;
         }
@@ -741,7 +752,7 @@ namespace FWF.RoadBack
         {
             if (!CanInstallJeepRadio) return false;
             JeepParts = JeepPartsStage.RadioInstalled;
-            SetObjective("The desk radio is alive. Tune it and send.");
+            SetObjective("Tune the desk radio and transmit SOS.");
             StateChanged?.Invoke(nameof(JeepParts));
             return true;
         }
@@ -785,6 +796,7 @@ namespace FWF.RoadBack
             Time.timeScale = 1f;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
+            Resources.UnloadUnusedAssets();
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex >= 0
                 ? SceneManager.GetActiveScene().name
                 : "RoadBack_Graybox");
@@ -850,6 +862,7 @@ namespace FWF.RoadBack
             Time.timeScale = 1f;
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
+            Resources.UnloadUnusedAssets();
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex >= 0
                 ? SceneManager.GetActiveScene().name
                 : "RoadBack_Graybox");

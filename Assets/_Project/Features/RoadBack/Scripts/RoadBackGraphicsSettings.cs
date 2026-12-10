@@ -94,6 +94,7 @@ namespace FWF.RoadBack
         // The Low/Medium/High budget the game actually runs at. Unlike CurrentPreset it is never
         // Custom: it comes from the performance flags only.
         internal Preset QualityTier => TierFor(disabled);
+        internal static bool IsLowTierActive { get; private set; }
         internal float MasterVolume => masterVolume;
         internal static float CurrentMusicVolume => musicVolume >= 0f ? musicVolume : (musicVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(MusicVolumePreferenceKey, 1f)));
         internal static float CurrentSfxVolume => sfxVolume >= 0f ? sfxVolume : (sfxVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(SfxVolumePreferenceKey, 1f)));
@@ -454,6 +455,7 @@ namespace FWF.RoadBack
 
         private void Apply()
         {
+            IsLowTierActive = QualityTier == Preset.Low;
             foreach (var (light, original, _) in lights)
             {
                 if (light == null) continue;
@@ -598,6 +600,7 @@ namespace FWF.RoadBack
 
         public void Dispose()
         {
+            IsLowTierActive = false;
             foreach (var (light, original, _) in lights)
             {
                 if (light != null) light.shadows = original;

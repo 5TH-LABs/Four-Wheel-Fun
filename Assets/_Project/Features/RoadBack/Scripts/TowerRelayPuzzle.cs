@@ -10,7 +10,7 @@ namespace FWF.RoadBack
     public class TowerRelayPuzzle : MonoBehaviour
     {
         public const int RelayCount = 5;
-        public const float StormSurgeInterval = 28f;
+        public const float StormSurgeInterval = 38f;
 
         // Full-rank 5x5 cyclic coupling matrix over GF(2)
         public static readonly int[][] SwitchFlips =
@@ -91,15 +91,15 @@ namespace FWF.RoadBack
             if (state != null && (state.IsPaused || state.IsInStartFlow || state.EndingPlayed)) return;
 
             surgeTimer -= Time.deltaTime;
-            if (!surgeWarned && surgeTimer <= 3f)
+            if (!surgeWarned && surgeTimer <= 4f)
             {
                 surgeWarned = true;
                 if (RoadBackAudio.Instance != null)
                     RoadBackAudio.Instance.PlayAtPoint(RoadBackAudio.Instance.TinTagRattleClip, transform.position, 0.5f, 16f, 1.5f);
-                state?.AddCaption("[Static crackles along the tower bus — storm surge incoming!]", 2.8f);
+                state?.AddCaption("[Static crackles along the tower bus. Storm surge incoming!]", 2.8f);
             }
 
-            if (surgeTimer <= 3f)
+            if (surgeTimer <= 4f)
             {
                 float flash = 0.5f + 0.5f * Mathf.Sin(Time.time * 24f);
                 RefreshSurgeBeacons(flash);

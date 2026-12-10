@@ -19,6 +19,7 @@ namespace FWF.Jeep
         [SerializeField] private RoadBackFieldKit fieldKit;
 
         private RoadBackState state;
+        private Light hoodCueLight;
         public PartAction Action => action;
         public bool CabLit => cabLight != null && cabLight.enabled;
         public bool RadioPowered => powerIndicator != null && powerIndicator.activeSelf;
@@ -31,8 +32,71 @@ namespace FWF.Jeep
             state = RoadBackState.Instance;
             if (fieldKit == null && action == PartAction.RemoveRadio)
                 fieldKit = FindAnyObjectByType<RoadBackFieldKit>();
+
+            // RB-17: Hide the outdoor teal tarp mesh on the indoor Loop 1 station battery so no stray slab stays in the Radio Room.
+            if (action == PartAction.TakeBattery && loops == LoopFilter.FirstLoopOnly)
+            {
+                HideIndoorTarpMesh();
+            }
+
+            // RB-23: Widen the Jeep front-hood battery fitting collider so players can reach it cleanly from the front or either roadside,
+            // and add a subtle warm amber under-hood inspection glow while the player is carrying the battery.
+            if (action == PartAction.FitBattery)
+            {
+                EnsureAccessibleHoodBay();
+            }
+
             if (state != null) state.StateChanged += RefreshOnPartsChange;
             RefreshVisuals();
+        }
+
+        private void HideIndoorTarpMesh()
+        {
+            foreach (var r in GetComponentsInChildren<Renderer>(true))
+            {
+                if (r == null) continue;
+                if (partVisual != null && (r.transform == partVisual.transform || r.transform.IsChildOf(partVisual.transform)))
+                    continue;
+                string n = r.name.ToLowerInvariant();
+                if (n.Contains("tarp") || n.Contains("sheet") || n.Contains("cover") || n.Contains("slab") || n.Contains("cloth"))
+                    r.gameObject.SetActive(false);
+            }
+            if (transform.parent != null && transform.parent.name.IndexOf("Station Battery", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                foreach (var r in transform.parent.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (r == null) continue;
+                    if (partVisual != null && (r.transform == partVisual.transform || r.transform.IsChildOf(partVisual.transform)))
+                        continue;
+                    if (r.name.IndexOf("tarp", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                        r.gameObject.SetActive(false);
+                }
+            }
+        }
+
+        private void EnsureAccessibleHoodBay()
+        {
+            // Center the trigger across the entire Jeep front nose/hood apron so both road sides & front hit it cleanly.
+            transform.localPosition = new Vector3(0f, 0.96f, 1.55f);
+            if (GetComponent<Collider>() is BoxCollider box)
+            {
+                box.center = Vector3.zero;
+                box.size = new Vector3(
+                    Mathf.Max(box.size.x, 2.35f),
+                    Mathf.Max(box.size.y, 1.35f),
+                    Mathf.Max(box.size.z, 1.85f));
+            }
+
+            var cueObj = new GameObject("HoodBatteryFitGlow");
+            cueObj.transform.SetParent(transform, false);
+            cueObj.transform.localPosition = new Vector3(0f, 0.35f, 0.2f);
+            hoodCueLight = cueObj.AddComponent<Light>();
+            hoodCueLight.type = LightType.Point;
+            hoodCueLight.color = new Color(1f, 0.68f, 0.24f);
+            hoodCueLight.intensity = 2.4f;
+            hoodCueLight.range = 4.2f;
+            hoodCueLight.shadows = LightShadows.None;
+            hoodCueLight.enabled = false;
         }
 
         private void OnDestroy()
@@ -42,9 +106,9 @@ namespace FWF.Jeep
 
         public override string Prompt => action switch
         {
-            PartAction.TakeBattery => RoadBackState.IsLastSignalLoop ? "Take spare battery" : "Take the car battery",
-            PartAction.FitBattery => "Fit the battery",
-            _ => "Remove the Jeep radio"
+            PartAction.TakeBattery => RoadBackState.IsLastSignalLoop ? "Take spare battery" : "Take car battery",
+            PartAction.FitBattery => "Fit battery under Jeep hood",
+            _ => "Unbolt Jeep cab radio"
         };
 
         public override bool CanInteract
@@ -68,9 +132,19 @@ namespace FWF.Jeep
             {
                 case PartAction.TakeBattery:
                     if (state.TryTakeJeepBattery())
+                    {
+                        RoadBackAudio.Instance?.PlayEquip();
+                        var takeHud = FindAnyObjectByType<RoadBackHUD>();
+                        if (takeHud != null)
+                        {
+                            takeHud.ShowToast(RoadBackState.IsLastSignalLoop
+                                ? "Spare battery added to Field Kit. Fit it under the Jeep hood."
+                                : "Car battery added to Field Kit. Take it down to the Jeep wreck.", 4.2f);
+                        }
                         state.AddCaption(RoadBackState.IsLastSignalLoop
-                            ? "[Spare battery picked up.]"
-                            : "[Car battery, heavy and cold. The wreck on the shore road is the only car on the island.]");
+                            ? "[Spare battery added to Field Kit.]"
+                            : "[Car battery added to Field Kit.]");
+                    }
                     break;
                 case PartAction.FitBattery:
                     if (player != null)
@@ -129,6 +203,7 @@ namespace FWF.Jeep
             bool fitted = here && state.JeepParts >= JeepPartsStage.BatteryFitted;
             bool removed = state.HasJeepRadio;
             if (cabLight != null) cabLight.enabled = fitted;
+            if (hoodCueLight != null) hoodCueLight.enabled = here && action == PartAction.FitBattery && state.CanFitJeepBattery;
             if (powerIndicator != null) powerIndicator.SetActive(fitted && !removed);
             if (partVisual != null)
             {

@@ -117,8 +117,10 @@ namespace FWF.RoadBack
         public PadlockFeedback TryEngage()
         {
             if (Unlocked) return PadlockFeedback.Unlocked;
-            if (OnSweetSpot)
+            bool withinDetent = !Unlocked && CurrentDistance <= 1 && LastDirection == ExpectedDirection;
+            if (OnSweetSpot || withinDetent)
             {
+                Dial = code[TumblerIndex];
                 hadCatch = false;
                 TumblerIndex++;
                 return Unlocked ? PadlockFeedback.Unlocked : PadlockFeedback.TumblerSet;
@@ -135,21 +137,21 @@ namespace FWF.RoadBack
 
             if (holding)
             {
-                PryProgress = Mathf.Clamp01(PryProgress + 0.36f * deltaTime);
-                WoodStrain = Mathf.Clamp01(WoodStrain + 0.58f * deltaTime);
+                PryProgress = Mathf.Clamp01(PryProgress + 0.40f * deltaTime);
+                WoodStrain = Mathf.Clamp01(WoodStrain + 0.52f * deltaTime);
                 if (WoodStrain >= 1f)
                 {
                     CrackCount++;
-                    PryProgress = Mathf.Max(0f, PryProgress - 0.28f);
-                    WoodStrain = 0.35f;
+                    PryProgress = Mathf.Max(0f, PryProgress - 0.24f);
+                    WoodStrain = 0.30f;
                     return PryResult.Cracked;
                 }
                 if (PryProgress >= 1f) return PryResult.Opened;
             }
             else
             {
-                WoodStrain = Mathf.Max(0f, WoodStrain - 0.68f * deltaTime);
-                PryProgress = Mathf.Max(0f, PryProgress - 0.05f * deltaTime);
+                WoodStrain = Mathf.Max(0f, WoodStrain - 0.80f * deltaTime);
+                PryProgress = Mathf.Max(0f, PryProgress - 0.04f * deltaTime);
             }
 
             return PryResult.Working;

@@ -52,7 +52,7 @@ namespace FWF.RoadBack
             var hud = FindAnyObjectByType<RoadBackHUD>();
             if (partType == RepairPartType.Fuse)
             {
-                if (hud != null) hud.ShowToast("Station fuse recovered. Your handset is flashing — open Tab to answer.");
+                if (hud != null) hud.ShowToast("Station fuse recovered. Your handset is flashing. Open Tab to answer.");
             }
             else
             {

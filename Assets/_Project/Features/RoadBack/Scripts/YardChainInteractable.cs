@@ -59,7 +59,7 @@ namespace FWF.RoadBack
 
         public override string Prompt =>
             Kit && Kit.ActiveTool == HeldTool.Axe
-                ? (InSweetSpot ? "WEAK LINK FLARING — Swing Axe NOW! [LMB / E]" : $"Watch the glowing rusted link ({Strikes}/{StrikesNeeded}) — hold/tap LMB to chop")
+                ? (InSweetSpot ? "WEAK LINK FLARING! Swing Axe NOW [LMB / E]" : $"Watch the glowing link ({Strikes}/{StrikesNeeded}). Tap LMB to chop")
             : Kit && Kit.HasAxe ? "Chained gate (take out the axe)"
             : "Chained gate (something heavy could break it)";
 
@@ -171,7 +171,7 @@ namespace FWF.RoadBack
                 RoadBackPropVisuals.SpawnSparks(sparkPos, new Color(0.85f, 0.92f, 1.0f), 14, 3.2f, 0.014f);
                 state.EmitNoise(transform.position, MissNoiseRadius, "Axe glance clang");
                 if (audio) audio.PlayUi(audio.TinTagRattleClip, 0.95f, 1.35f);
-                state.AddCaption("[CLANG! The blade glances off a solid link — loud echo across the yard!]", 3.2f);
+                state.AddCaption("[CLANG! The blade glances off a solid link, echoing across the yard!]", 3.2f);
                 return;
             }
 
@@ -183,7 +183,7 @@ namespace FWF.RoadBack
 
             if (Strikes < StrikesNeeded)
             {
-                state.AddCaption($"[Clean strike ({Strikes}/{StrikesNeeded}) — the rusted link snaps! Watch the next stressed link.]", 2.8f);
+                state.AddCaption($"[Clean strike ({Strikes}/{StrikesNeeded})! The rusted link snaps.]", 2.8f);
                 return;
             }
             SetOpen(true);

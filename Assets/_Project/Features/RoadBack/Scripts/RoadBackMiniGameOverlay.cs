@@ -124,7 +124,7 @@ namespace FWF.RoadBack
                 captionBand.style.bottom = open ? new StyleLength(118f) : StyleKeyword.Null;
 
             if (voiceBand != null)
-                voiceBand.style.bottom = open ? new StyleLength(272f) : StyleKeyword.Null;
+                voiceBand.style.bottom = open ? new StyleLength(236f) : StyleKeyword.Null;
         }
 
         private void Update()

@@ -185,7 +185,7 @@ namespace FWF.RoadBack
             jeepActionWorldPos = worldPos;
             onJeepComplete = onComplete;
             selectedClamp = 1; // start holding RED clamp ready
-            StatusHint = "Click (+) Red Post to clamp RED lead first — wrong order or reversed polarity shorts!";
+            StatusHint = "Step 1: Click (+) Red Post to attach RED clamp first.";
 
             SpawnJeepBatteryHardware();
             SyncJeepBatteryHardware(instant: true);
@@ -200,7 +200,7 @@ namespace FWF.RoadBack
             extractingRadio = false;
             radioExtractLerp = 0f;
             wrenchAngle = 0f;
-            StatusHint = "Hold [LMB / E / Space] to ratchet bolt 1 — ease off when the wrench shudders & sparks!";
+            StatusHint = "Hold [LMB / E / Space] to ratchet bolt 1. Release if it shudders!";
 
             SpawnJeepBoltsHardware();
             SyncJeepBoltsHardware(instant: true);
@@ -420,7 +420,7 @@ namespace FWF.RoadBack
                 bar.transform.localScale = Vector3.one * 0.56f;
                 bar.transform.localPosition = new Vector3(0.05f, -0.015f, -0.01f);
                 bar.transform.localRotation = Quaternion.Euler(0f, 82f, 0f);
-                MakeClickable(bar.transform, "pry-bar", 0, "Hold [LMB / E / Space] to Pry Lid — Release Before It Cracks!", new Vector3(0.18f, 0.25f, 0.55f));
+                MakeClickable(bar.transform, "pry-bar", 0, "Hold [LMB / E / Space] to pry lid. Ease off before it cracks!", new Vector3(0.18f, 0.25f, 0.55f));
                 pryBarTransform = bar.transform;
             }
             pryAssembly.SetActive(false);
@@ -433,8 +433,13 @@ namespace FWF.RoadBack
 
             if (!logic.Unlocked)
             {
-                string dirLabel = logic.ExpectedDirection > 0 ? "CLOCKWISE (+)" : "COUNTER-CLOCKWISE (-)";
-                PrimaryHint = $"3D PADLOCK  ·  Dial {logic.Dial:00}  ·  Tumbler {logic.TumblerIndex + 1}/3 ({dirLabel})  ·  Scroll / A-D: Turn  ·  Click Shackle / Space: Set  ·  Esc: Step back";
+                // RB-08: Crisp non-duplicated padlock strip showing locked pips, current dial, direction, and single next action.
+                string pips = $"{(logic.TumblerIndex >= 1 ? "●" : "○")} {(logic.TumblerIndex >= 2 ? "●" : "○")} {(logic.TumblerIndex >= 3 ? "●" : "○")}";
+                string dirLabel = logic.ExpectedDirection > 0 ? "CW (+)" : "CCW (-)";
+                string nextAction = logic.CurrentDistance <= 1 && logic.LastDirection == logic.ExpectedDirection
+                    ? "PRESS [SPACE] TO SET!"
+                    : "Turn [A/D / Scroll]  ·  Set [Space]";
+                PrimaryHint = $"PADLOCK  {pips}  ·  DIAL {logic.Dial:00}  ·  {dirLabel}  ·  {nextAction}";
 
                 int dir = 0;
                 if (kb != null)
@@ -466,7 +471,7 @@ namespace FWF.RoadBack
             }
             else
             {
-                PrimaryHint = "3D PRY BAR  ·  Hold [LMB / E / Space] to Lever Lid Up  ·  Ease Off When Crowbar Shudders & Splinters!  ·  Esc: Step back";
+                PrimaryHint = "PRY BAR  ·  Hold [LMB / E / Space] to lever lid  ·  Release when wood shudders";
                 bool holding = pointerHoldingAction ||
                     (kb != null && (kb.eKey.isPressed || kb.spaceKey.isPressed)) ||
                     (mouse != null && mouse.leftButton.isPressed);
@@ -489,10 +494,10 @@ namespace FWF.RoadBack
                     if (pryLidTransform != null)
                         RoadBackPropVisuals.SpawnSparks(pryLidTransform.position, new Color(0.76f, 0.56f, 0.32f), 20, 1.8f, 0.010f);
                     RoadBackState.Instance?.EmitNoise(activeCrate.transform.position, 20f, "Crate wood crack");
-                    StatusHint = "CRACK! Rotten wood splintered loudly — ease off the crowbar!";
+                    StatusHint = "CRACK! Rotten wood splintered. Ease off the crowbar!";
                     RoadBackState.Instance?.AddCaption("[CRACK! Swollen crate wood splinters loudly!]", 3.0f);
 
-                    if (!activeCrate.IsCorrectCrate && logic.CrackCount >= 2)
+                    if (!activeCrate.IsCorrectCrate && logic.CrackCount >= 3)
                     {
                         var failed = activeCrate;
                         Close();
@@ -524,24 +529,24 @@ namespace FWF.RoadBack
                 case PadlockFeedback.Click:
                     shackleJiggleTimer = 0.35f;
                     if (audio != null) audio.PlayUi(audio.DoorLatchClip, 0.80f, 1.25f);
-                    StatusHint = "[HEAVY CLICK!] Shackle dropped slightly — click Shackle or press Space!";
-                    RoadBackState.Instance?.AddCaption("[CLICK — heavy tumbler drops into place]", 2.0f);
+                    StatusHint = "CLICK! Tumbler aligned. Press [Space] or click the shackle to lock it in.";
+                    RoadBackState.Instance?.AddCaption("[CLICK. Heavy tumbler drops into place.]", 2.0f);
                     break;
                 case PadlockFeedback.Catch:
                     shackleJiggleTimer = 0.14f;
                     if (audio != null) audio.PlayUi(audio.RadioClickClip, 0.55f, 0.78f);
-                    StatusHint = "[Brass resistance catching — slow down...]";
+                    StatusHint = "Tumbler catching nearby. Slow down...";
                     break;
                 case PadlockFeedback.OvershootSnap:
                     shackleJiggleTimer = 0.25f;
                     if (audio != null) audio.PlayAtPoint(audio.GateSlamClip, activeCrate.transform.position, 0.75f, 18f, 1.45f);
                     RoadBackState.Instance?.EmitNoise(activeCrate.transform.position, 18f, "Padlock snap");
-                    StatusHint = "SNAP! Overshot the tumbler — loud metallic spring snap!";
+                    StatusHint = "Overshot the click! Turn back slowly.";
                     RoadBackState.Instance?.AddCaption("[SNAP! Padlock spring slips loudly]", 2.5f);
                     break;
                 default:
                     if (audio != null) audio.PlayUi(audio.RadioClickClip, 0.26f, 1.15f);
-                    StatusHint = activeCrate.LockLogic.ExpectedDirection > 0 ? "Turning clockwise..." : "Turning counter-clockwise...";
+                    StatusHint = activeCrate.LockLogic.ExpectedDirection > 0 ? "Turn clockwise [D / Wheel Up]" : "Turn counter-clockwise [A / Wheel Down]";
                     break;
             }
         }
@@ -557,19 +562,19 @@ namespace FWF.RoadBack
                     if (audio != null) audio.PlayUi(audio.DoorLatchClip, 0.88f, 1.35f);
                     if (padlockShackle != null)
                         RoadBackPropVisuals.SpawnSparks(padlockShackle.position, new Color(1f, 0.82f, 0.45f), 10, 1.2f, 0.007f);
-                    StatusHint = "SHACKLE POPPED! Now hold [LMB / E / Space] to pry the swollen lid carefully.";
+                    StatusHint = "SHACKLE POPPED! Hold [LMB / E / Space] to pry the lid.";
                     RoadBackState.Instance?.AddCaption("[Padlock shackle clicks open!]", 2.5f);
                     break;
                 case PadlockFeedback.TumblerSet:
                     shackleJiggleTimer = 0.22f;
                     if (audio != null) audio.PlayUi(audio.DoorLatchClip, 0.78f, 1.05f);
-                    StatusHint = $"Tumbler {activeCrate.LockLogic.TumblerIndex}/3 set! Reverse direction.";
+                    StatusHint = $"LOCKED Tumbler {activeCrate.LockLogic.TumblerIndex}/3! Now reverse direction.";
                     break;
                 default:
                     shackleJiggleTimer = 0.30f;
                     if (audio != null) audio.PlayAtPoint(audio.GateSlamClip, activeCrate.transform.position, 0.82f, 18f, 1.35f);
                     RoadBackState.Instance?.EmitNoise(activeCrate.transform.position, 18f, "Padlock wrong engage");
-                    StatusHint = "WRONG STOP! Shackle snapped back loudly — tumbler dropped!";
+                    StatusHint = "Missed the stop! Tumbler slipped back.";
                     RoadBackState.Instance?.AddCaption("[CLACK! Forced padlock shackle snaps loudly]", 2.8f);
                     break;
             }
@@ -802,8 +807,8 @@ namespace FWF.RoadBack
 
             if (radioPttPressTimer > 0f) radioPttPressTimer -= Time.unscaledDeltaTime;
 
-            string lockState = activeRadioDesk.Locked ? "CARRIER LOCKED — PRESS MIC PTT!" : $"Lock {Mathf.RoundToInt(activeRadioDesk.Lock01 * 100f)}%";
-            PrimaryHint = $"3D SHORTWAVE  ·  {activeRadioDesk.Frequency:0.000} MHz (A/D/Scroll)  ·  Gain {Mathf.RoundToInt(activeRadioDesk.Gain * 100f)}% (Z/X)  ·  {lockState}  ·  Esc: Step back";
+            string lockState = activeRadioDesk.Locked ? "CARRIER LOCKED! PRESS MIC PTT [E]" : $"Lock {Mathf.RoundToInt(activeRadioDesk.Lock01 * 100f)}%";
+            PrimaryHint = $"SHORTWAVE  ·  {activeRadioDesk.Frequency:0.000} MHz [A/D]  ·  Gain {Mathf.RoundToInt(activeRadioDesk.Gain * 100f)}% [Z/X]  ·  {lockState}";
             StatusHint = !string.IsNullOrEmpty(activeRadioDesk.Caption) ? activeRadioDesk.Caption : activeRadioDesk.StatusMessage;
 
             SyncDispatchRadioHardware(instant: false);
@@ -961,15 +966,16 @@ namespace FWF.RoadBack
             MakeClickable(terminalPos, "bat-post-pos", 0, "Click: Clamp Held Lead onto (+) POSITIVE Post", new Vector3(0.06f, 0.07f, 0.06f));
             MakeClickable(terminalNeg, "bat-post-neg", 1, "Click: Clamp Held Lead onto (-) NEGATIVE Ground", new Vector3(0.06f, 0.07f, 0.06f));
 
-            // Add physical glowing Isolator Switch stud right on the battery front top rim
+            // RB-15: Prominent Isolator Switch button on the battery top center + clear "PWR" label
             var iso = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             iso.name = "BatteryIsolatorSwitch";
             iso.transform.SetParent(bat.transform, false);
-            iso.transform.localPosition = new Vector3(0f, 0.115f, -0.055f);
-            iso.transform.localScale = new Vector3(0.032f, 0.018f, 0.032f);
+            iso.transform.localPosition = new Vector3(0f, 0.125f, -0.055f);
+            iso.transform.localScale = new Vector3(0.044f, 0.024f, 0.044f);
             batteryIsolatorLamp = iso.GetComponent<Renderer>();
             if (batteryIsolatorLamp != null) batteryIsolatorLamp.sharedMaterial = RoadBackPropVisuals.LampOffMat;
-            MakeClickable(iso.transform, "bat-isolator", 0, "Click [E]: Throw Isolator Switch ON (after both clamps connected)");
+            MakeClickable(iso.transform, "bat-isolator", 0, "Click or press [E]: Switch Power Isolator ON", new Vector3(0.08f, 0.08f, 0.08f));
+            AddBatteryPolarityLabel(bat.transform, "BatteryIsolatorLabel", "PWR", new Vector3(0f, 0.082f, -0.096f), new Color(0.32f, 0.96f, 0.56f), 0.0068f);
 
             // Add crisp diegetic (+) RED and (-) BLACK polarity stencils on the battery front face (M-2)
             if (terminalPos != null)
@@ -978,7 +984,7 @@ namespace FWF.RoadBack
                 AddBatteryPolarityLabel(bat.transform, "BatteryPolarityNeg", "-", new Vector3(terminalNeg.localPosition.x, 0.045f, -0.095f), new Color(0.90f, 0.93f, 0.98f));
         }
 
-        private static void AddBatteryPolarityLabel(Transform parent, string name, string glyph, Vector3 localPos, Color color)
+        private static void AddBatteryPolarityLabel(Transform parent, string name, string glyph, Vector3 localPos, Color color, float charSize = 0.020f)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -986,7 +992,7 @@ namespace FWF.RoadBack
             go.transform.localRotation = Quaternion.identity;
             var tm = go.AddComponent<TextMesh>();
             tm.text = glyph;
-            tm.characterSize = 0.022f;
+            tm.characterSize = charSize;
             tm.fontSize = 48;
             tm.fontStyle = FontStyle.Bold;
             tm.anchor = TextAnchor.MiddleCenter;
@@ -997,13 +1003,23 @@ namespace FWF.RoadBack
         private void UpdateJeepBatteryMode(Keyboard kb)
         {
             if (batteryLogic == null) { Close(); return; }
-            string holding = selectedClamp == 1 ? "RED (+) Clamp" : (selectedClamp == 2 ? "BLACK (-) Clamp" : "None");
-            PrimaryHint = $"3D JEEP BATTERY  ·  Holding: {holding}  ·  1: Red Clamp  ·  2: Black Clamp  ·  Click Posts (+) / (-)  ·  E: Isolator  ·  Esc: Step back";
+            bool isolatorReady = batteryLogic.RedPositiveConnected && batteryLogic.BlackNegativeConnected;
+            if (isolatorReady)
+            {
+                // RB-15: Clear, unmissable single-action highlight when both clamps are locked!
+                PrimaryHint = "POWER READY!  PRESS [E / SPACE] OR CLICK THE GLOWING GREEN PWR SWITCH";
+                StatusHint = "Clamps locked! Press [E] or click the pulsing green PWR button to start the Jeep.";
+            }
+            else
+            {
+                string holding = selectedClamp == 1 ? "RED (+)" : (selectedClamp == 2 ? "BLACK (-)" : "None");
+                PrimaryHint = $"JEEP BATTERY  ·  Holding: {holding}  ·  [1] Red  ·  [2] Black  ·  Click Posts (+) then (-)";
+            }
 
             if (kb != null)
             {
-                if (kb.digit1Key.wasPressedThisFrame) { selectedClamp = 1; StatusHint = "Holding RED clamp — click (+) Positive post."; }
-                else if (kb.digit2Key.wasPressedThisFrame) { selectedClamp = 2; StatusHint = "Holding BLACK clamp — click (-) Ground post."; }
+                if (kb.digit1Key.wasPressedThisFrame) { selectedClamp = 1; StatusHint = "Holding RED clamp. Click (+) Positive post."; }
+                else if (kb.digit2Key.wasPressedThisFrame) { selectedClamp = 2; StatusHint = "Holding BLACK clamp. Click (-) Ground post."; }
                 else if (kb.eKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame) HandleBatteryAction(batteryLogic.ThrowIsolator(), Vector3.zero);
             }
 
@@ -1023,8 +1039,8 @@ namespace FWF.RoadBack
                     audio.PlayUi(audio.TinTagRattleClip, 0.7f, 1.4f);
                 }
                 RoadBackState.Instance?.EmitNoise(jeepActionWorldPos, 22f, "Battery short circuit");
-                RoadBackState.Instance?.AddCaption("[SPARK! Short circuit shocks your hand — clamps reset!]", 3.2f);
-                StatusHint = "SHORT CIRCUIT! Wire RED -> (+) FIRST, then BLACK -> (-), then Isolator (-1 Health).";
+                RoadBackState.Instance?.AddCaption("[SPARK! Short circuit shocks your hand. Clamps reset!]", 3.2f);
+                StatusHint = "SHORT CIRCUIT! Connect RED to (+) first, then BLACK to (-), then Isolator.";
                 RoadBackState.Instance?.TakeDamage();
                 selectedClamp = 1;
                 return;
@@ -1042,12 +1058,12 @@ namespace FWF.RoadBack
             if (batteryLogic.BlackNegativeConnected)
             {
                 selectedClamp = 0;
-                StatusHint = "Both clamps locked! Click the glowing center Isolator Switch (or press E) to power the Jeep.";
+                StatusHint = "Clamps locked! Press [E] or click the pulsing green PWR button to start the Jeep.";
             }
             else if (batteryLogic.RedPositiveConnected)
             {
                 selectedClamp = 2;
-                StatusHint = "RED clamped to (+). Now click (-) Ground post to attach the BLACK clamp.";
+                StatusHint = "RED locked on (+). Now click (-) Ground post for the BLACK clamp.";
             }
         }
 
@@ -1078,10 +1094,12 @@ namespace FWF.RoadBack
                 if (ready)
                 {
                     float pulse = 0.75f + 0.25f * Mathf.Sin(Time.unscaledTime * 7f);
-                    RoadBackPropVisuals.SetRendererGlow(batteryIsolatorLamp, new Color(0.24f, 0.92f, 0.42f), new Color(0.22f, 0.95f, 0.38f) * (2.4f * pulse));
+                    batteryIsolatorLamp.transform.localScale = new Vector3(0.052f, 0.028f, 0.052f) * (0.94f + 0.14f * pulse);
+                    RoadBackPropVisuals.SetRendererGlow(batteryIsolatorLamp, new Color(0.24f, 0.96f, 0.48f), new Color(0.22f, 1.0f, 0.45f) * (3.2f * pulse));
                 }
                 else
                 {
+                    batteryIsolatorLamp.transform.localScale = new Vector3(0.044f, 0.024f, 0.044f);
                     RoadBackPropVisuals.SetRendererGlow(batteryIsolatorLamp, new Color(0.18f, 0.14f, 0.12f), Color.black);
                 }
             }
@@ -1170,7 +1188,7 @@ namespace FWF.RoadBack
                     RoadBackPropVisuals.SpawnSparks(steelWrench.position, new Color(1.0f, 0.84f, 0.45f), 20, 2.0f, 0.010f);
                 if (audio != null) audio.PlayAtPoint(audio.TinTagRattleClip, jeepActionWorldPos, 0.85f, 18f, 1.25f);
                 RoadBackState.Instance?.EmitNoise(jeepActionWorldPos, 18f, "Wrench slip");
-                StatusHint = "CLANG! Wrench slipped off the rusted hex head — ease off before it shudders!";
+                StatusHint = "CLANG! Wrench slipped off the rusted bolt. Ease off before it shudders!";
                 RoadBackState.Instance?.AddCaption("[CLANG! Wrench slips on rusted bolt!]", 2.6f);
             }
             else if (res == BoltTickResult.BoltFreed)
@@ -1181,7 +1199,7 @@ namespace FWF.RoadBack
             else if (res == BoltTickResult.AllBoltsFreed)
             {
                 if (audio != null) audio.PlayUi(audio.DoorLatchClip, 0.88f, 1.38f);
-                StatusHint = "All 3 bolts free — pulling the powered Jeep cab radio out!";
+                StatusHint = "All 3 bolts free! Pulling the Jeep cab radio out.";
                 extractingRadio = true;
                 if (steelWrench != null) steelWrench.gameObject.SetActive(false);
             }
@@ -1344,11 +1362,11 @@ namespace FWF.RoadBack
                     break;
                 case "bat-pick-red":
                     selectedClamp = 1;
-                    StatusHint = "Holding RED clamp — click (+) Positive post.";
+                    StatusHint = "Holding RED clamp. Click (+) Positive post.";
                     break;
                 case "bat-pick-black":
                     selectedClamp = 2;
-                    StatusHint = "Holding BLACK clamp — click (-) Ground post.";
+                    StatusHint = "Holding BLACK clamp. Click (-) Ground post.";
                     break;
                 case "bat-post-pos":
                     if (batteryLogic != null)
@@ -1374,7 +1392,7 @@ namespace FWF.RoadBack
                     break;
                 case "jeep-bolt":
                     boltsLogic?.SelectBolt(part.Index);
-                    StatusHint = $"Wrench seated on Bolt {part.Index + 1} — hold [E / Space / LMB] to ratchet.";
+                    StatusHint = $"Wrench seated on Bolt {part.Index + 1}. Hold [E / Space / LMB] to ratchet.";
                     break;
             }
         }

@@ -28,10 +28,13 @@ namespace FWF.RoadBack
         [SerializeField] private float patrolSpeed = 1.9f;
         [SerializeField] private float investigateSpeed = 3.0f;
         [SerializeField] private float pursueSpeed = 4.9f;
-        [SerializeField] private float viewConeHalfAngle = 45f; // 90 deg total
-        [SerializeField] private float maxSightDistance = 12f;
-        [SerializeField] private float sightCommitSeconds = 0.7f;
-        [SerializeField] private float loseSightSeconds = 2.0f;
+        [SerializeField] private float viewConeHalfAngle = 55f; // 110 deg total
+        [SerializeField] private float maxSightDistance = 13.5f;
+        [SerializeField] private float sightCommitSeconds = 0.45f;
+        [SerializeField] private float closeProximityChaseRadius = 4.6f;
+        [SerializeField] private float closeProximityCrouchRadius = 2.6f;
+        [SerializeField] private float closeCommitSeconds = 0.22f;
+        [SerializeField] private float loseSightSeconds = 2.4f;
         [SerializeField] private float searchDurationSeconds = 4.5f;
         [SerializeField] private float captureDistance = 1.2f;
         [SerializeField] private float underBridgePauseSeconds = 2.0f;
@@ -111,8 +114,10 @@ namespace FWF.RoadBack
         private int approachIndex;
         private int yardSearchIndex;
         private float pauseTimer;
+        private float postHitRecoveryTimer;
         private float sightExposureTimer;
         private float timeSinceSeen;
+        private bool loop2StationCuePlayed;
         private float searchTimer;
         private int searchProbeCount;
         private Vector3 currentSearchPoint;
@@ -236,6 +241,7 @@ namespace FWF.RoadBack
             if (RoadBackState.Instance != null)
             {
                 RoadBackState.Instance.NoiseEmitted += OnNoiseHeard;
+                RoadBackState.Instance.StateChanged += OnRoadBackStateChanged;
             }
 
             lastProgressPos = transform.position;
@@ -267,6 +273,30 @@ namespace FWF.RoadBack
             if (RoadBackState.Instance != null)
             {
                 RoadBackState.Instance.NoiseEmitted -= OnNoiseHeard;
+                RoadBackState.Instance.StateChanged -= OnRoadBackStateChanged;
+            }
+        }
+
+        private void OnRoadBackStateChanged(string change)
+        {
+            if (patrolOnly || !RoadBackState.IsLastSignalLoop || change != nameof(RoadBackState.JeepParts)) return;
+            var game = RoadBackState.Instance;
+            if (game == null || game.EndingPlayed) return;
+
+            // M-2 Loop 2 tension beat: brief eerie Butcher presence in the yard when parking the Jeep, withdrawing once inside with the radio.
+            if (game.JeepParts == JeepPartsStage.Parked && !loop2StationCuePlayed && state != StalkerState.Withdrawn)
+            {
+                loop2StationCuePlayed = true;
+                inYardMode = true;
+                waitingForGeneratorRestart = false;
+                state = StalkerState.Patrol;
+                WarpTo(new Vector3(133.5f, 8.0f, 62.5f));
+                PlayGrowl(alert: false, showCaption: true);
+                MoveToTarget(yardSearchPoints[0], patrolSpeed * 1.1f);
+            }
+            else if (game.JeepParts == JeepPartsStage.RadioInstalled && state != StalkerState.Withdrawn && state != StalkerState.DoorSlam)
+            {
+                SuppressForRescue();
             }
         }
 
@@ -300,6 +330,32 @@ namespace FWF.RoadBack
                 StopMovement();
                 FaceTarget(player != null ? player.transform.position : transform.position + transform.forward, 10f);
                 UpdateAnimatorLocomotion(0f, false);
+                return;
+            }
+
+            // C-1: After a non-fatal hit, stay physically in the world in a 2.5s recoil/taunt beat instead of teleporting away!
+            if (postHitRecoveryTimer > 0f)
+            {
+                postHitRecoveryTimer -= Time.deltaTime;
+                StopMovement();
+                if (player != null) FaceTarget(player.transform.position, 5.5f);
+                UpdateAnimatorLocomotion(0f, false);
+                UpdateFacingLightColor();
+                if (postHitRecoveryTimer <= 0f)
+                {
+                    sightExposureTimer = 0f;
+                    alertSoundPlayed = false;
+                    if (player != null && StalkerTerritory.IsInsideTerritory(player.transform.position, inYardMode)
+                        && !StalkerTerritory.IsForbidden(player.transform.position, IsRadioRoomLatched, inYardMode))
+                    {
+                        lastKnownPosition = StalkerTerritory.ClampToAllowedArea(player.transform.position, inYardMode, IsRadioRoomLatched);
+                        EnterPursue();
+                    }
+                    else
+                    {
+                        EnterSearchAt(lastKnownPosition);
+                    }
+                }
                 return;
             }
 
@@ -377,9 +433,11 @@ namespace FWF.RoadBack
                 RoadBackState.Instance.AddCaption("[Through the open gate, a heavy figure stands beneath the lookout lantern...]", 3.4f);
             }
 
-            // Hold visibly so the player clearly sees him; cut straight to fog if player rushes close (<9m)
+            // M-10: Hold visibly under the lookout lantern until the player actually looks toward him (or up to 2.8s),
+            // then trigger a sharp lantern flare + boot stomp + growl so the first sighting never goes unnoticed.
             float lookWait = 0f;
-            const float holdMax = 2.6f;
+            const float holdMax = 2.8f;
+            var mainCam = Camera.main;
             while (lookWait < holdMax)
             {
                 if (RoadBackState.Instance != null && RoadBackState.Instance.IsPaused) { yield return null; continue; }
@@ -387,12 +445,20 @@ namespace FWF.RoadBack
                 if (playerTransform != null)
                 {
                     FaceTarget(playerTransform.position, 5f);
-                    if (Vector3.Distance(playerTransform.position, transform.position) < 9.5f) break;
+                    float d = Vector3.Distance(playerTransform.position, transform.position);
+                    if (d < 9.5f) break;
+                    if (lookWait >= 0.85f && mainCam != null)
+                    {
+                        Vector3 toButcher = (transform.position + Vector3.up * 1.4f - mainCam.transform.position).normalized;
+                        if (Vector3.Dot(mainCam.transform.forward, toButcher) > 0.58f) break;
+                    }
                 }
                 yield return null;
             }
 
-            // Threat beat: Alert snap + guttural growl + Taunt
+            // Threat beat: Alert snap + brief lantern flare + guttural growl + Taunt
+            float savedLightIntensity = facingLight != null ? facingLight.intensity : 0f;
+            if (facingLight != null) facingLight.intensity = Mathf.Max(savedLightIntensity * 1.45f, 24f);
             TriggerAnimator(AlertHash);
             PlayGrowl(alert: true, showCaption: true);
 
@@ -408,6 +474,7 @@ namespace FWF.RoadBack
                 }
                 yield return null;
             }
+            if (facingLight != null) facingLight.intensity = savedLightIntensity;
             TriggerAnimator(TauntHash);
 
             // Roll in a dense bank of sea fog directly over & in front of the Butcher to conceal him completely
@@ -470,12 +537,20 @@ namespace FWF.RoadBack
             if (StalkerTerritory.IsForbidden(pos, latched, inYardMode))
             {
                 Vector3 safe = StalkerTerritory.ClampToAllowedArea(pos, inYardMode, latched);
-                WarpTo(safe);
+                // Only hard-warp when actually inside a locked room/tunnel or off the NavMesh; otherwise steer smoothly out.
+                if (agent == null || !agent.isOnNavMesh || StalkerTerritory.IsInLockedRoom(pos, latched, inYardMode))
+                {
+                    WarpTo(safe);
+                }
+                else
+                {
+                    MoveToTarget(safe, investigateSpeed);
+                }
                 ResumeDefaultBehavior();
                 return;
             }
 
-            // Hard leash: if physics or momentum pushes him >1.5m outside his active territory, pull back to patrol
+            // Soft leash: steer smoothly back into active territory instead of ever visibly popping
             var bounds = StalkerTerritory.GetBounds(inYardMode);
             if (pos.x < bounds.MinX - 1.5f || pos.x > bounds.MaxX + 1.5f ||
                 pos.z < bounds.MinZ - 1.5f || pos.z > bounds.MaxZ + 1.5f)
@@ -499,7 +574,11 @@ namespace FWF.RoadBack
             }
 
             bool visibleNow = HasLineOfSightToPlayer(out float dist);
-            if (visibleNow)
+            bool closeProximityNow = HasCloseProximityDetection(out float closeDist);
+            if (closeProximityNow && (!visibleNow || closeDist < dist))
+                dist = closeDist;
+
+            if (visibleNow || closeProximityNow)
             {
                 Vector3 playerPos = player.transform.position;
                 bool playerReachableInZone = StalkerTerritory.IsInsideTerritory(playerPos, inYardMode)
@@ -512,17 +591,38 @@ namespace FWF.RoadBack
                     return; // Preserve the authored 1-second turn beat at yard strip
                 }
 
-                sightExposureTimer += Time.deltaTime;
-                if (sightExposureTimer >= sightCommitSeconds && state != StalkerState.Pursue && playerReachableInZone)
+                // C-2: Entering close personal space spins him around immediately to chase!
+                if (closeProximityNow && state != StalkerState.Pursue)
                 {
-                    lastDetectionReason = inYardMode ? "Caught in the station yard." : patrolOnly ? "Spotted." : "Spotted near the ravine.";
-                    EnterPursue();
+                    FaceTarget(playerPos, 11f);
+                }
+
+                float commitThreshold = closeProximityNow ? closeCommitSeconds : sightCommitSeconds;
+                sightExposureTimer += Time.deltaTime;
+                if (sightExposureTimer >= commitThreshold && state != StalkerState.Pursue)
+                {
+                    if (playerReachableInZone)
+                    {
+                        lastDetectionReason = inYardMode ? "Caught in the station yard." : patrolOnly ? "Spotted." : "Spotted near the ravine.";
+                        EnterPursue();
+                    }
+                    else if (state == StalkerState.Patrol)
+                    {
+                        // RB-09: If the player taunts him right across his boundary (e.g. lookout edge),
+                        // stalk right up to the boundary edge and glare/growl instead of passively ignoring them.
+                        state = StalkerState.Investigate;
+                        searchTimer = 0f;
+                        searchProbeCount = 0;
+                        movingToSearchPoint = false;
+                        PlayGrowl(alert: false, showCaption: false);
+                        MoveToTarget(lastKnownPosition, investigateSpeed);
+                    }
                 }
 
                 // Fair capture check: never capture inside crouch tunnels, latched radio room, or during door grace
                 bool inDoorGrace = radioDoorLatch != null && radioDoorLatch.IsInEntryGraceWindow;
                 bool safeInRoom = IsRadioRoomLatched && playerPos.x >= 144.8f;
-                if (state == StalkerState.Pursue && dist <= captureDistance && !inDoorGrace && !safeInRoom && !player.IsInTube)
+                if ((state == StalkerState.Pursue || closeProximityNow) && dist <= captureDistance && !inDoorGrace && !safeInRoom && !player.IsInTube)
                 {
                     TriggerCapture();
                 }
@@ -532,6 +632,26 @@ namespace FWF.RoadBack
                 sightExposureTimer = Mathf.MoveTowards(sightExposureTimer, 0f, Time.deltaTime * 1.4f);
                 timeSinceSeen += Time.deltaTime;
             }
+        }
+
+        /// <summary>
+        /// 360-degree close-proximity awareness radius so the player cannot casually stand right
+        /// beside or behind the Butcher without provoking an immediate turn and chase.
+        /// </summary>
+        public bool HasCloseProximityDetection(out float distance)
+        {
+            distance = float.MaxValue;
+            if (player == null) return false;
+            if (player.IsInTube) return false;
+            if (IsRadioRoomLatched && player.transform.position.x >= 144.8f) return false;
+
+            Vector3 eye = transform.position + Vector3.up * 1.45f;
+            Vector3 chest = player.UpperBodyPosition;
+            distance = Vector3.Distance(eye, chest);
+            float radius = player.IsCrouched ? closeProximityCrouchRadius : closeProximityChaseRadius;
+            if (distance > radius) return false;
+
+            return RayHitsPlayer(eye, chest) || RayHitsPlayer(eye, chest + Vector3.up * 0.25f);
         }
 
         public bool HasLineOfSightToPlayer(out float distance)
@@ -623,7 +743,7 @@ namespace FWF.RoadBack
 
             if (game != null)
             {
-                game.AddCaption("[Boot scrape — the Butcher turns toward the sound]");
+                game.AddCaption("[Boot scrape! The Butcher turns toward the sound.]");
             }
         }
 
@@ -823,7 +943,7 @@ namespace FWF.RoadBack
                         TriggerAnimator(AlertHash);
                         if (RoadBackState.Instance != null)
                         {
-                            RoadBackState.Instance.AddCaption("[Boot scrape — the Butcher locks onto you in the yard!]");
+                            RoadBackState.Instance.AddCaption("[Boot scrape! The Butcher locks onto you in the yard!]");
                         }
                     }
                     else
@@ -944,13 +1064,35 @@ namespace FWF.RoadBack
             }
 
             // Then nothing, held long enough that the player starts to believe it.
-            yield return AmbientCueTrigger.WaitPausable(1.5f, null);
+            yield return AmbientCueTrigger.WaitPausable(1.2f, null);
             if (RoadBackState.Instance != null)
             {
-                RoadBackState.Instance.AddCaption("[Then silence. The footsteps go away.]", 4f);
+                RoadBackState.Instance.AddCaption("[Then silence. Heavy footsteps move away down the yard.]", 3.8f);
             }
 
-            yield return AmbientCueTrigger.WaitPausable(0.6f, null);
+            // RB-11: Physically walk away down the dark yard ramp behind cover instead of popping out right outside the doorway!
+            Vector3 retreatPoint = new Vector3(123.5f, 6.8f, 65.5f);
+            doorSlamApproaching = true;
+            MoveToTarget(retreatPoint, patrolSpeed * 1.15f);
+            float retreatElapsed = 0f;
+            float retreatStepClock = 0f;
+            while (retreatElapsed < 4.5f && Vector3.Distance(transform.position, doorPos) < 16.5f)
+            {
+                if (RoadBackState.Instance != null && RoadBackState.Instance.IsPaused) { yield return null; continue; }
+                retreatElapsed += Time.deltaTime;
+                retreatStepClock += Time.deltaTime;
+                if (retreatStepClock >= 0.65f)
+                {
+                    retreatStepClock = 0f;
+                    if (RoadBackAudio.Instance != null)
+                    {
+                        float atten = Mathf.Clamp01(1f - Vector3.Distance(transform.position, doorPos) / 20f);
+                        RoadBackAudio.Instance.PlayAtPoint(RoadBackAudio.Instance.FootstepRockClip, transform.position, 0.55f * atten, 24f, 0.65f);
+                    }
+                }
+                yield return null;
+            }
+            doorSlamApproaching = false;
             SuppressForRescue();
         }
 
@@ -969,6 +1111,7 @@ namespace FWF.RoadBack
             if (bridgeRevealRoutine != null) { StopCoroutine(bridgeRevealRoutine); bridgeRevealRoutine = null; }
             ButcherFogBank.ClearActive();
             captureSequenceRunning = false;
+            postHitRecoveryTimer = 0f;
             bridgeRevealActive = false;
             revealWalkingIntoFog = false;
             gameObject.SetActive(true);
@@ -1118,16 +1261,20 @@ namespace FWF.RoadBack
         }
 
         /// <summary>
-        /// A hit that does not empty the health bar leaves the player where they are, so the
-        /// stalker has to lose them again: it goes back to its safe start and the brief damage
-        /// grace in RoadBackState keeps it from spending the whole bar in one pounce.
+        /// C-1: A survivable hit leaves BOTH the player and the Butcher physically in the world.
+        /// Instead of teleporting him away, the Butcher enters a 2.5s recoil/taunt beat matching
+        /// CaptureGraceSeconds so the player can visibly sprint past him while preserving inYardMode.
         /// </summary>
         private void ReleaseIfStillStanding(bool stillStanding)
         {
             if (!stillStanding) return; // the run ended; the HUD is already resetting everything
-            ResetToSafeStart(false);
+            StopMovement();
+            postHitRecoveryTimer = RoadBackState.CaptureGraceSeconds;
+            sightExposureTimer = 0f;
+            TriggerAnimator(TauntHash);
+            PlayGrowl(alert: true, showCaption: false);
             var hud = FindAnyObjectByType<RoadBackHUD>();
-            if (hud != null) hud.ShowToast("He got a hand on you. Move.", 3f);
+            if (hud != null) hud.ShowToast("He struck you! Move!", 2.8f);
         }
 
         private IEnumerator CaptureAttackBeatRoutine()

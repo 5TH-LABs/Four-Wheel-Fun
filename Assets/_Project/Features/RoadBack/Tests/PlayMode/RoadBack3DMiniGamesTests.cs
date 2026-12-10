@@ -238,15 +238,15 @@ namespace FWF.RoadBack.Tests.PlayMode
             Assert.IsTrue(loop.Puzzle.Solved);
             yield return null;
             yield return null;
-            bool sawFive = false;
-            bool sawThree = false;
+            bool sawFive = RoadBackVoicePlayer.Instance != null && RoadBackVoicePlayer.Instance.HasSpokenOrQueuedContaining("five relays");
+            bool sawThree = RoadBackVoicePlayer.Instance != null && RoadBackVoicePlayer.Instance.HasSpokenOrQueuedContaining("three relays");
             foreach (var cap in state.Captions)
             {
                 if (cap.Text.Contains("five relays")) sawFive = true;
                 if (cap.Text.Contains("three relays")) sawThree = true;
             }
-            Assert.IsTrue(sawFive, "Solved 5-relay tower must display 'five relays' caption.");
-            Assert.IsFalse(sawThree, "Solved 5-relay tower must never display stale 'three relays' caption.");
+            Assert.IsTrue(sawFive, "Solved 5-relay tower must display 'five relays' subtitle.");
+            Assert.IsFalse(sawThree, "Solved 5-relay tower must never display stale 'three relays' subtitle.");
         }
 
         private static void AssertUrpLitRenderers(GameObject root)

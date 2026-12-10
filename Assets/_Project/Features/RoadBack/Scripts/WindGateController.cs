@@ -173,7 +173,7 @@ namespace FWF.RoadBack
                 }
                 if (RoadBackState.Instance != null)
                 {
-                    RoadBackState.Instance.AddCaption("[Wind gate rattles — about to slam]");
+                    RoadBackState.Instance.AddCaption("[Wind gate rattles. About to slam!]");
                 }
             }
             else if (next == WindGatePhase.Opening && playerNear)
@@ -207,7 +207,7 @@ namespace FWF.RoadBack
             if (RoadBackState.Instance != null)
             {
                 RoadBackState.Instance.MarkGateWedged();
-                RoadBackState.Instance.AddCaption("[Timber wedge jammed under hinge — service gate held open]");
+                RoadBackState.Instance.AddCaption("[Timber wedge jammed under hinge. Service gate held open.]");
             }
         }
 
@@ -221,7 +221,7 @@ namespace FWF.RoadBack
             var hud = FindAnyObjectByType<RoadBackHUD>();
             if (hud != null)
             {
-                hud.RunFadeTeleport("Struck by the swinging gate — stepping back to safety.", 0.45f, () =>
+                hud.RunFadeTeleport("Struck by the swinging gate. Stepping back to safety.", 0.45f, () =>
                 {
                     player.TeleportTo(safeNearPadPosition, safeNearPadYaw, true);
                     strikeBusy = false;

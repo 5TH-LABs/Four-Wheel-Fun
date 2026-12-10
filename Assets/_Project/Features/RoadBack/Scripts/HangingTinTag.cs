@@ -109,7 +109,7 @@ namespace FWF.RoadBack
                 tieElapsed = 0f;
                 if (slipped)
                 {
-                    RoadBackState.Instance?.AddCaption("[Your fingers slipped — the tin tag rattles!]", 2.8f);
+                    RoadBackState.Instance?.AddCaption("[Your fingers slipped! The tin tag rattles.]", 2.8f);
                     RingTag();
                 }
                 return;

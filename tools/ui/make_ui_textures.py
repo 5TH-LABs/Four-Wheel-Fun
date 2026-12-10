@@ -332,6 +332,16 @@ def item(kind):
         box(52, 26, 76, 42, steel, 4)
         box(58, 62, 70, 98, ink, 2)
         box(40, 74, 88, 86, ink, 2)
+    elif kind == "battery":
+        # Heavy 12V car battery: charcoal casing, crimson (+) post on left, dark (-) post on right.
+        box(18, 42, 110, 108, (46, 50, 54, 255), 6)
+        box(18, 42, 110, 56, (34, 38, 42, 255), 5)
+        box(32, 26, 48, 44, (196, 48, 40, 255), 3)
+        box(80, 26, 96, 44, steel, 3)
+        # Bold (+) and (-) polarity marks on the front face
+        box(38, 68, 44, 92, (226, 72, 62, 255), 1)
+        box(29, 77, 53, 83, (226, 72, 62, 255), 1)
+        box(76, 77, 100, 83, ink, 1)
     else:  # cable
         for r in (46, 34, 22):
             d.ellipse([(64 - r) * s, (64 - r) * s, (64 + r) * s, (64 + r) * s], outline=steel, width=8 * s)
@@ -357,7 +367,7 @@ def main():
         "ui_key": keycap((64, 64), 20),
         "ui_mouse_left": mouse("left"),
         "ui_mouse_move": mouse("move"),
-        **{"ui_item_" + k: item(k) for k in ("torch", "handset", "fuse", "cable", "medkit")},
+        **{"ui_item_" + k: item(k) for k in ("torch", "handset", "fuse", "cable", "medkit", "battery")},
     }
     for name, img in items.items():
         path = os.path.join(OUT, name + ".png")

@@ -27,14 +27,14 @@ namespace FWF.RoadBack
         static readonly string[] Titles = { "Empty tray", "The far bank", "Pump yard", "Rescue band" };
         static readonly string[] Messages =
         {
-            "The tray was empty when I got here, too.|Find the fuse. Press R, roll the dial—someone's still talking.|Nothing comes through clean. If a voice does, it isn't us.",
+            "The tray was empty when I got here, too.|Find the fuse. Press R and roll the dial. Someone is still talking.|Real voices break up in static with a flickering amber light.|If a voice comes through dead-clear on steady green, pull off the dial. That isn't us.",
             "When rain hits the roof, watch the far bank.|He always comes back to the beam. Get to the lookout.",
             "Take the service gate. Generator's in the pump yard.|Get power back to dispatch.",
             "My desk log has the front figures. The rest is on the air.|Hold the voice that breaks up. The clean one isn't us."
         };
         static readonly string[][] CallLineClipIds =
         {
-            new[] { "vo_call_01a", "vo_call_01b", "vo_call_01c" },
+            new[] { "vo_call_01a", "vo_call_01b", "vo_call_01c", "vo_call_01d" },
             new[] { "vo_call_02a", "vo_call_02b" },
             new[] { "vo_call_03a", "vo_call_03b" },
             new[] { "vo_call_04a", "vo_call_04b" }
@@ -141,6 +141,8 @@ namespace FWF.RoadBack
         CheckpointSnapshot snapshot;
         Camera carryCamera;
         Vector3 torchRest, handsetRest, axeRest, collarBeamPosition;
+        float baseBeamIntensity = 6.8f;
+        static Texture2D sharedTorchCookie;
         float framedFov = float.NaN;
         static readonly float ReferenceHalfHeight = Mathf.Tan(35f * Mathf.Deg2Rad);
 
@@ -176,7 +178,15 @@ namespace FWF.RoadBack
             if (torch) torchRest = torch.transform.localPosition;
             if (handset) handsetRest = handset.transform.localPosition;
             if (heldAxe) axeRest = heldAxe.transform.localPosition;
-            if (beam) collarBeamPosition = beam.transform.localPosition;
+            if (beam)
+            {
+                collarBeamPosition = beam.transform.localPosition;
+                baseBeamIntensity = Mathf.Max(beam.intensity, 6.8f);
+                beam.range = Mathf.Max(beam.range, 32f);
+                beam.innerSpotAngle = Mathf.Max(beam.innerSpotAngle, 30f);
+                beam.spotAngle = Mathf.Max(beam.spotAngle, 60f);
+                if (beam.cookie == null) beam.cookie = GetOrCreateTorchCookie();
+            }
             if (!GetComponent<WalkieTuner>()) gameObject.AddComponent<WalkieTuner>();
             stalker = StalkerController.FindMain();
             stalkerSearched = true;
@@ -362,7 +372,7 @@ namespace FWF.RoadBack
             insideLanding = top;
             awaitingDescent = true;
             RefreshHands();
-            State?.SetObjective("Jump down into the yard. Check the maintenance bench for a battery.");
+            State?.SetObjective("Jump down and check the maintenance bench.");
         }
 
         bool phoneWasShown;
@@ -385,19 +395,30 @@ namespace FWF.RoadBack
                 receiveLed.enabled = Pending && (State.ReduceCameraMotion || Mathf.Repeat(Time.unscaledTime, 1.5f) < 0.65f);
             }
 
-            // Optional ring audio slot (safely skipped when ringClip is unassigned)
-            if (canAlert && ringClip != null && handsetAudio != null && !State.IsPaused && !State.IsInModalPanel)
+            // RB-05: Compensate flashlight intensity on Low preset (HDR & bloom off) so dark roads & clues stay crisp.
+            if (beam != null)
+            {
+                float targetIntensity = RoadBackGraphicsSettings.IsLowTierActive ? baseBeamIntensity * 1.38f : baseBeamIntensity;
+                if (!Mathf.Approximately(beam.intensity, targetIntensity))
+                    beam.intensity = targetIntensity;
+            }
+
+            // Ring / alert chirp while an incoming call is waiting so players never miss it (RB-04)
+            if (canAlert && !State.IsPaused && !State.IsInModalPanel && !RoadBackVoicePlayer.IsAnyVoicePlaying)
             {
                 ringCooldown -= Time.unscaledDeltaTime;
                 if (ringCooldown <= 0f)
                 {
-                    handsetAudio.PlayOneShot(ringClip, 0.55f);
-                    ringCooldown = 4.5f;
+                    if (ringClip != null && handsetAudio != null)
+                        handsetAudio.PlayOneShot(ringClip, 0.55f * RoadBackGraphicsSettings.CurrentSfxVolume);
+                    else if (RoadBackAudio.Instance != null)
+                        RoadBackAudio.Instance.PlayUi(RoadBackAudio.Instance.RescueTwoNoteClip, 0.24f, 1.15f);
+                    ringCooldown = 6.5f;
                 }
             }
             else if (!canAlert)
             {
-                ringCooldown = 0.5f;
+                ringCooldown = 0.6f;
             }
 
             // Handle landing inside the yard OR recovering cleanly if player drops back outside!
@@ -407,8 +428,17 @@ namespace FWF.RoadBack
                 {
                     awaitingDescent = false;
                     Entered = true;
-                    State.ReachCampCheckpoint();
-                    State.SetObjective("Search the empty battery bay on the maintenance bench.");
+                    if (!RoadBackState.IsLastSignalLoop)
+                    {
+                        State.ReachCampCheckpoint();
+                        State.SetObjective("Take the flashing handset on the bench.");
+                    }
+                    else
+                    {
+                        RoadBackVoicePlayer.Instance?.EnqueueDialogue("vo_l2_camp_skip", "YOU",
+                            "No need to search the camp. The spare battery is under the tarp by the wreck.",
+                            DialogueAudioTone.PlayerThought, cooldownSeconds: 10f);
+                    }
                 }
                 else if (transform.position.z < insideLanding.z - 0.55f && transform.position.y < insideLanding.y - 1.0f)
                 {
@@ -427,10 +457,50 @@ namespace FWF.RoadBack
         {
             if (!Entered || HasHandset || !State || RoadBackState.IsLastSignalLoop) return false;
             HasHandset = true;
-            State.AddCaption("[Picked up forestry handset. Its receive light is blinking.]", 3.6f);
-            State.SetObjective("The handset is flashing. Open inventory with Tab, select the walkie and click Answer.");
+            RoadBackAudio.Instance?.PlayEquip();
+            State.AddCaption("[Picked up walkie handset. Press R to raise/tune, Tab to answer.]", 4.2f);
+            var hud = FindAnyObjectByType<RoadBackHUD>();
+            hud?.ShowToast("Walkie-Talkie acquired! Press [Tab] to answer, or [R] to tune.", 5.0f);
+            RoadBackVoicePlayer.Instance?.EnqueueDialogue("vo_handset_pickup", "YOU",
+                "Got the forestry walkie. Its call light is blinking. Let's answer it.",
+                DialogueAudioTone.PlayerThought, cooldownSeconds: 10f);
+            State.SetObjective("Answer the flashing handset [Tab].");
             SaveCheckpointSnapshot();
             return true;
+        }
+
+        private static Texture2D GetOrCreateTorchCookie()
+        {
+            if (sharedTorchCookie != null) return sharedTorchCookie;
+            const int size = 128;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, mipChain: false, linear: true)
+            {
+                name = "FWF_TorchLedCookie",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear,
+                hideFlags = HideFlags.HideAndDontSave
+            };
+            float half = (size - 1) * 0.5f;
+            var pixels = new Color[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = (x - half) / half;
+                    float dy = (y - half) / half;
+                    float r = Mathf.Sqrt(dx * dx + dy * dy);
+                    // Crisp bright LED center + warm smooth outer spill, zero hard edge clipping
+                    float core = Mathf.SmoothStep(1f, 0f, Mathf.Clamp01((r - 0.16f) / 0.34f));
+                    float spill = Mathf.SmoothStep(1f, 0f, Mathf.Clamp01((r - 0.36f) / 0.58f)) * 0.42f;
+                    float val = Mathf.Clamp01(Mathf.Max(core, spill));
+                    if (r >= 0.96f) val = 0f;
+                    pixels[y * size + x] = new Color(val, val, val, val);
+                }
+            }
+            tex.SetPixels(pixels);
+            tex.Apply(false, makeNoLongerReadable: true);
+            sharedTorchCookie = tex;
+            return tex;
         }
 
         internal void ReceiveJeepRadio()
@@ -700,7 +770,7 @@ namespace FWF.RoadBack
                 {
                     // Route strictly through RoadBackVoicePlayer so every line finishes completely before the next begins.
                     bool lineDone = false;
-                    bool enqueued = voicePlayer.EnqueueCaptionLine(clipId, captionText, onCompleted: () => lineDone = true);
+                    bool enqueued = voicePlayer.EnqueueCaptionLine(clipId, captionText, playRadioClicks: true, onCompleted: () => lineDone = true);
                     if (enqueued)
                     {
                         while (!lineDone)
@@ -727,15 +797,20 @@ namespace FWF.RoadBack
                 if (index == 0)
                 {
                     if (!State.FuseCollected)
-                        State.SetObjective("Find the right camp crate for the fuse: the torn tag and the walkie.");
+                        State.SetObjective("Find the fuse crate using the tag and walkie [R].");
                     voicePlayer?.TriggerOwnVoiceRealization();
                 }
                 else if (index == 1 && !State.CableCollected)
-                    State.SetObjective("Observe the far bank from the lookout. Reach the cable store.");
+                    State.SetObjective("Scout the far bank from the lookout.");
                 else if (index == 2 && !State.GeneratorRunning && !State.CableInstalled)
-                    State.SetObjective("Take the service gate and restore power at the pump yard generator.");
+                    State.SetObjective("Take the service gate to the pump yard.");
                 else if (index == 3 && !State.SosAcknowledged)
-                    State.SetObjective("Read the dispatch log, then tune the desk radio to the rescue band.");
+                {
+                    if (!State.NeedsJeepRadio)
+                        State.SetObjective("Tune the desk radio to the rescue band.");
+                    else if (State.JeepParts == JeepPartsStage.NoBattery)
+                        State.SetObjective("Grab the car battery inside for the Jeep.");
+                }
                 SaveCheckpointSnapshot();
             }
 

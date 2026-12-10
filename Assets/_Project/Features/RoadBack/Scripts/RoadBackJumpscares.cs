@@ -55,13 +55,13 @@ namespace FWF.RoadBack
             // half a second later by the beat itself, so it reads as a structure moving and
             // then thinking about it, not as one buzz. Reduce-motion drops the shake downstream.
             gap.Configure(ScareBeat.CrouchGapSettle,
-                "[The beam above you cracks and drops — debris spills past your face.]",
+                "[The beam above you cracks and drops. Debris spills past your face.]",
                 0.55f, 0.24f);
 
             var gate = MakeTrigger(
                 "ScareBeat_GateFlashSilhouette", GateTrigger, new Vector3(6f, 2.6f, 2.2f));
             gate.Configure(ScareBeat.GateFlashSilhouette,
-                "[Lightning. Something stood in the fog — or nothing did.]", 0f, 0f, shape);
+                "[Lightning. Something stood in the fog, or nothing did.]", 0f, 0f, shape);
 
             Beats = new[] { gap, gate };
         }
