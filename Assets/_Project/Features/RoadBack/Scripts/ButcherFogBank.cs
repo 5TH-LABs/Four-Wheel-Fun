@@ -22,6 +22,7 @@ namespace FWF.RoadBack
         private ParticleSystem veilMist;
         private Material mistMaterial;
 
+        public static bool IsActive => activeInstance != null;
         public bool IsAtPeakOpacity { get; private set; }
 
         public static ButcherFogBank Spawn(Vector3 center, Vector3 viewerPosition, Action onFullyHidden, Action onCleared = null)
@@ -133,7 +134,10 @@ namespace FWF.RoadBack
             main.startSpeed = new ParticleSystem.MinMaxCurve(0.45f, 1.15f);
             main.startSize = new ParticleSystem.MinMaxCurve(minSize, maxSize);
             main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-            main.startColor = new Color(0.56f, 0.62f, 0.66f, 0.88f);
+            Color stormTint = RenderSettings.fog
+                ? Color.Lerp(RenderSettings.fogColor, new Color(0.24f, 0.28f, 0.31f), 0.52f)
+                : new Color(0.24f, 0.28f, 0.31f);
+            main.startColor = new Color(stormTint.r, stormTint.g, stormTint.b, 0.88f);
             main.maxParticles = 160;
 
             var emission = ps.emission;
@@ -154,7 +158,7 @@ namespace FWF.RoadBack
             col.enabled = true;
             var grad = new Gradient();
             grad.SetKeys(
-                new[] { new GradientColorKey(new Color(0.54f, 0.60f, 0.65f), 0f), new GradientColorKey(new Color(0.46f, 0.52f, 0.56f), 1f) },
+                new[] { new GradientColorKey(stormTint, 0f), new GradientColorKey(stormTint * 0.82f, 1f) },
                 new[]
                 {
                     new GradientAlphaKey(0f, 0f),

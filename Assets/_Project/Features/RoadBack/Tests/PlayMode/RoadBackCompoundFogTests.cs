@@ -157,6 +157,54 @@ namespace FWF.RoadBack.Tests.PlayMode
             }
         }
 
+        [UnityTest]
+        public IEnumerator ReturningFromWashoutRevealsCurtainsAndEasesDensity()
+        {
+            yield return LoadGrayboxScene();
+
+            var fog = Object.FindAnyObjectByType<RoadBackCompoundFog>();
+            var state = RoadBackState.Instance;
+            Assert.IsNotNull(fog);
+            Assert.IsNotNull(state);
+            Assert.IsTrue(fog.IsConcealing, "Fog bank should conceal the compound at Loop 1 start.");
+
+            state.MarkWashoutReached();
+            state.MarkRoadReturned();
+
+            // Wait through the 2.0s reveal fade.
+            float waited = 0f;
+            while (fog.CurtainFade > 0.001f && waited < 4f)
+            {
+                waited += Time.deltaTime;
+                yield return null;
+            }
+
+            Assert.IsFalse(fog.IsConcealing, "Returning from the washout should reveal the compound fog.");
+            Assert.AreEqual(0f, fog.CurtainFade, 0.01f, "Curtains should fade completely out after reveal.");
+            Assert.LessOrEqual(RenderSettings.fogDensity, 0.05f,
+                "Global fog density should ease down to authored gameplay visibility instead of staying at 0.082-0.17.");
+        }
+
+        [UnityTest]
+        public IEnumerator ApproachingBlockadeAutoRevealsBeforeEnteringCurtain()
+        {
+            yield return LoadGrayboxScene();
+
+            var fog = Object.FindAnyObjectByType<RoadBackCompoundFog>();
+            var player = Object.FindAnyObjectByType<RoadBackPlayerController>();
+            Assert.IsNotNull(fog);
+            Assert.IsNotNull(player);
+            Assert.IsTrue(fog.IsConcealing);
+
+            // Walk within proximity of Pack28_Crouch_Only_Blockade without setting RoadReturned.
+            player.TeleportTo(new Vector3(44.7f, 2.6f, 36.0f), 0f, true);
+            yield return null;
+            yield return null;
+
+            Assert.IsFalse(fog.IsConcealing,
+                "Approaching within proximity of the blockade must auto-reveal so the player never hits a blind fog wall or slicing quad.");
+        }
+
         private static int rigCount;
         private Camera rigCamera;
         private RoadBackCompoundFog fog;

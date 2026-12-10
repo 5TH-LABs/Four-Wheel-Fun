@@ -52,17 +52,23 @@ namespace FWF.RoadBack
         [SerializeField] private Vector3 blockadeCenter = new Vector3(44.74f, 3.30f, 43.03f);
         [SerializeField] private Vector3 blockadeSize = new Vector3(12.5f, 7.0f, 6.0f);
 
+        /// <summary>Distance from either concealed volume that parts the fog bank automatically in gameplay.</summary>
+        public const float AutoRevealProximity = 14f;
+
         [Header("Fog bank")]
         // Alpha at the middle of a curtain. 1 = the structure is fully lost in it.
         [SerializeField, Range(0f, 1f)] private float curtainOpacity = 1f;
         // Where the feathered rim begins, as a fraction of the curtain's half-width. Everything
         // inside this is solid fog; beyond it the curtain fades to nothing so it has no edge.
         [SerializeField, Range(0.05f, 0.95f)] private float edgeStart = 0.26f;
-        // Seconds the curtains take to fade away on Reveal().
-        [SerializeField] private float revealSeconds = 2.5f;
+        // Seconds the curtains and dense surrounding fog take to ease away on Reveal().
+        [SerializeField] private float revealSeconds = 2.0f;
         // How close a curtain may ever come to the camera. The plane is tens of metres across,
         // so letting it near the lens would show its straight edge sweeping past as you turn.
         [SerializeField] private float minCurtainDistance = 6f;
+        // Proximity fallback so a player approaching the blockade or compound never walks into
+        // a solid fog wall or stands inside an opaque billboard quad.
+        [SerializeField] private float revealProximity = AutoRevealProximity;
 
         [Header("Surrounding fog")]
         // The curtains do the hiding; this only keeps the weather around them consistent, so a
@@ -75,6 +81,9 @@ namespace FWF.RoadBack
         private RoadBackStartFog startFog;
         private Camera view;
         private float fade = 1f;
+        private float revealStartDensity = 0.082f;
+        private float revealTargetDensity = 0.042f;
+        private bool densityRevealActive;
 
         /// <summary>One structure's fog bank: the box it covers and the plane that covers it.</summary>
         private sealed class Shroud
@@ -159,17 +168,16 @@ namespace FWF.RoadBack
         }
 
         /// <summary>
-        /// Fades the banks away, leaving the structures untouched and visible.
-        /// Call this from whatever we decide the reveal should be.
+        /// Fades the banks away and eases global fog density back to the scene's authored
+        /// gameplay visibility, keeping the calibrated dark storm fog colour untouched.
         /// </summary>
         public void Reveal()
         {
             if (!IsConcealing) return;
             IsConcealing = false;
-
-            // Hand the density back to the start fog, but only while it is still concealing —
-            // if something else has already cleared it, leave the weather alone.
-            if (startFog != null && startFog.IsConcealing) startFog.SetDensity(startFog.ConcealedDensity);
+            revealStartDensity = RenderSettings.fogDensity;
+            revealTargetDensity = startFog != null ? startFog.AuthoredDensity : 0.042f;
+            densityRevealActive = true;
         }
 
         /// <summary>Drops the banks immediately, with no fade. For tests and tools.</summary>
@@ -177,6 +185,9 @@ namespace FWF.RoadBack
         {
             Reveal();
             fade = 0f;
+            densityRevealActive = false;
+            if (!ButcherFogBank.IsActive)
+                RenderSettings.fogDensity = revealTargetDensity;
             foreach (var s in shrouds) if (s.Renderer != null) s.Renderer.enabled = false;
         }
 
@@ -193,22 +204,61 @@ namespace FWF.RoadBack
             return best == float.MaxValue ? DistanceToVolume(eye) : Mathf.Sqrt(best);
         }
 
+        private bool ShouldAutoReveal(Vector3 eye, out bool instant)
+        {
+            instant = false;
+            // Bare rig test scenes have no RoadBack_Graybox progression and drive Reveal() manually.
+            if (gameObject.scene.name != SceneName) return false;
+            var state = RoadBackState.Instance;
+            if (state == null) return false;
+
+            // Loop 2 and checkpoint restores past the shore already know the island: clear immediately.
+            if (RoadBackState.IsLastSignalLoop || state.ActiveCheckpoint >= RoadBackCheckpoint.Camp)
+            {
+                instant = true;
+                return true;
+            }
+
+            if (state.RoadReturned || state.JeepDriving) return true;
+
+            // Proximity safety net: part the fog bank before the player walks into a blind wall
+            // or enters the compound where the billboard plane would slice through geometry.
+            return DistanceToNearestVolume(eye) <= revealProximity;
+        }
+
         private void LateUpdate()
         {
             if (view == null) view = Camera.main;
             if (view == null) return;
 
+            if (IsConcealing && ShouldAutoReveal(view.transform.position, out bool instant))
+            {
+                if (instant) { RevealInstantly(); return; }
+                Reveal();
+            }
+
             if (!IsConcealing)
             {
-                if (fade <= 0f) return;
+                if (fade <= 0f && !densityRevealActive) return;
                 fade = revealSeconds > 0f ? Mathf.Max(0f, fade - Time.deltaTime / revealSeconds) : 0f;
                 ApplyFade();
+                if (densityRevealActive && !ButcherFogBank.IsActive)
+                {
+                    float u = 1f - Mathf.SmoothStep(0f, 1f, fade);
+                    RenderSettings.fogDensity = Mathf.Lerp(revealStartDensity, revealTargetDensity, u);
+                }
                 if (fade <= 0f)
+                {
+                    densityRevealActive = false;
                     foreach (var s in shrouds) if (s.Renderer != null) s.Renderer.enabled = false;
+                }
                 return;
             }
 
             PlaceCurtains();
+
+            // Yield density control whenever the Butcher's rolling sea-fog reveal is active.
+            if (ButcherFogBank.IsActive) return;
 
             // Keep the weather around the banks consistent so they do not float in clear air.
             float distance = Mathf.Max(DistanceToNearestVolume(view.transform.position), minDistance);
