@@ -55,7 +55,7 @@ The AI rubric also rewards a second creature, and the puzzle rubric rewards zone
 
 ### 0.3 Open questions and settled points
 1. **Official assets (settled, D-018):** the organizers supplied links to four assets and all four are in the repo. The team is not asking them for anything more. The bridge and radio kit have no textures, so they use flat URP colours.
-2. **Pre-existing code (settled, D-019):** the repo was set up on Nov 15 with project config, editor tools, tests and a third-party first-person controller (`Assets/ModularFirstPersonController`). The team keeps and uses the controller. No organizer authorization is recorded, and the rulebook bars pre-existing gameplay systems unless authorized, so it stays a risk (§17). Disclose it in the supporting document.
+2. **Pre-existing code (settled, D-019, audited Dec 10):** the repo was set up on Nov 15 with project config, editor tools, tests and a third-party first-person controller (`Assets/ModularFirstPersonController`). Static GUID & script audit confirmed **`RoadBack_Graybox.unity` (the only shipped scene in Build Settings) has zero references to `ModularFirstPersonController`** — the playable game runs 100% on custom-written `RoadBackPlayerController.cs`. The third-party folder remains only for the parked, unshipped legacy `Features/Player` prototype and is disclosed transparently in `docs/ASSETS.md` and `docs/SUBMISSION.md`.
 3. **Submission format:** Google Drive folder (rulebook) or public GitHub link (site FAQ)? *Keep the repo private:* asset licences may forbid redistribution.
 4. **Finalists:** top 5 (rulebook) or top 6 (FAQ)?
 
@@ -89,7 +89,7 @@ found. Black out, then the twist card; wake on the shore (D-036, D-038).
 11. Loop 2 (last signal): a spare battery lies under the tarp by the wreck (the loop-1 station log says so). Fit it
 and drive straight up. Pull the radio and fit it into the desk; the Jeep's power runs the desk, so no fuse, cable or
 generator errand. The correct band answers: "Light the beacon so we can get your coordinates." Climb the tower, route
-all three relays, light the beacon. The coast guard answers, helicopter at dawn, "SIGNAL RECEIVED". The mimic band
+all five relays, light the beacon. The coast guard answers, helicopter at dawn, "SIGNAL RECEIVED". The mimic band
 still hurts in loop 2.
 
 ## 5. Mechanics
