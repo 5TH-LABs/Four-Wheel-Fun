@@ -123,19 +123,29 @@ amber "click to start" with a rare glitch; any key or click) · title · intro c
 your eyes blink open from black while you lie on your back looking up into the rain, then you sit up and stand
 (~4.4 s, no control, captions stay). Reduce camera motion keeps the blink only, already standing.
 Settings include **Upscaling** (Off / DLSS / FSR): DLSS on NVIDIA RTX cards, FSR on other desktop GPUs, plain lower resolution (On) in the browser. DLSS adds about 55 MB to the Windows build.
-**Vitals gauge** (D-048): health and stamina read together on one narrow salvaged-metal plate at the top centre of
-the gameplay HUD — a compass dial showing the direction the player faces (N…NW) and the heading in degrees, and
-beside it the health and stamina bars stacked in their wells with a stencil tag and a percentage each. Built from
-the same ui_plate frame as the badges and the same ui_well track as the other bars. Presentation only: the health
+**Vitals gauge** (D-048): health and stamina read together on one narrow salvaged-metal plate in the bottom-left
+corner of the gameplay HUD, stacked above the posture badge and the key hints that already live there — a compass
+dial showing the direction the player faces (N…NW) and the heading in degrees, and beside it the health and
+stamina bars stacked in their wells, each running the full width of the plate with a percentage at its end. The
+bars carry no written tag: red is health, amber is stamina, the same two colours the rest of the HUD uses. Built
+from the same ui_plate frame as the badges and the same ui_well track as the other bars. Presentation only: the health
 model, stamina drain and recovery are unchanged. The health bar is divided into one segment per hit left, and at
 one hit from death it fades slowly between two reds at 0.5 Hz, holding a steady darker red under reduce effects
 (D-015).
 
 Text ≥ 18 px at 1080p; never colour alone; captions on by default; **Reduce effects** removes camera shake and keeps the rain in the eyes still and gentler.
 The menu uses its own score. The game music starts on the first opening card, crossfades into the Butcher track during an active encounter, and gives way to the rescue track after the coast guard reply in loop 2. Rain leads the mix wherever it is active.
+**Heartbeat** (D-051): while the Butcher is chasing, the player's own heartbeat loops under the mix — one lub-dub,
+fading up over 0.6 s as he starts after them and away over 2.2 s once he has lost them. It is the one cue that
+says "he has seen you" without a caption, and it reads off the same chase state that swaps the score to the
+Butcher track, so the two never disagree. 2D, under the SFX volume, held where it is while paused.
 Rain gets in the eyes: soft, irregular splashes and an edge film that bend and blur the view, more when looking
 up, none under a roof; a blink (automatic, or V) sweeps them away. A hit darkens the screen edges red in one
 slow fade; a new checkpoint shows "Checkpoint saved".
+**Handset ring** (D-052): a waiting call rings on a loop until it is answered — the tone carries its own pauses
+between rings, so it simply loops rather than being retriggered on a timer. It stops the moment the call is
+taken, and holds quiet while paused, in a modal panel, while climbing or with the Butcher about. The ring has its
+own source so the handset is free to play the call itself.
 
 Driving (D-036): third-person camera, speedometer bottom-left, brake warning; the gameplay HUD is hidden.
 
@@ -203,9 +213,11 @@ Windows build on a clean PC · full run to the ending and into loop 2 · 5-minut
 | D-045 | 12-09 | Full 3D diegetic mini-games overhaul replacing all flat UI panels, sliders, and HUD progress bars with 16 custom weathered post-apocalyptic PBR Blender 3D props (`CrackedChainLink`, `RotaryPadlock`, `RustedPryBar`, `YardChalkPlate`, `WalkieDialAssembly`, `SpringBellCrank`, `TinTagTwine`, `HeavyTimberWedge`, `GeneratorBreakerBox`, `DispatchShortwaveRadio`, `TornNoteHalves`, `CarBatteryAndClamps`, `JeepDashRadioAndBolts`, `SteelBoxWrench`, `RelaySwitchBox`, `MainlandTransmitterUnit`) dressed in 6 shared 1024×1024 URP PBR material sets (`_Albedo`, `_Normal`, `_MetallicSmoothness`) + 7 aged dial/gauge/note textures, powered by live in-world props and `RoadBack3DWorkbench` close-up raycast interaction | eliminates flat UI overlays in favour of tactile survival-horror hardware you physically aim at, spin, lever, ratchet, wire, and read in the flashlight beam | approved |
 | D-046 | 12-09 | Four scripted scare beats, each one something the world could actually have done: the blockade settles as you clear the crouch gap, a scripted strike prints a post-and-tarp silhouette on the compound fog, the radio room door slam gets a second blow and a held silence, and the walkie shriek finally makes a sound. None costs health, all caption themselves, all hold while paused, all fire once and never re-arm. Only the door slam is the Butcher; the two road beats are the world, because line 101 keeps him on the ravine and station and a figure on the coast road would imply he is in two places at once | the route was tense but never startled anyone, and the rubric rewards intensity. Built as runtime triggers rather than scene objects so four people merging one scene do not pay for it | approved |
 | D-047 | 12-09 | Lightning is capped at one pulse per 0.85 s (1.2 Hz) and at two pulses per strike, and reduced motion gets a single slow swell instead | the storm shipped with 2-4 pulses 0.04-0.19 s apart, a 2.5-8 Hz strobe, and honoured no motion preference. D-015 bars flashing and the lookout lamp dip already documents 1.2 Hz as the house standard, so the storm was simply in breach | approved |
-| D-048 | 12-10 | Health and stamina share one narrow plate with a compass dial, top centre of the HUD, drawn from the HUD's own plate and well frames | the two readouts sat apart (a label in the objective card, a bar bottom-left) and neither told the player which way they were facing. A first pass drew it as a wide winged emblem, which read as a fighting game and took the whole width; the plate keeps the three readings together and still looks like salvaged kit | approved |
+| D-048 | 12-10 | Health and stamina share one narrow plate with a compass dial, in the bottom-left corner of the HUD above the posture badge and key hints, with untagged full-width bars read by colour and percentage, drawn from the HUD's own plate and well frames | the two readouts sat apart (a label in the objective card, a bar bottom-left) and neither told the player which way they were facing. A first pass drew it as a wide winged emblem, which read as a fighting game and took the whole width; the plate keeps the three readings together and still looks like salvaged kit | approved |
 | D-049 | 12-10 | A hit costs one health and leaves you standing. An empty bar ends the run and restarts it from the last checkpoint with a full bar; three spent runs end the loop and you wake at the car. A stalker hit is followed by 2.5 s in which another stalker hit is shrugged off and the stalker loses you; the world (ravine, gate, crate, mimic carrier) is never graced. Four medic packs along the route go into the field kit and fill the bar | every capture used to yank the player back to a checkpoint, so one touch read as a death and the 3-hit bar in the GDD was never felt. Hits now have weight of their own, and the packs give the health bar something to spend | approved |
 | D-050 | 12-10 | Remove all 58 ElevenLabs TTS voice clips and replace spoken audio with a prominent, Genshin-inspired lower-third typewriter subtitle banner (unified warm-gold nameplate, thin centered divider, `27px` ivory text, smooth fade-in, strictly sequential non-overlapping queue) across gameplay dialogue, opening comic cards, and walkie intercepts. Real vs. Mimic lines share identical spoiler-free subtitle colors and neutral speaker tags; audio cues (crackling storm static + squelch clicks + organic cadence for real signals vs. abrupt dead-clean silence + glassy carrier hum + uniform cadence for Mimic) and the 3D hardware LEDs (flickering amber vs. steady green, hinted in Handset Call 1) carry the distinction | ElevenLabs clips sounded unnatural and robotic; stylized typewriter subtitles with grounded radio SFX feel more atmospheric, shrink the audio footprint, and keep dialogue unmistakably noticeable without spoiling the Mimic twist | approved |
+| D-051 | 12-10 | A looping heartbeat fades in while the Butcher chases and fades out when he loses the player, driven by the HUD's existing chase state | the chase had music and captions but nothing bodily; the player could not tell by ear alone that they had been seen, and a one-shot sting would not carry a chase that lasts | approved |
+| D-052 | 12-10 | The handset rings on a looping tone until the call is answered, on its own audio source, falling back to the shipped clip when no ring is set on the component | the ring slot had been left empty since it was added, so a waiting call announced itself only with a blinking LED and a line of text | approved |
 
 ### The Road Back playable branch — forestry yard and handset
 
