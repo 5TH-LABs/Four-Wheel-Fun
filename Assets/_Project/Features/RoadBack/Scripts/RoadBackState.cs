@@ -376,11 +376,8 @@ namespace FWF.RoadBack
             if (IsLastSignalLoop) return;
             if (!WashoutReached && !RoadReturned && !FuseCollected)
             {
-                bool dogBarkingUpRoad = labradorEncounter != null &&
-                    (labradorEncounter.Stage == LabradorStage.BarkingAtBarricade ||
-                     labradorEncounter.Stage == LabradorStage.RunningOutFromBarricade ||
-                     labradorEncounter.Stage == LabradorStage.WaitingAtBarricade);
-                SetObjective(dogBarkingUpRoad
+                bool dogWaitingUpRoad = labradorEncounter != null && !labradorEncounter.IsDiscovered;
+                SetObjective(dogWaitingUpRoad
                     ? "Follow the barking up the road."
                     : "Search the wreck, then follow the road.");
             }

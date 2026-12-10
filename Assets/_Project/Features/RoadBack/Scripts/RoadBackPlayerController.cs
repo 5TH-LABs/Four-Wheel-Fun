@@ -600,6 +600,8 @@ namespace FWF.RoadBack
             shakeMagnitude = Mathf.Max(shakeMagnitude, magnitude);
         }
 
+        public event System.Action Teleported;
+
         public void TeleportTo(Vector3 worldFeetPosition, float targetYaw, bool forceStand = true)
         {
             LeaveWreckBonnet();
@@ -627,6 +629,7 @@ namespace FWF.RoadBack
                 currentEyeY = standingEyeHeight;
             }
             controller.enabled = true;
+            Teleported?.Invoke();
         }
 
         public void SetLowClearanceState(bool inZone, bool isTube)

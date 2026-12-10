@@ -81,6 +81,20 @@ Label { white-space: normal; color: var(--ink); margin: 0; padding: 0; }
 .fps-ok { color: rgb(150, 230, 170); }
 .fps-low { color: rgb(255, 120, 100); }
 .crosshair { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin-left: -3px; margin-top: -3px; background-color: var(--ink); border-radius: 3px; }
+.dog-indicator {
+    position: absolute; flex-direction: row; align-items: center;
+    padding: 4px 12px 4px 10px; margin-left: -56px; margin-top: -18px;
+    background-color: rgba(10, 12, 13, 0.80);
+    border-width: 1px; border-color: var(--amber); border-radius: 4px;
+}
+.dog-indicator-edge { opacity: 0.84; border-color: var(--amber-dark); }
+.dog-diamond {
+    width: 9px; height: 9px; margin-right: 8px;
+    background-color: var(--amber); rotate: 45deg;
+}
+.dog-indicator-text {
+    font-size: 16px; color: var(--ink); -unity-font-style: bold; letter-spacing: 1px; white-space: nowrap;
+}
 .center-band { position: absolute; left: 0; right: 0; align-items: center; }
 .toast-band { top: 34%; }
 .prompt-band { top: 56%; }

@@ -98,6 +98,9 @@ Kits 21–25 are the team's custom Blender inspection torch, forestry handset, e
 |---|---|---|
 | `Assets/_Project/Features/RoadBack/Resources/Props/*.fbx` (16 props) & `Textures/Props/*` | Custom weathered post-apocalyptic PBR 3D props (`CrackedChainLink`, `RotaryPadlock`, `RustedPryBar`, `YardChalkPlate`, `WalkieDialAssembly`, `SpringBellCrank`, `TinTagTwine`, `HeavyTimberWedge`, `GeneratorBreakerBox`, `DispatchShortwaveRadio`, `TornNoteHalves`, `CarBatteryAndClamps`, `JeepDashRadioAndBolts`, `SteelBoxWrench`, `RelaySwitchBox`, `MainlandTransmitterUnit`) + procedural PBR maps | Created in-house in Blender & Python during the jam window |
 | `Assets/_Project/Features/RoadBack/Resources/Labrador/` | Animated Labrador Retriever model + custom Blender-authored gallop, walk, tail-wag, sniff, and jaw-opening bark animation clips | Team-supplied base mesh with custom in-jam Blender animation clips |
+| `Assets/_Project/Features/RoadBack/Resources/Labrador/CompanionAnimations/` | In-place walk, trot, sit down, seated idle, stand up, and 90° left and right turn steps for the existing Labrador rig | Project-authored Unity animation clips |
+
+The companion plays the walk and trot at a rate matched to distance travelled. Sit-down, seated idle, and stand-up share a seated pose. The in-place turns rotate the dog through 90° over the duration of the footwork.
 | `Assets/_Project/Features/RoadBack/UI/Resources/Textures/ui_jeep_*.png`, `ui_tab_fault.png` | Salvaged-metal Jeep speedometer dial & crimson fault header textures | Made in-house by `tools/ui/make_ui_textures.py` |
 
 The music transitions at menu entry, the first opening card, an active Butcher chase and the rescue after the coast guard reply. The existing rain leads the mix. The placement clip plays when the fuse, cable, gate wedge or Jeep battery is fitted.
