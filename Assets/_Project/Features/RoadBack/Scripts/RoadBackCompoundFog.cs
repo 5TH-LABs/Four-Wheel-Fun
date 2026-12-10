@@ -333,7 +333,13 @@ namespace FWF.RoadBack
             r.lightProbeUsage = LightProbeUsage.Off;
             r.reflectionProbeUsage = ReflectionProbeUsage.Off;
 
-            var m = new Material(Shader.Find("Universal Render Pipeline/Unlit"))
+            // Load our dedicated transparent URP shader from Resources so standalone/WebGL builds
+            // can never strip _SURFACE_TYPE_TRANSPARENT (which would force OutputAlpha to 1.0
+            // and turn the fog curtains into giant solid black quads).
+            var shader = Resources.Load<Shader>("RoadBack/FogCurtain")
+                ?? Shader.Find("Universal Render Pipeline/Road Back/Fog Curtain")
+                ?? Shader.Find("Universal Render Pipeline/Unlit");
+            var m = new Material(shader)
             {
                 name = "M_" + name,
                 hideFlags = HideFlags.DontSave
@@ -366,6 +372,8 @@ namespace FWF.RoadBack
             {
                 new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(0f, 1f)
             });
+            // Explicit white vertex colours so WebGL/GLES3 drivers never default COLOR to black.
+            mesh.SetColors(new[] { Color.white, Color.white, Color.white, Color.white });
             // Wound so the face points back along -Z, toward the camera the plane is turned to.
             mesh.SetTriangles(new[] { 0, 2, 1, 0, 3, 2 }, 0);
             mesh.RecalculateNormals();
